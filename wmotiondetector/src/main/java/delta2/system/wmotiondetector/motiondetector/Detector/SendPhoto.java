@@ -4,12 +4,11 @@ import android.content.Context;
 import android.net.Uri;
 import android.util.Log;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+import delta2.system.common.FileLog;
 import delta2.system.common.FileStructure;
 import delta2.system.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
 
@@ -73,15 +72,7 @@ public class SendPhoto {
     }
 
     private static void appendLog(String text) {
-        try {
-            File logFile = new File(FileStructure.getLogDir(), "motion.log");
-            try (FileWriter fw = new FileWriter(logFile, true)) {
-                fw.write(HUMAN_TS.format(new Date()) + " " + text + "\n");
-                fw.flush();
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "cannot append motion.log", e);
-        }
+        FileLog.append("motion.log", HUMAN_TS.format(new Date()) + " " + text + "\n");
     }
 }
 
