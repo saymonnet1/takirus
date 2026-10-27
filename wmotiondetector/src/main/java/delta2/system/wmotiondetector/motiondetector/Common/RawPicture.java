@@ -18,6 +18,7 @@ public class RawPicture {
     public byte[] getData() { return data; }
 
     public byte[] getDataCopy() {
+        if (data == null) return null;
         byte[] copy = new byte[data.length];
         System.arraycopy(data, 0, copy, 0, data.length);
         return copy;
@@ -37,10 +38,20 @@ public class RawPicture {
 
     public void OnDestroy() { }
 
-    public Bitmap getBitmap() {
+    public Bitmap getBitmap() { return toBitmap(data, w, h, angle); }
+
+    public Bitmap getBitmapPreview(int newW, int newH) {
+        return Bitmap.createScaledBitmap(getBitmapPreview100(), newW, newH, false);
+    }
+
+    /**
+     * Encodes a frame the caller owns. Static, so the detector can hand a copy
+     * to a worker thread and encode it without touching the fields of the
+     * shared instance the camera thread is still updating.
+     */
+    public static Bitmap toBitmap(byte[] data, int w, int h, int angle) {
         try {
-            byte[] copyData = getDataCopy();
-            YuvImage yuv = new YuvImage(copyData, ImageFormat.NV21, w, h, null);
+            YuvImage yuv = new YuvImage(data, ImageFormat.NV21, w, h, null);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             yuv.compressToJpeg(new Rect(0, 0, w, h), 100, out);
             byte[] bytes = out.toByteArray();
@@ -58,14 +69,12 @@ public class RawPicture {
         }
     }
 
-    public Bitmap getBitmapPreview(int newW, int newH) {
-        return Bitmap.createScaledBitmap(getBitmapPreview100(), newW, newH, false);
-    }
+    public byte[] getJpg() { return toJpg(data, w, h, angle); }
 
-    public byte[] getJpg() {
+    public static byte[] toJpg(byte[] data, int w, int h, int angle) {
         try {
             ByteArrayOutputStream stream = new ByteArrayOutputStream();
-            getBitmap().compress(Bitmap.CompressFormat.JPEG, 90, stream);
+            toBitmap(data, w, h, angle).compress(Bitmap.CompressFormat.JPEG, 90, stream);
             return stream.toByteArray();
         } catch (Exception e) {
             Helper.Ex2Log(e);
@@ -121,6 +130,7 @@ public class RawPicture {
     }
 
     public Bitmap getBitmapPreview100() {
+        if (data == null) return null;
         if (prevHeight != h || prevWidth != w) {
             prevWidth = w;
             prevHeight = h;
@@ -144,4 +154,3 @@ public class RawPicture {
     }
     //endregion
 }
-

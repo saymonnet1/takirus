@@ -13,11 +13,16 @@ public class MD {
     private static final int _AVG_WHITE = 0;
     private static final int _AVG_BLACK = 1;
 
-    private static long[] mNewHash;
-    private static long[] mPrevHash;
-    private static long[] mArr0;
-    private static int[] mapData2Hash;
-    private static long[] mCounts;
+    // Per-instance state. These used to be static, so a detector restart (or a
+    // second instance) shared and corrupted the comparison history.
+    private final long[] mNewHash;
+    private final long[] mPrevHash;
+    private final long[] mCounts;
+    private final long[] mArr0;
+
+    private int[] mapData2Hash;
+    private int prevH = -1;
+    private int prevW = -1;
 
     private int mDelta;
     private boolean mIsNoFirst;
@@ -29,13 +34,12 @@ public class MD {
         mPrevHash = new long[_OUT_CNT];
         mCounts = new long[_OUT_CNT];
         mArr0 = new long[_OUT_CNT];
-        for (int i = 0; i < _OUT_CNT; i++) mArr0[i] = 0;
     }
 
     public void onDestroy() {
-        // The hash buffers are static and may still be read by an in-flight
-        // camera callback. Nulling them here caused NPEs; drop the reference to
-        // this instance instead and let the buffers be reused or collected.
+        // The buffers are owned by this instance and may still be read by an
+        // in-flight camera callback; just drop the history and let them be
+        // collected together with the object.
         reset();
     }
 
@@ -45,9 +49,6 @@ public class MD {
     }
 
     public int GetDelta() { return mDelta; }
-
-    private static int prevH = -1;
-    private static int prevW = -1;
 
     private int[] getMapHW(int mapQnt, int qntPoints, boolean isMultiple) {
         float[] ruler = new float[mapQnt];
@@ -124,4 +125,3 @@ public class MD {
         return delta;
     }
 }
-

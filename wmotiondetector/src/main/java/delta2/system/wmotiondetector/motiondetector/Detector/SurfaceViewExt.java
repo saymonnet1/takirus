@@ -63,8 +63,8 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
     private Timer _monitorTimer;
     private MonitorTask _monitorTask;
 
-    static int sizeH = 0;
-    static int sizeW = 0;
+    private volatile int _previewH = 0;
+    private volatile int _previewW = 0;
 
     public SurfaceViewExt(Context context, CameraParameters param) {
         _context = context;
@@ -129,7 +129,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
 
             _openedAt = Calendar.getInstance().getTimeInMillis();
             _lastFrameTime = _openedAt;
-            logger.info("Camera started, preview size " + sizeW + "x" + sizeH);
+            logger.info("Camera started, preview size " + _previewW + "x" + _previewH);
             MediatorMD.OnCameraStartted(true);
         } catch (Exception e) {
             logger.error(e);
@@ -150,8 +150,8 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         }
         // While the camera is released nothing is being delivered, so the frame
         // path must not hand out a stale size (and must not queue pictures).
-        sizeW = 0;
-        sizeH = 0;
+        _previewW = 0;
+        _previewH = 0;
         _lastFrameTime = 0L;
         _openedAt = 0L;
         _cachedParams = null;
@@ -248,7 +248,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
 
     @Override
     public void GetRawPicture(RawPicture p, boolean isSmallPict) {
-        if (sizeH == 0 || sizeW == 0) {
+        if (_previewH == 0 || _previewW == 0) {
             if (_openedAt > 0L &&
                     Calendar.getInstance().getTimeInMillis() - _openedAt > FRAME_TIMEOUT_MS) {
                 restartCamera();
@@ -256,12 +256,15 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             return;
         }
 
-        p.h = sizeH;
-        p.w = sizeW;
+        p.h = _previewH;
+        p.w = _previewW;
         p.angle = CameraPropHelper.getAngle(PreferencesHelper.getCameraAngleIdx());
 
         synchronized (_rawPictures) {
-            _rawPictures.add(p);
+            // One pending request is enough: stacking the same picture would
+            // only process the same frame twice and grow without a bound when
+            // the camera stops delivering.
+            if (_rawPictures.isEmpty()) _rawPictures.add(p);
         }
     }
 
@@ -274,20 +277,19 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             logger.info("camera frames received: " + _frameCounter);
         }
 
-        RawPicture c = null;
+        RawPicture c;
         synchronized (_rawPictures) {
-            if (!_rawPictures.isEmpty()) c = _rawPictures.remove(0);
+            c = _rawPictures.isEmpty() ? null : _rawPictures.remove(0);
         }
         if (c == null) return;
 
         try {
-            Camera.Parameters p = camera.getParameters();
-            Camera.Size s = p.getPreviewSize();
-            sizeH = s.height;
-            sizeW = s.width;
+            // The preview size is fixed when the camera is opened; asking the
+            // camera for its parameters here costs a binder round-trip on every
+            // single frame and was the hottest call in this path.
             c.data = data;
-            c.h = s.height;
-            c.w = s.width;
+            c.h = _previewH;
+            c.w = _previewW;
             c.NotifyNewData();
         } catch (Exception e) {
             Helper.Ex2Log(e);
@@ -322,7 +324,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
 
     //region camera open helpers
 
-    private static Camera openBackCamera(CameraParameters parm) {
+    private Camera openBackCamera(CameraParameters parm) {
         Camera cam = null;
         Camera.CameraInfo info = new Camera.CameraInfo();
         int count = Camera.getNumberOfCameras();
@@ -342,7 +344,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         return cam;
     }
 
-    private static Camera openFrontCamera(CameraParameters parm) {
+    private Camera openFrontCamera(CameraParameters parm) {
         Camera cam = null;
         Camera.CameraInfo info = new Camera.CameraInfo();
         int count = Camera.getNumberOfCameras();
@@ -362,7 +364,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         return cam;
     }
 
-    private static void setPreviewSize(Camera cam, int idx) {
+    private void setPreviewSize(Camera cam, int idx) {
         Camera.Parameters p = cam.getParameters();
         List<Camera.Size> sizes = p.getSupportedPreviewSizes();
         if (sizes == null || sizes.isEmpty()) return;
@@ -373,11 +375,11 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         cam.setParameters(p);
 
         Camera.Size s = p.getPreviewSize();
-        sizeH = s.height;
-        sizeW = s.width;
+        _previewH = s.height;
+        _previewW = s.width;
     }
 
-    private static void setCameraInfinityFocus(Camera cam) {
+    private void setCameraInfinityFocus(Camera cam) {
         Camera.Parameters p = cam.getParameters();
         List<String> fs = p.getSupportedFocusModes();
         if (fs == null) return;

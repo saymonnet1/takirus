@@ -14,6 +14,10 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import delta2.system.common.FileStructure;
 import delta2.system.common.Helper;
@@ -40,9 +44,17 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     private Timer mTimer;
     private MDManagerTimerTask mTimerTask;
 
+    /**
+     * Frame analysis and JPEG encoding must not run on the camera callback
+     * thread: a 640x480 encode plus a disk write there drops frames and stalls
+     * the preview.
+     */
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean workerBusy = new AtomicBoolean(false);
+
     private int moveCnt = 0;
     private long lastSave = 0;
-    private long frameCounter = 0;
+    private volatile long frameCounter = 0;
 
     /** Mirror of IS_ACTIVE, so the camera is opened/closed only on edges. */
     private volatile boolean detectionActive;
@@ -72,7 +84,9 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     public void onDestroy() {
         Log.i(TAG, "MDManager destroyed, total frames processed=" + frameCounter);
         detectionActive = false;
+        MediatorMD.SetActive(false);
         timerStop();
+        worker.shutdownNow();
         try { MediatorMD.unregisterCommandExcecuted(this); } catch (Exception ignored) { }
         stopCamera();
         mMD.onDestroy();
@@ -108,18 +122,54 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         mTimerTask = null;
     }
 
+    /**
+     * Called on the camera callback thread. Only copies the frame and hands it
+     * to the worker: the camera thread must stay free to deliver the next one.
+     */
     @Override
     public void OnGetRawPicture() {
+        if (!PreferencesHelper.GetIsActive()) return;
+
+        if (_current.data == null || _current.w <= 0 || _current.h <= 0) {
+            Log.w(TAG, "OnGetRawPicture: invalid frame, data="
+                    + (_current.data == null ? "null" : _current.data.length)
+                    + ", w=" + _current.w + ", h=" + _current.h);
+            return;
+        }
+
+        // Drop the frame if the previous one is still being analysed: keeping a
+        // bounded pipeline is what stops the queue from growing when analysis is
+        // slower than the frame interval.
+        if (!workerBusy.compareAndSet(false, true)) return;
+
+        final byte[] frame = _current.getDataCopy();
+        final int w = _current.w;
+        final int h = _current.h;
+        final int angle = _current.angle;
+        final String msgId = _current.msgId;
+
+        if (frame == null) {
+            workerBusy.set(false);
+            return;
+        }
+
         try {
-            if (!PreferencesHelper.GetIsActive()) return;
+            worker.execute(new Runnable() {
+                @Override public void run() {
+                    try {
+                        processFrame(frame, w, h, angle, msgId);
+                    } finally {
+                        workerBusy.set(false);
+                    }
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            workerBusy.set(false);
+        }
+    }
 
-            if (_current.data == null || _current.w <= 0 || _current.h <= 0) {
-                Log.w(TAG, "OnGetRawPicture: invalid frame, data="
-                        + (_current.data == null ? "null" : _current.data.length)
-                        + ", w=" + _current.w + ", h=" + _current.h);
-                return;
-            }
-
+    private void processFrame(byte[] data, int w, int h, int angle, String msgId) {
+        try {
             frameCounter++;
             if (frameCounter % 100 == 0) {
                 String line = HUMAN_TS.format(new Date())
@@ -136,7 +186,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                 Log.i(TAG, "MD frames processed: " + frameCounter);
             }
 
-            int delta = mMD.chkImg(_current.data, _current.w, _current.h);
+            int delta = mMD.chkImg(data, w, h);
             int threshold = PreferencesHelper.getDelta();
 
             if (delta >= threshold) {
@@ -153,8 +203,8 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
                         if (PreferencesHelper.getSavePhoto()) {
-                            SendPhoto.Send(_current.msgId, mContext, _current.getJpg(),
-                                    addInfo, _current.h, _current.w);
+                            SendPhoto.Send(msgId, mContext,
+                                    RawPicture.toJpg(data, w, h, angle), addInfo, h, w);
                         } else {
                             logger.info("Photo save disabled, motion event logged only");
                         }

@@ -122,4 +122,31 @@ public class MDTest {
 
         assertEquals(0, md.chkImg(large.clone(), W, H));
     }
+
+    @Test
+    public void instancesKeepSeparateHistory() {
+        MD a = new MD();
+        MD b = new MD();
+        byte[] blockA = withBlock(60, 60, 180, 120, 255);
+        byte[] blockB = withBlock(400, 300, 180, 120, 255);
+
+        assertEquals(0, a.chkImg(blockA, W, H));
+        assertEquals(0, b.chkImg(blockB, W, H));
+        assertEquals(0, b.chkImg(blockB, W, H)); // b sees no change
+
+        // a must compare against its own history (blockA), not against the
+        // frame b just processed, which is what static fields would do.
+        assertTrue("detectors must not share hash history, got delta=" + a.GetDelta(),
+                a.chkImg(blockB, W, H) > 8);
+    }
+
+    @Test
+    public void resetMakesTheNextFrameTheFirstOne() {
+        MD md = new MD();
+        md.chkImg(flat(128), W, H);
+
+        md.reset(); // detection was paused and resumed
+
+        assertEquals(0, md.chkImg(withBlock(60, 60, 180, 120, 255), W, H));
+    }
 }
