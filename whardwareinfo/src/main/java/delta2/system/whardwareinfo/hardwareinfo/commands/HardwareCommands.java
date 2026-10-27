@@ -36,6 +36,8 @@ public class HardwareCommands implements CommandBus.Handler {
 
         String command = raw.trim();
         if (command.startsWith("/")) command = command.substring(1).trim();
+        // Commands arrive typed by hand: WHI Info and "whi   info" must work too.
+        command = command.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.US);
         if (command.isEmpty()) return false;
 
         // "info" is a shared command: every module answers it, one after another.

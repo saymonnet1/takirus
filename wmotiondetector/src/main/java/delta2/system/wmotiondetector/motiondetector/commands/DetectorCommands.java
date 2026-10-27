@@ -2,12 +2,16 @@ package delta2.system.wmotiondetector.motiondetector.commands;
 
 import android.content.Context;
 
+import java.util.List;
+import java.util.Locale;
+
 import delta2.system.common.Helper;
 import delta2.system.common.commands.CommandBus;
 import delta2.system.wmotiondetector.R;
 import delta2.system.wmotiondetector.Module;
 import delta2.system.wmotiondetector.motiondetector.Common.RawPicture;
 import delta2.system.wmotiondetector.motiondetector.Detector.CamearaProps;
+import delta2.system.wmotiondetector.motiondetector.Detector.CameraPropHelper;
 import delta2.system.wmotiondetector.motiondetector.Mediator.IGetRawPictureCallback;
 import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 import delta2.system.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
@@ -18,17 +22,36 @@ import delta2.system.wmotiondetector.motiondetector.Preferences.PreferencesHelpe
  * Command texts are the same ones the previous generation used, so a user who
  * knows "set delta 12" does not have to relearn anything:
  *
- *   start | stop | turn | info
+ *   help | start | stop | turn | info
  *   get delta | set delta <n>
  *   get camera | set camera <n>
  *   get size   | set size <n>
  *   get angle  | set angle <n>
  *   photo
  *
+ * Commands are case-insensitive and tolerate a leading "/" and extra spaces.
+ * "get size" and "get angle" list every available value together with the
+ * current one, so the reply itself answers "what can I set here?".
+ *
  * Detection on/off only flips IS_ACTIVE: the module and its settings stay
  * alive, exactly as the local settings screen does.
  */
 public class DetectorCommands implements CommandBus.Handler {
+
+    private static final String HELP =
+            "commands:\n"
+            + "help — this list\n"
+            + "info — current state\n"
+            + "start | stop | turn — detection on/off\n"
+            + "photo — capture and send a frame now\n"
+            + "get delta | set delta <n>\n"
+            + "get camera | set camera <n>\n"
+            + "get size | set size <n>\n"
+            + "get angle | set angle <n>\n"
+            + "\nhardware module:\n"
+            + "whi info\n"
+            + "whi set notify power on|off\n"
+            + "whi set notify connection on|off";
 
     private final Context context;
 
@@ -40,9 +63,13 @@ public class DetectorCommands implements CommandBus.Handler {
     public boolean onCommand(String raw, CommandBus.Responder responder) {
         if (raw == null) return false;
 
-        String command = raw.trim();
-        if (command.startsWith("/")) command = command.substring(1).trim();
+        String command = normalize(raw);
         if (command.isEmpty()) return false;
+
+        if ("help".equals(command) || "?".equals(command)) {
+            reply(responder, HELP);
+            return true;
+        }
 
         if ("start".equals(command)) {
             PreferencesHelper.SetIsActive(true);
@@ -65,7 +92,8 @@ public class DetectorCommands implements CommandBus.Handler {
         }
 
         if ("get delta".equals(command)) {
-            reply(responder, "delta = " + PreferencesHelper.getDelta());
+            reply(responder, "delta = " + PreferencesHelper.getDelta()
+                    + "\nuse: set delta <0..100>");
             return true;
         }
         if (command.startsWith("set delta ")) {
@@ -77,7 +105,7 @@ public class DetectorCommands implements CommandBus.Handler {
         }
 
         if ("get camera".equals(command)) {
-            reply(responder, "camera = " + PreferencesHelper.getCameraIdx());
+            reply(responder, cameraList());
             return true;
         }
         if (command.startsWith("set camera ")) {
@@ -85,12 +113,12 @@ public class DetectorCommands implements CommandBus.Handler {
             if (value == null) return replyInvalid(responder, "set camera <index>");
             PreferencesHelper.setCameraIdx(Math.max(0, value));
             MediatorMD.OnCommandExcecuted("set camera");
-            reply(responder, "camera = " + PreferencesHelper.getCameraIdx());
+            reply(responder, cameraList());
             return true;
         }
 
         if ("get size".equals(command)) {
-            reply(responder, "size = " + PreferencesHelper.getCameraSizeIdx());
+            reply(responder, sizeList());
             return true;
         }
         if (command.startsWith("set size ")) {
@@ -98,19 +126,19 @@ public class DetectorCommands implements CommandBus.Handler {
             if (value == null) return replyInvalid(responder, "set size <index>");
             PreferencesHelper.setCameraSizeIdx(Math.max(0, value));
             MediatorMD.OnCommandExcecuted("set size");
-            reply(responder, "size = " + PreferencesHelper.getCameraSizeIdx());
+            reply(responder, sizeList());
             return true;
         }
 
         if ("get angle".equals(command)) {
-            reply(responder, "angle = " + PreferencesHelper.getCameraAngleIdx());
+            reply(responder, angleList());
             return true;
         }
         if (command.startsWith("set angle ")) {
             Integer value = parseInt(command.substring("set angle ".length()));
             if (value == null) return replyInvalid(responder, "set angle <0|1|2|3>");
-            PreferencesHelper.setCameraAngleIdx(clamp(value, 0, 3));
-            reply(responder, "angle = " + PreferencesHelper.getCameraAngleIdx());
+            PreferencesHelper.setCameraAngleIdx(angleIndex(value));
+            reply(responder, angleList());
             return true;
         }
 
@@ -131,6 +159,14 @@ public class DetectorCommands implements CommandBus.Handler {
         if (responder != null) responder.sendText(text);
     }
 
+    /** Trims, drops the leading slash and lowercases: SToP, /stop and STOP all work. */
+    private static String normalize(String raw) {
+        String command = raw.trim();
+        if (command.startsWith("/")) command = command.substring(1).trim();
+        command = command.replaceAll("\\s+", " ");
+        return command.toLowerCase(Locale.US);
+    }
+
     private String stateText() {
         return "detection: " + context.getString(PreferencesHelper.GetIsActive()
                 ? R.string.wmd_state_running
@@ -144,18 +180,75 @@ public class DetectorCommands implements CommandBus.Handler {
         sb.append("\ndelta = ").append(PreferencesHelper.getDelta());
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());
-        sb.append("\nangle = ").append(PreferencesHelper.getCameraAngleIdx());
+        sb.append("\nangle = ").append(angleValue());
+        return sb.toString();
+    }
+
+    private String cameraList() {
+        CamearaProps props = CameraPropHelper.getPropsCamera();
+        int current = clamp(PreferencesHelper.getCameraIdx(), 0, Math.max(0, props.values.size() - 1));
+        StringBuilder sb = new StringBuilder();
+        sb.append("camera = ").append(current);
+        if (current < props.values.size()) sb.append(" (").append(props.values.get(current)).append(")");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i));
+        }
+        sb.append("\nuse: set camera <index>");
+        return sb.toString();
+    }
+
+    private String sizeList() {
+        CamearaProps props = MediatorMD.GetCameraProps("size");
+        int current = PreferencesHelper.getCameraSizeIdx();
+        StringBuilder sb = new StringBuilder();
+        sb.append("size = ").append(current);
+
+        if (props == null || props.values == null || props.values.isEmpty()) {
+            sb.append("\ncamera is released, so the supported sizes are unknown.");
+            sb.append("\nstart detection (start) and ask again, then pick with: set size <index>");
+            return sb.toString();
+        }
+
+        int idx = clamp(props.current, 0, props.values.size() - 1);
+        sb.append(" (").append(props.values.get(idx)).append(")");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i));
+        }
+        sb.append("\nuse: set size <index>");
+        return sb.toString();
+    }
+
+    private String angleList() {
+        CamearaProps props = CameraPropHelper.getPropsCameraAngle();
+        int current = clamp(PreferencesHelper.getCameraAngleIdx(), 0, Math.max(0, props.values.size() - 1));
+        StringBuilder sb = new StringBuilder();
+        sb.append("angle = ").append(current).append(" (").append(CameraPropHelper.getAngle(current)).append("°)");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i)).append("°");
+        }
+        sb.append("\nuse: set angle <index> (degrees are accepted too: 0, 90, 180, 270)");
         return sb.toString();
     }
 
     private String cameraValue() {
-        CamearaProps props = MediatorMD.GetCameraProps("camera");
-        return describe(props, String.valueOf(PreferencesHelper.getCameraIdx()));
+        CamearaProps props = CameraPropHelper.getPropsCamera();
+        int current = clamp(PreferencesHelper.getCameraIdx(), 0, Math.max(0, props.values.size() - 1));
+        return current < props.values.size()
+                ? current + " (" + props.values.get(current) + ")"
+                : String.valueOf(current);
     }
 
     private String sizeValue() {
         CamearaProps props = MediatorMD.GetCameraProps("size");
         return describe(props, String.valueOf(PreferencesHelper.getCameraSizeIdx()));
+    }
+
+    private String angleValue() {
+        int idx = PreferencesHelper.getCameraAngleIdx();
+        return idx + " (" + CameraPropHelper.getAngle(idx) + "°)";
     }
 
     private String describe(CamearaProps props, String fallback) {
@@ -202,6 +295,14 @@ public class DetectorCommands implements CommandBus.Handler {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Accepts an index 0..3 or an angle in degrees. */
+    private static int angleIndex(int value) {
+        if (value == 90) return 1;
+        if (value == 180) return 2;
+        if (value == 270) return 3;
+        return clamp(value, 0, 3);
     }
 
     private static int clamp(int value, int min, int max) {

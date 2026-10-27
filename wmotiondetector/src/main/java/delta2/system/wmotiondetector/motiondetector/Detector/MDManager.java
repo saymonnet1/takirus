@@ -18,6 +18,8 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import delta2.system.common.FileLog;
+import delta2.system.common.messages.MessageBus;
+import delta2.system.framework.common.MessageFactory;
 import delta2.system.common.Helper;
 import delta2.system.framework.interfaces.ILogger;
 import delta2.system.wmotiondetector.motiondetector.Common.RawPicture;
@@ -213,6 +215,19 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
             }
         } catch (Exception e) {
             Helper.Ex2Log(e);
+        }
+    }
+
+    /**
+     * Motion frames are also pushed to transports: the detector exists to show
+     * what happened, not only to write files on the device.
+     */
+    private void publishMotionPhoto(byte[] jpg, String info) {
+        if (jpg == null || jpg.length == 0) return;
+        try {
+            MessageBus.publish(MessageFactory.GetMessageSendPhoto(jpg, "motion detected: " + info));
+        } catch (Exception e) {
+            logger.error(e);
         }
     }
 
