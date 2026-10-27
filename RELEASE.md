@@ -44,7 +44,7 @@ help                          — список команд
 info                          — состояние детектора и параметры
 start | stop | turn           — детекция
 photo                         — прислать кадр сейчас
-get log                       — последние строки журнала приложения
+get log                       — файлы журналов (motion.log и d2s.log.txt) вложением
 get threshold | set threshold 8
 get camera | set camera 0
 get size | set size 2         — доступные размеры с текущим
@@ -81,7 +81,7 @@ t.me/socks…) настраивает и включает прокси авто�
 ## Контрольная сумма
 
 ```
-SHA-256  3B62A119F769CF67BBFFE912E5DF3D39A49D90036EE10FB92839928CF0B1D1CB
+SHA-256  8EB98E704F8A0AA136F8FD386EDCC881B5BD219E2E3AC2407C1F8DD30B8BA0FB
 ```
 
 Файл `app-release.apk.sha256` лежит рядом с APK. Проверка в Windows:

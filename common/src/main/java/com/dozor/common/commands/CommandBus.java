@@ -24,6 +24,9 @@ public final class CommandBus {
     public interface Responder {
         void sendText(String text);
         void sendPhoto(byte[] jpg, String caption);
+
+        /** Sends a file from disk, e.g. a log; transports that cannot do it ignore it. */
+        void sendFile(String path, String caption);
     }
 
     /** A module that understands commands. */

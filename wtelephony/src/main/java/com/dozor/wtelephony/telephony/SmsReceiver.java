@@ -89,6 +89,11 @@ public class SmsReceiver extends BroadcastReceiver {
             public void sendPhoto(byte[] jpg, String caption) {
                 // Photos cannot be answered over SMS; the command still runs.
             }
+
+            @Override
+            public void sendFile(String path, String caption) {
+                // Files cannot be answered over SMS either.
+            }
         };
     }
 

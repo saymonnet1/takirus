@@ -3,7 +3,7 @@ package com.dozor.wmotiondetector.motiondetector.commands;
 import android.content.Context;
 
 import java.io.File;
-import java.io.RandomAccessFile;
+
 
 import java.util.List;
 import java.util.Locale;
@@ -48,7 +48,7 @@ public class DetectorCommands implements CommandBus.Handler {
             + "info — current state\n"
             + "start | stop | turn — detection on/off\n"
             + "photo — capture and send a frame now\n"
-            + "get log — last lines of the application log\n"
+            + "get log — log files as attachments\n"
             + "get threshold | set threshold <n>   (delta is an alias)\n"
             + "get camera | set camera <n>\n"
             + "get size | set size <n>\n"
@@ -155,7 +155,7 @@ public class DetectorCommands implements CommandBus.Handler {
         }
 
         if ("get log".equals(command)) {
-            reply(responder, logTail());
+            sendLogs(responder);
             return true;
         }
 
@@ -320,30 +320,21 @@ public class DetectorCommands implements CommandBus.Handler {
     }
 
     /**
-     * Last few kilobytes of motion.log: auth steps, motion events, publish
-     * results and transport errors all land there, which is what support needs.
+     * Sends the log files as attachments: a tail in the chat is hard to read,
+     * while the whole file can be inspected on a computer.
      */
-    private String logTail() {
-        File file = new File(FileStructure.getLogDir(), "motion.log");
-        if (!file.exists()) return "log is empty";
-        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
-            final int max = 3500;
-            long length = raf.length();
-            long from = Math.max(0, length - max);
-            raf.seek(from);
-            byte[] buffer = new byte[(int) (length - from)];
-            raf.readFully(buffer);
-            String text = new String(buffer, "UTF-8");
-            if (from > 0) {
-                int newline = text.indexOf('\n');
-                if (newline >= 0) text = text.substring(newline + 1);
-            }
-            return "motion.log (last lines):\n" + text;
-        } catch (Exception e) {
-            return "cannot read the log: " + e;
-        }
-    }
+    private void sendLogs(CommandBus.Responder responder) {
+        if (responder == null) return;
 
+        String stamp = Helper.getNowDT();
+        File motion = new File(FileStructure.getLogDir(), "motion.log");
+        File logback = new File(FileStructure.getWorkFilesDir(context), "d2s.log.txt");
+
+        if (motion.exists()) responder.sendFile(motion.getAbsolutePath(), "motion.log — " + stamp);
+        if (logback.exists()) responder.sendFile(logback.getAbsolutePath(), "d2s.log.txt — " + stamp);
+
+        if (!motion.exists() && !logback.exists()) responder.sendText("log files are empty");
+    }
     private static Integer parseInt(String value) {
         try {
             return Integer.parseInt(value.trim());

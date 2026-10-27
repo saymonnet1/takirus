@@ -28,6 +28,7 @@ import com.dozor.ttelegram.IAcnivityCallback;
 import com.dozor.framework.interfaces.ILogger;
 import com.dozor.framework.interfaces.IMessageReceiver;
 import com.dozor.framework.interfaces.IMessageSend;
+import com.dozor.framework.interfaces.IMessageSendFile;
 import com.dozor.framework.interfaces.IMessageSendPhoto;
 import com.dozor.framework.interfaces.IMessageSendText;
 import com.dozor.framework.interfaces.ITransport;
@@ -73,7 +74,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             + "info — состояние детектора\n"
             + "start | stop | turn — детекция\n"
             + "photo — прислать кадр сейчас\n"
-            + "get log — журнал приложения\n"
+            + "get log — файлы журналов\n"
             + "get threshold | set threshold 8 — порог чувствительности\n"
             + "get camera | set camera 0 — камера\n"
             + "get size | set size 2 — размер кадра\n"
@@ -881,6 +882,12 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             if (jpg != null && jpg.length > 0)
                 SendMessage(MessageFactory.GetMessageSendPhoto(jpg, caption == null ? "" : caption));
         }
+
+        @Override
+        public void sendFile(String path, String caption) {
+            if (path != null && !path.isEmpty())
+                SendMessage(MessageFactory.GetMessageSendFile(path, caption == null ? "" : caption));
+        }
     };
 
     //endregion
@@ -903,6 +910,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
         if (msg instanceof IMessageSendText) sendText(chatId, (IMessageSendText) msg);
         else if (msg instanceof IMessageSendPhoto) sendPhoto(chatId, (IMessageSendPhoto) msg);
+        else if (msg instanceof IMessageSendFile) sendDocument(chatId, (IMessageSendFile) msg);
     }
 
     private void sendText(long chatId, IMessageSendText msg) {
@@ -993,6 +1001,34 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             logger.error(e);
             file.delete();
         }
+    }
+
+    /** Uploads a file from disk as a document; the file itself is left in place. */
+    private void sendDocument(long chatId, IMessageSendFile msg) {
+        String path = msg.GetFile();
+        if (path == null || path.isEmpty()) return;
+
+        File file = new File(path);
+        if (!file.exists()) {
+            diag("sendDocument: missing " + path);
+            return;
+        }
+
+        TdApi.InputDocument document = new TdApi.InputDocument();
+        document.document = new TdApi.InputFileLocal(path);
+
+        TdApi.InputMessageDocument content = new TdApi.InputMessageDocument();
+        content.document = document;
+        String caption = msg.GetDescription();
+        content.caption = (caption == null || caption.isEmpty())
+                ? null
+                : new TdApi.FormattedText(caption, null);
+
+        TdApi.SendMessage request = new TdApi.SendMessage();
+        request.chatId = chatId;
+        request.options = null;
+        request.inputMessageContent = content;
+        send(request, "sendDocument");
     }
 
     private void send(TdApi.Function query, final String tag) {
