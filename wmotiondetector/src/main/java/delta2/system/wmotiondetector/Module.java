@@ -8,9 +8,11 @@ import delta2.system.common.interfaces.module.IModule;
 import delta2.system.common.interfaces.module.IModuleStateChanged;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.interfaces.ILogger;
+import delta2.system.common.commands.CommandBus;
 import delta2.system.wmotiondetector.motiondetector.Detector.MDManager;
 import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 import delta2.system.wmotiondetector.motiondetector.SettingsActivity;
+import delta2.system.wmotiondetector.motiondetector.commands.DetectorCommands;
 
 public class Module implements IModule {
 
@@ -20,6 +22,7 @@ public class Module implements IModule {
 
     private final Context context;
     private MDManager manager;
+    private DetectorCommands commandHandler;
     private IModuleStateChanged moduleStateChanged;
     private ModuleState moduleState = ModuleState.none;
 
@@ -54,6 +57,9 @@ public class Module implements IModule {
         try {
             logger.info("wmotiondetector init");
             manager = new MDManager(context);
+
+            commandHandler = new DetectorCommands(context);
+            CommandBus.register(_MODULE_CODE, commandHandler);
             setModuleState(ModuleState.initFinish);
             setModuleState(ModuleState.work);
         } catch (Exception ex) {
@@ -65,6 +71,7 @@ public class Module implements IModule {
     public void destroy() {
         try {
             logger.info("wmotiondetector destroy");
+            CommandBus.unregister(_MODULE_CODE);
             MediatorMD.onDestroy();
             if (manager != null) manager.onDestroy();
         } catch (Exception ex) {
