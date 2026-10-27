@@ -6,41 +6,55 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.widget.ListView;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.dozor.app.INotifyChanged;
 import com.dozor.app.MainService;
 import com.dozor.app.ModuleManager;
+import com.dozor.app.PreferencesHelper;
 import com.dozor.app.R;
 import com.dozor.app.View.StarterApp;
 import com.dozor.app.View.settings.GlobalSettings;
+import com.dozor.common.interfaces.module.IModule;
+import com.dozor.wmotiondetector.motiondetector.Detector.CamearaProps;
 import com.dozor.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
+/**
+ * Single dashboard: detector state and the start/stop button, the Telegram
+ * connection, and the optional features. Modules still exist underneath, but the
+ * user sees a device, not a registry of plugins.
+ */
 public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
-    /**
-     * The window can be opened from the launcher or from the notification while
-     * the service is still starting, so moduleManager may not be published yet.
-     * Wait for it briefly instead of finishing immediately.
-     */
     private static final long BIND_RETRY_MS = 200L;
     private static final int BIND_RETRY_LIMIT = 25; // ~5 s
-    /** The status line shows live counters, so refresh it while visible. */
     private static final long STATUS_TICK_MS = 500L;
 
+    private static final String CODE_DETECTOR = "wmd";
+    private static final String CODE_TELEGRAM = "ttm";
+    private static final String CODE_TELEPHONY = "tph";
+    private static final String CODE_HARDWARE = "whi";
+
     private static ModuleManager moduleManager;
-    ListView modulesList;
-    ModuleAdapter adapter;
-    TextView tvState;
+
+    private TextView tvDetectorState;
+    private TextView tvDetectorDetails;
+    private TextView tvTelegram;
+    private Button btDetector;
+    private Switch swTelephony;
+    private Switch swHardware;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private int bindAttempts;
+    private boolean binding;
 
     private final Runnable statusTick = new Runnable() {
         @Override public void run() {
-            updateState();
+            updateDashboard();
             uiHandler.postDelayed(this, STATUS_TICK_MS);
         }
     };
@@ -72,15 +86,16 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         super.onDestroy();
     }
 
-    public static void init(ModuleManager m){ moduleManager = m; }
+    public static void init(ModuleManager m) { moduleManager = m; }
 
-    public static void destroy(){ moduleManager = null; }
+    public static void destroy() { moduleManager = null; }
 
     private void tryBind() {
-        if (adapter != null) return;
+        if (binding) return;
 
         if (moduleManager != null) {
-            connectToAdapter();
+            binding = true;
+            connect();
             moduleManager.SetNotifyChanged(this);
             return;
         }
@@ -96,50 +111,128 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         finish();
     }
 
-    private void connectToAdapter(){
-        adapter = new ModuleAdapter(this, R.layout.list_item, moduleManager.GetModules());
-        modulesList = findViewById(R.id.modulsList);
-        modulesList.setAdapter(adapter);
-        tvState = findViewById(R.id.tvState);
-        updateState();
+    private void connect() {
+        tvDetectorState = findViewById(R.id.tvDetectorState);
+        tvDetectorDetails = findViewById(R.id.tvDetectorDetails);
+        tvTelegram = findViewById(R.id.tvTelegram);
+        btDetector = findViewById(R.id.btDetector);
+        swTelephony = findViewById(R.id.swTelephony);
+        swHardware = findViewById(R.id.swHardware);
+
+        btDetector.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleDetector(); }
+        });
+
+        findViewById(R.id.btTelegram).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openTelegram(); }
+        });
+
+        swTelephony.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
+                setModuleEnabled(CODE_TELEPHONY, checked);
+            }
+        });
+
+        swHardware.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
+                setModuleEnabled(CODE_HARDWARE, checked);
+            }
+        });
+
+        updateDashboard();
     }
 
-    /**
-     * Shows the real detector state instead of a bare action label, so the main
-     * screen cannot read as "stopped" while frames are being processed.
-     */
-    private void updateState() {
-        if (tvState == null) return;
-
-        boolean running = moduleManager != null && MediatorMD.IsActive();
-        String text = getString(running ? R.string.detector_running : R.string.detector_stopped);
-        if (running) {
-            String info = MediatorMD.GetInfo();
-            if (info != null && !info.isEmpty()) text = text + " · " + info;
+    private IModule findModule(String code) {
+        if (moduleManager == null) return null;
+        for (IModule m : moduleManager.GetAllModules()) {
+            if (code.equals(m.GetShortName())) return m;
         }
-        tvState.setText(text);
+        return null;
+    }
+
+    private boolean isModuleOn(String code) {
+        IModule m = findModule(code);
+        return m != null && PreferencesHelper.getIsActiveModule(m.GetModuleID());
+    }
+
+    private void setModuleEnabled(String code, boolean enabled) {
+        IModule m = findModule(code);
+        if (m != null && moduleManager != null) moduleManager.SetModuleEnabled(m, enabled);
+        updateDashboard();
+    }
+
+    private void toggleDetector() {
+        IModule detector = findModule(CODE_DETECTOR);
+        if (detector == null) return;
+
+        if (!PreferencesHelper.getIsActiveModule(detector.GetModuleID())) {
+            // Detection needs the module itself to be on.
+            moduleManager.SetModuleEnabled(detector, true);
+        }
+
+        boolean active = MediatorMD.IsActive();
+        com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.SetIsActive(!active);
+        updateDashboard();
+    }
+
+    private void openTelegram() {
+        IModule telegram = findModule(CODE_TELEGRAM);
+        if (telegram == null) return;
+
+        if (!PreferencesHelper.getIsActiveModule(telegram.GetModuleID())) {
+            moduleManager.SetModuleEnabled(telegram, true);
+        }
+        telegram.OpenSettings();
+    }
+
+    /** Refreshes every card; called on resume, on module events and on a 0.5 s tick. */
+    private void updateDashboard() {
+        if (tvDetectorState == null) return;
+
+        boolean active = MediatorMD.IsActive();
+        tvDetectorState.setText(active ? R.string.dashboard_detector_on : R.string.dashboard_detector_off);
+        btDetector.setText(active ? R.string.dashboard_stop : R.string.dashboard_start);
+        tvDetectorDetails.setText(detectorDetails());
+
+        boolean telegramOn = isModuleOn(CODE_TELEGRAM);
+        boolean paired = com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper.existsChatId();
+        if (!telegramOn) tvTelegram.setText(R.string.dashboard_telegram_off);
+        else if (paired) tvTelegram.setText(R.string.dashboard_telegram_paired);
+        else tvTelegram.setText(R.string.dashboard_telegram_enabled);
+
+        boolean telephony = isModuleOn(CODE_TELEPHONY);
+        if (swTelephony.isChecked() != telephony) swTelephony.setChecked(telephony);
+
+        boolean hardware = isModuleOn(CODE_HARDWARE);
+        if (swHardware.isChecked() != hardware) swHardware.setChecked(hardware);
+    }
+
+    private String detectorDetails() {
+        int threshold = com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.getDelta();
+        String camera = "—";
+        try {
+            CamearaProps props = MediatorMD.GetCameraProps("camera");
+            if (props != null && props.values != null && !props.values.isEmpty()) {
+                int current = Math.max(0, Math.min(props.current, props.values.size() - 1));
+                camera = props.values.get(current);
+            }
+        } catch (Exception ignored) { }
+        return getString(R.string.dashboard_details, threshold, camera);
     }
 
     @Override
     public void OnNotifyChanged() {
-        if (modulesList == null) return;
-        // Called from the module-manager timer thread, so touch views only here.
         runOnUiThread(new Runnable() {
-            public void run() {
-                updateState();
-                modulesList.invalidateViews();
-            }
+            public void run() { updateDashboard(); }
         });
     }
 
-    public void OnExitClick(View v){
+    public void OnExitClick(View v) {
         MainService.stopApp();
         finish();
     }
 
-    public void OnSettingsClick(View v){
-        // The settings screen lists all modules, including the stopped ones, so
-        // the detector can be switched back on from there.
+    public void OnSettingsClick(View v) {
         GlobalSettings.init(moduleManager);
         StarterApp.StartSettings(this);
         finish();

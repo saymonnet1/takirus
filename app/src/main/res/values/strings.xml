@@ -36,4 +36,18 @@
     <string name="about_licenses_intro">This build includes third-party components distributed under the following licenses:</string>
     <string name="about_tdlib_text">TDLib is used under the Boost Software License 1.0. The full text follows:</string>
     <string name="about_close">Close</string>
+    <string name="dashboard_detector_on">Detection is on</string>
+    <string name="dashboard_detector_off">Detection is off</string>
+    <string name="dashboard_start">Start detection</string>
+    <string name="dashboard_stop">Stop detection</string>
+    <string name="dashboard_details">Threshold %1$d · camera %2$s</string>
+    <string name="dashboard_telegram_title">Telegram</string>
+    <string name="dashboard_telegram_off">Not connected</string>
+    <string name="dashboard_telegram_enabled">Connected, chat is not paired yet</string>
+    <string name="dashboard_telegram_paired">Connected, chat is paired</string>
+    <string name="dashboard_telegram_button">Set up</string>
+    <string name="dashboard_features">Features</string>
+    <string name="feature_telephony">SMS commands and proxy by SMS</string>
+    <string name="feature_hardware">Battery, CPU, network</string>
+    <string name="dashboard_settings">Settings</string>
 </resources>
