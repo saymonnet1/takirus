@@ -152,12 +152,19 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
             sb.append(startStr + mContext.getString(R.string.whi_msg_bat_level) + " : " + mLevel);
 
         if(mVoltageMillivolts != _NO_VALUE) {
-            // Most devices report millivolts here, but some OEM builds report volts
-            // (3 instead of 3876), so the scale is detected instead of assumed.
-            double volts = mVoltageMillivolts;
-            if (volts > 100) volts /= 1000.0;
-            sb.append(startStr + mContext.getString(R.string.whi_msg_bat_voltage) + " : "
-                    + String.format(java.util.Locale.US, "%.3f", volts) + " V");
+            // Two very different behaviours exist in the wild:
+            //   * most devices put millivolts into EXTRA_VOLTAGE (3876 -> 3.876 V);
+            //   * some OEM builds put whole volts (3), because the value is an int
+            //     and the fraction never leaves the driver. Printing "3.000 V" then
+            //     pretends to a precision the platform does not provide, so whole
+            //     volts are printed as a whole number.
+            String voltage;
+            if (mVoltageMillivolts > 100) {
+                voltage = String.format(java.util.Locale.US, "%.3f V", mVoltageMillivolts / 1000.0);
+            } else {
+                voltage = mVoltageMillivolts + " V";
+            }
+            sb.append(startStr + mContext.getString(R.string.whi_msg_bat_voltage) + " : " + voltage);
         }
 
         try {
