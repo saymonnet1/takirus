@@ -1,7 +1,10 @@
 <resources>
     <string name="wmd_module_name">Motion Detector</string>
-    <string name="wmd_stop">stop</string>
-    <string name="wmd_start">start</string>
+    <string name="wmd_stop">Stop detector</string>
+    <string name="wmd_start">Start detector</string>
+    <string name="wmd_state_label">State: %1$s</string>
+    <string name="wmd_state_running">running</string>
+    <string name="wmd_state_stopped">stopped</string>
     <string name="wmd_show_preview">show preview</string>
     <string name="wmd_delta">delta</string>
     <string name="wmd_size">size</string>
@@ -16,4 +19,3 @@
     <string name="wmd_open_gallery">open in gallery</string>
     <string name="wmd_path_copied">path copied to clipboard</string>
 </resources>
-

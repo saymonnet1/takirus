@@ -58,6 +58,7 @@ public class SettingsActivity extends AppCompatActivity
     private EditText edMinInterval;
     private TextView tvSavePath;
     private TextView tvLogPath;
+    private TextView tvDetectorState;
 
     private boolean initializing = true;
 
@@ -83,6 +84,7 @@ public class SettingsActivity extends AppCompatActivity
         edMinInterval = findViewById(R.id.edMinInterval);
         tvSavePath = findViewById(R.id.tvSavePath);
         tvLogPath = findViewById(R.id.tvLogPath);
+        tvDetectorState = findViewById(R.id.tvDetectorState);
 
         spCamera.setOnItemSelectedListener(this);
         spCameraSize.setOnItemSelectedListener(this);
@@ -142,7 +144,13 @@ public class SettingsActivity extends AppCompatActivity
     }
 
     private void setStartStop() {
-        btStartStop.setText(PreferencesHelper.GetIsActive() ? R.string.wmd_stop : R.string.wmd_start);
+        // The button is an action, so it names what a tap will do; the state is
+        // shown separately above it, so the screen never reads as "Стоп" while
+        // the detector is actually running.
+        boolean running = PreferencesHelper.GetIsActive();
+        btStartStop.setText(running ? R.string.wmd_stop : R.string.wmd_start);
+        tvDetectorState.setText(getString(R.string.wmd_state_label,
+                getString(running ? R.string.wmd_state_running : R.string.wmd_state_stopped)));
     }
 
     private void refreshSpinners() {

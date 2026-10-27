@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wmd_module_name">Детектор движения</string>
-    <string name="wmd_stop">Стоп</string>
-    <string name="wmd_start">Старт</string>
+    <string name="wmd_stop">Остановить детектор</string>
+    <string name="wmd_start">Запустить детектор</string>
+    <string name="wmd_state_label">Состояние: %1$s</string>
+    <string name="wmd_state_running">работает</string>
+    <string name="wmd_state_stopped">остановлен</string>
     <string name="wmd_show_preview">Показать превью</string>
     <string name="wmd_delta">дельта</string>
     <string name="wmd_size">размер</string>
@@ -17,4 +20,3 @@
     <string name="wmd_open_gallery">открыть в галерее</string>
     <string name="wmd_path_copied">путь скопирован в буфер</string>
 </resources>
-

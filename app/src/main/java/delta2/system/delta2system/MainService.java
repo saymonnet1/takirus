@@ -191,7 +191,7 @@ public class MainService extends Service {
         return builder
                 .setSmallIcon(R.drawable.ic_notify_proc)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText("Motion detector running")
+                .setContentText(getString(R.string.detector_running))
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setContentIntent(pi)

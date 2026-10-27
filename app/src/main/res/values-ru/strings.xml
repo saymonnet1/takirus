@@ -10,4 +10,10 @@
     <string name="modules_list">Активные модули</string>
     <string name="camera_permission_required">Для работы детектора движения нужно разрешение на камеру</string>
     <string name="service_not_running">Служба детектора не запущена</string>
+
+    <string name="detector_running">Детектор: работает</string>
+    <string name="detector_stopped">Детектор: остановлен</string>
+    <string name="state_stopped">Остановлен</string>
+    <string name="state_ready">Готов</string>
+    <string name="button_stop_and_close">Остановить и выйти</string>
 </resources>

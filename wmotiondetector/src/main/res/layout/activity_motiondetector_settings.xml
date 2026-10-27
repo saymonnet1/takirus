@@ -31,6 +31,12 @@
             android:layout_height="200dp"
             android:layout_margin="8dp" />
 
+        <TextView
+            android:id="@+id/tvDetectorState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/BoxStyle" />
+
         <Button
             android:id="@+id/btStartStop"
             android:layout_width="match_parent"

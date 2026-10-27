@@ -67,6 +67,8 @@ public class ModuleAdapter extends ArrayAdapter<IModule> {
         switch (s) {
             case error:      return c.getString(R.string.error);
             case work:       return c.getString(R.string.work);
+            case stop:       return c.getString(R.string.state_stopped);
+            case initFinish: return c.getString(R.string.state_ready);
             case initNeed:   return c.getString(R.string.initNeed);
             case initBegin:  return c.getString(R.string.initBegin);
             case startBegin: return c.getString(R.string.startBegin);

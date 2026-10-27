@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ListView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import delta2.system.delta2system.INotifyChanged;
@@ -14,6 +15,7 @@ import delta2.system.delta2system.MainService;
 import delta2.system.delta2system.ModuleManager;
 import delta2.system.delta2system.R;
 import delta2.system.delta2system.View.StarterApp;
+import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
 public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
@@ -28,6 +30,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     private static ModuleManager moduleManager;
     ListView modulesList;
     ModuleAdapter adapter;
+    TextView tvState;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private int bindAttempts;
@@ -79,13 +82,35 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         adapter = new ModuleAdapter(this, R.layout.list_item, moduleManager.GetModules());
         modulesList = findViewById(R.id.modulsList);
         modulesList.setAdapter(adapter);
+        tvState = findViewById(R.id.tvState);
+        updateState();
+    }
+
+    /**
+     * Shows the real detector state instead of a bare action label, so the main
+     * screen cannot read as "stopped" while frames are being processed.
+     */
+    private void updateState() {
+        if (tvState == null) return;
+
+        boolean running = moduleManager != null && !moduleManager.GetModules().isEmpty();
+        String text = getString(running ? R.string.detector_running : R.string.detector_stopped);
+        if (running) {
+            String info = MediatorMD.GetInfo();
+            if (info != null && !info.isEmpty()) text = text + " · " + info;
+        }
+        tvState.setText(text);
     }
 
     @Override
     public void OnNotifyChanged() {
         if (modulesList == null) return;
+        // Called from the module-manager timer thread, so touch views only here.
         runOnUiThread(new Runnable() {
-            public void run() { modulesList.invalidateViews(); }
+            public void run() {
+                updateState();
+                modulesList.invalidateViews();
+            }
         });
     }
 
