@@ -1,4 +1,6 @@
-# delta2system (newdetect)
+# Дозор (Dozor)
+
+Инструкция для пользователя и страница раздачи: [RELEASE.md](RELEASE.md).
 
 Android-приложение: детектор движения по камере. Держит поток кадров через `Camera1`
 в foreground-сервисе, сравнивает кадры по яркостной сетке и при срабатывании сохраняет
@@ -72,7 +74,7 @@ MainService (foreground, тип camera)
         │
    MD.chkImg(NV21) ── delta
         │
-   SendPhoto ──> MediaStore (Pictures/delta2system)
+   SendPhoto ──> MediaStore (Pictures/dozor)
 ```
 
 Окно приложения открывает лаунчер или нажатие на уведомление — сервис сам
@@ -98,32 +100,32 @@ Activity не запускает (с Android 10 это запрещено).
   выключении камера освобождается (индикатор гаснет, батарея не тратится), но
   менеджер детектора и параметры камеры остаются живыми — включение обратно
   поднимает камеру с теми же настройками.
-- Главный экран показывает фактическое состояние: `Детектор: работает · delta = N`.
+- Главный экран показывает фактическое состояние: `Детекция включена · порог N · камера back`.
 
 
 ## Модули
 
 | Модуль | Код | Что делает | Команды |
 |---|---|---|---|
-| `wmotiondetector` | `wmd` | детектор движения, фото в галерею | `info`, `start`, `stop`, `turn`, `get/set delta`, `get/set camera`, `get/set size`, `get/set angle`, `photo` |
+| `wmotiondetector` | `wmd` | детектор движения, фото в чат | `info`, `start`, `stop`, `turn`, `get/set threshold`, `get/set camera`, `get/set size`, `get/set angle`, `photo`, `help` |
 | `ttelegram` | `ttm` | транспорт Telegram (userbot на TDLib) | — (доставляет команды и ответы) |
 | `whardwareinfo` | `whi` | батарея, CPU, сеть | `info` (общая), `set notify power on|off`, `set notify connection on|off` |
+| `wtelephony` | `tph` | SMS-команды, пересылка SMS, прокси по SMS | `get proxy`, `set proxy on|off`, `info` |
 
 Команды приходят из чата Telegram текстом и не имеют префиксов модулей. `info` —
 общая: на неё по очереди отвечают все модули, у которых она есть (детектор, затем
 hardware), поэтому ответ приходит несколькими сообщениями. `help` показывает список.
 
-## Модули
 ## Настройки
 
 Хранятся в `SharedPreferences` (`wmotiondetector.preference`):
 
 | Ключ | Смысл | По умолчанию |
 |---|---|---|
-| `IS_ACTIVE` | детектор включён | `true` |
+| `IS_ACTIVE` | детекция включена | `false` |
 | `DELTA` | порог срабатывания (из 1600 ячеек) | `8` |
 | `FRAME_INTERVAL` | интервал опроса кадров, мс | `400` |
-| `SAVE_PHOTO` | сохранять JPEG при срабатывании | `true` |
+| `SAVE_PHOTO` | сохранять JPEG ещё и в галерею | `false` |
 | `MIN_SAVE_INTERVAL_SEC` | минимальный интервал между фото, с | `30` |
 | `CAMERA_IDX` / `CAMERA_SIZE_IDX` / `CAMERA_ANGLE_IDX` | камера, размер, поворот | `0` |
 
@@ -131,9 +133,9 @@ hardware), поэтому ответ приходит несколькими с�
 
 ## Файлы на устройстве
 
-- Фото: публичный альбом `Pictures/delta2system` (API 29+ — через `MediaStore`, без
-  разрешений на хранилище; API 26–28 — прямой записью в `/sdcard/Pictures/delta2system/`).
-- Логи: приватный каталог приложения `.../delta2system/logs/` —
+- Фото: публичный альбом `Pictures/dozor` (API 29+ — через `MediaStore`, без
+  разрешений на хранилище; API 26–28 — прямой записью в `/sdcard/Pictures/dozor/`).
+- Логи: приватный каталог приложения `.../dozor/logs/` —
   `d2s.log.txt` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat,
   ротация при 512 КБ в `motion.log.1`), `startup.txt` (маркер запуска).
 
