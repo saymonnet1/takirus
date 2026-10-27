@@ -21,6 +21,7 @@ import java.util.TimerTask;
 
 import delta2.system.common.FileLog;
 import delta2.system.common.commands.CommandBus;
+import delta2.system.common.proxy.ProxySettings;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.common.MessageFactory;
 import delta2.system.ttelegram.IAcnivityCallback;
@@ -82,6 +83,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public TelegramTransport(Context c, IMessageReceiver r) {
         context = c;
         receiver = r;
+        ProxySettings.init(c);
         LoginActivity.SetTransport(this);
     }
 
@@ -263,7 +265,24 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
      * go through the proxy.
      */
     public void applyProxyFromPreferences() {
-        if (!PreferencesHelper.getProxyEnabled()) return;
+        Client c = client;
+        if (c == null) return;
+
+        if (!PreferencesHelper.getProxyEnabled()) {
+            diag("proxy disabled");
+            try {
+                c.send(new TdApi.DisableProxy(), new Client.ResultHandler() {
+                    @Override public void onResult(TdApi.Object object) {
+                        if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR)
+                            diag("disableProxy failed: " + ((TdApi.Error) object).message);
+                    }
+                });
+            } catch (Exception e) {
+                logger.error(e);
+            }
+            return;
+        }
+
         String host = PreferencesHelper.getProxyHost();
         int port = PreferencesHelper.getProxyPort();
         if (host == null || host.trim().isEmpty() || port <= 0) {

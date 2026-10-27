@@ -51,7 +51,11 @@ public class DetectorCommands implements CommandBus.Handler {
             + "\nhardware module (also global):\n"
             + "info — battery, cpu, network\n"
             + "set notify power on|off\n"
-            + "set notify connection on|off";
+            + "set notify connection on|off\n"
+            + "\ntelephony module (also global):\n"
+            + "get proxy — proxy state\n"
+            + "set proxy on|off — switch the proxy\n"
+            + "(an SMS with a proxy link configures and enables it)";
 
     private final Context context;
 

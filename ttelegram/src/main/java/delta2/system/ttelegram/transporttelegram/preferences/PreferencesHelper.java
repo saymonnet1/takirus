@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import delta2.system.common.preferences.PreferenceValue;
+import delta2.system.common.proxy.ProxySettings;
 import delta2.system.common.preferences.PreferencesHelperBase;
 
 
@@ -95,27 +96,27 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //endregion
 
     //region PROXY
-    public static void setProxyEnabled(boolean val) { ensure(); _proxyEnabled.setBool(val); }
-    public static boolean getProxyEnabled() { ensure(); return _proxyEnabled.getBool(); }
+    public static void setProxyEnabled(boolean val) { ProxySettings.setEnabled(val); }
+    public static boolean getProxyEnabled() { return ProxySettings.isEnabled(); }
 
-    public static void setProxyHost(String val) { ensure(); _proxyHost.setStr(val); }
-    public static String getProxyHost() { ensure(); return _proxyHost.getStr(); }
+    public static void setProxyHost(String val) { ProxySettings.setHost(val); }
+    public static String getProxyHost() { return ProxySettings.getHost(); }
 
-    public static void setProxyPort(int val) { ensure(); _proxyPort.setInt(val); }
-    public static int getProxyPort() { ensure(); return _proxyPort.getInt(); }
+    public static void setProxyPort(int val) { ProxySettings.setPort(val); }
+    public static int getProxyPort() { return ProxySettings.getPort(); }
 
-    public static void setProxySecret(String val) { ensure(); _proxySecret.setStr(val); }
-    public static String getProxySecret() { ensure(); return _proxySecret.getStr(); }
+    public static void setProxySecret(String val) { ProxySettings.setSecret(val); }
+    public static String getProxySecret() { return ProxySettings.getSecret(); }
 
     /** "mtproto" or "socks5". */
-    public static void setProxyType(String val) { ensure(); _proxyType.setStr(val); }
-    public static String getProxyType() { ensure(); return _proxyType.getStr(); }
+    public static void setProxyType(String val) { ProxySettings.setType(val); }
+    public static String getProxyType() { return ProxySettings.getType(); }
 
-    public static void setProxyUser(String val) { ensure(); _proxyUser.setStr(val); }
-    public static String getProxyUser() { ensure(); return _proxyUser.getStr(); }
+    public static void setProxyUser(String val) { ProxySettings.setUser(val); }
+    public static String getProxyUser() { return ProxySettings.getUser(); }
 
-    public static void setProxyPass(String val) { ensure(); _proxyPass.setStr(val); }
-    public static String getProxyPass() { ensure(); return _proxyPass.getStr(); }
+    public static void setProxyPass(String val) { ProxySettings.setPass(val); }
+    public static String getProxyPass() { return ProxySettings.getPass(); }
     //endregion
 
     //region CODE / PASSWORD / EMAIL CODE (transient, never persisted)

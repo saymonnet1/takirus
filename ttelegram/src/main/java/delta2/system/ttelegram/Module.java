@@ -5,6 +5,7 @@ import android.content.Intent;
 
 import delta2.system.common.enums.ModuleState;
 import delta2.system.common.messages.MessageBus;
+import delta2.system.common.proxy.ProxySettings;
 import delta2.system.common.interfaces.module.IModule;
 import delta2.system.common.interfaces.module.IModuleStateChanged;
 import delta2.system.framework.common.Log;
@@ -32,6 +33,13 @@ public class Module implements IModule, IMessageReceiver {
     private TelegramTransport transport;
 
     /** Everything published on MessageBus is delivered through this transport. */
+    private final ProxySettings.Listener proxyListener = new ProxySettings.Listener() {
+        @Override
+        public void onProxyChanged() {
+            if (transport != null) transport.applyProxyFromPreferences();
+        }
+    };
+
     private final MessageBus.Sender messageSender = new MessageBus.Sender() {
         @Override
         public void send(IMessageSend msg) {
@@ -75,8 +83,11 @@ public class Module implements IModule, IMessageReceiver {
         setModuleState(ModuleState.initBegin);
         try {
             logger.info("ttelegram init");
+            ProxySettings.init(context);
             transport = new TelegramTransport(context, this);
             MessageBus.registerSender(messageSender);
+            // Another module may switch the proxy on or off: apply it immediately.
+            ProxySettings.addListener(proxyListener);
             transport.connect();
             setModuleState(ModuleState.work);
         } catch (Throwable ex) {
@@ -92,6 +103,7 @@ public class Module implements IModule, IMessageReceiver {
         try {
             logger.info("ttelegram destroy");
             MessageBus.unregisterSender(messageSender);
+            ProxySettings.removeListener(proxyListener);
             delta2.system.ttelegram.transporttelegram.LoginActivity.clearTransport();
             if (transport != null) transport.destroy();
         } catch (Throwable ex) {

@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import delta2.system.ttelegram.R;
+import delta2.system.common.proxy.ProxySettings;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
 import delta2.system.ttelegram.transporttelegram.transport.TelegramTransport;
 
@@ -39,6 +40,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ProxySettings.init(this);
         setContentView(R.layout.activity_telegram_settings);
 
         cbText  = findViewById(R.id.cbText);

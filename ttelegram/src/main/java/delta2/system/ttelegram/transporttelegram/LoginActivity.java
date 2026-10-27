@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import delta2.system.ttelegram.R;
+import delta2.system.common.proxy.ProxySettings;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
 import delta2.system.ttelegram.transporttelegram.transport.TelegramTransport;
 
@@ -58,6 +59,7 @@ public class LoginActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ProxySettings.init(this);
 
         _LoginActivity = this;
 

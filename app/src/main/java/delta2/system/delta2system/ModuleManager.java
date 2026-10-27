@@ -47,6 +47,7 @@ public class ModuleManager {
         modules.add(new delta2.system.wmotiondetector.Module(context));
         modules.add(new delta2.system.ttelegram.Module(context));
         modules.add(new delta2.system.whardwareinfo.Module(context));
+        modules.add(new delta2.system.wtelephony.Module(context));
 
         // Fresh installs and the first launch after this build start with every
         // module off; the user enables what they need from the list.

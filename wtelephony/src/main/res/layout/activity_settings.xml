@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".telephony.SettingsActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        style="@style/BoxStyle">
+
+        <TextView
+            style="@style/ModuleHeaderStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tph_module_name" />
+
+        <EditText
+            android:id="@+id/etPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/tph_phone"
+            android:inputType="phone" />
+
+        <CheckBox
+            android:id="@+id/cbForward"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tph_forward"
+            style="@style/CheckBoxStyle" />
+
+        <TextView
+            android:id="@+id/tvProxy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            style="@style/BoxStyle" />
+
+        <Button
+            android:id="@+id/btClose"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/tph_close"
+            android:onClick="onCloseClick"
+            style="@style/BoxStyle" />
+
+    </LinearLayout>
+
+</ScrollView>

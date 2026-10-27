@@ -43,5 +43,6 @@ dependencies {
     implementation project(":wmotiondetector")
     implementation project(":ttelegram")
     implementation project(":whardwareinfo")
+    implementation project(":wtelephony")
 }
 
