@@ -2,9 +2,13 @@ package com.dozor.wmotiondetector.motiondetector.commands;
 
 import android.content.Context;
 
+import java.io.File;
+import java.io.RandomAccessFile;
+
 import java.util.List;
 import java.util.Locale;
 
+import com.dozor.common.FileStructure;
 import com.dozor.common.Helper;
 import com.dozor.common.commands.CommandBus;
 import com.dozor.wmotiondetector.R;
@@ -44,6 +48,7 @@ public class DetectorCommands implements CommandBus.Handler {
             + "info — current state\n"
             + "start | stop | turn — detection on/off\n"
             + "photo — capture and send a frame now\n"
+            + "get log — last lines of the application log\n"
             + "get threshold | set threshold <n>   (delta is an alias)\n"
             + "get camera | set camera <n>\n"
             + "get size | set size <n>\n"
@@ -146,6 +151,11 @@ public class DetectorCommands implements CommandBus.Handler {
             if (value == null) return replyInvalid(responder, "set angle <0|1|2|3>");
             PreferencesHelper.setCameraAngleIdx(angleIndex(value));
             reply(responder, angleList());
+            return true;
+        }
+
+        if ("get log".equals(command)) {
+            reply(responder, logTail());
             return true;
         }
 
@@ -307,6 +317,31 @@ public class DetectorCommands implements CommandBus.Handler {
         };
         holder[0] = new RawPicture(callback);
         MediatorMD.GetRawPciture(holder[0], false);
+    }
+
+    /**
+     * Last few kilobytes of motion.log: auth steps, motion events, publish
+     * results and transport errors all land there, which is what support needs.
+     */
+    private String logTail() {
+        File file = new File(FileStructure.getLogDir(), "motion.log");
+        if (!file.exists()) return "log is empty";
+        try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+            final int max = 3500;
+            long length = raf.length();
+            long from = Math.max(0, length - max);
+            raf.seek(from);
+            byte[] buffer = new byte[(int) (length - from)];
+            raf.readFully(buffer);
+            String text = new String(buffer, "UTF-8");
+            if (from > 0) {
+                int newline = text.indexOf('\n');
+                if (newline >= 0) text = text.substring(newline + 1);
+            }
+            return "motion.log (last lines):\n" + text;
+        } catch (Exception e) {
+            return "cannot read the log: " + e;
+        }
     }
 
     private static Integer parseInt(String value) {

@@ -153,30 +153,6 @@
                     android:text="@string/feature_settings" />
             </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/rowHardware"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingVertical="8dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/feature_hardware"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/feature_always_on"
-                    android:textSize="14sp" />
-            </LinearLayout>
         </LinearLayout>
 
         <Button

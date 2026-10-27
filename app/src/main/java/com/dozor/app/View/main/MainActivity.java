@@ -137,9 +137,6 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }
         });
 
-        findViewById(R.id.rowHardware).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openFeatureSettings(CODE_HARDWARE, "whi"); }
-        });
 
         swTelephony.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton button, boolean checked) {

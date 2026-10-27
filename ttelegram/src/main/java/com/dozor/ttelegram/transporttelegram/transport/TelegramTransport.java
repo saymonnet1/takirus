@@ -73,6 +73,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             + "info — состояние детектора\n"
             + "start | stop | turn — детекция\n"
             + "photo — прислать кадр сейчас\n"
+            + "get log — журнал приложения\n"
             + "get threshold | set threshold 8 — порог чувствительности\n"
             + "get camera | set camera 0 — камера\n"
             + "get size | set size 2 — размер кадра\n"
