@@ -25,6 +25,10 @@ JPEG в публичную галерею. Работает при выключ�
 
 На Windows: `gradlew.bat assembleDebug`.
 
+Если после правок Gradle пишет `UP-TO-DATE`, а в APK явно старый код (встречается
+на каталогах, которые синхронизирует OneDrive), удалите `app/build/outputs/apk` или
+запустите `gradlew assembleDebug --rerun-tasks`.
+
 ### Путь с кириллицей
 
 Проект лежит в `OneDrive\Документы\...`, из-за чего в `gradle.properties` есть две
