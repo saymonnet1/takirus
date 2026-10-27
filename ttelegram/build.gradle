@@ -1,3 +1,13 @@
+// Telegram credentials come from local.properties (not committed).
+// telegram.api_id / telegram.api_hash from my.telegram.org
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+def tgApiId = localProperties.getProperty('telegram.api_id', '0')
+def tgApiHash = localProperties.getProperty('telegram.api_hash', '')
+
 apply plugin: 'com.android.library'
 
 android {
@@ -8,6 +18,13 @@ android {
         minSdkVersion 26
         targetSdkVersion 34
         consumerProguardFiles 'consumer-rules.pro'
+
+        buildConfigField "int", "TELEGRAM_API_ID", tgApiId
+        buildConfigField "String", "TELEGRAM_API_HASH", "\"${tgApiHash}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

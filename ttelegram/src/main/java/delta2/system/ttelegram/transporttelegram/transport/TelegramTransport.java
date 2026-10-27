@@ -2,587 +2,357 @@ package delta2.system.ttelegram.transporttelegram.transport;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
-import org.drinkless.td.libcore.telegram.Client;
-import org.drinkless.td.libcore.telegram.TdApi;
+import org.drinkless.tdlib.Client;
+import org.drinkless.tdlib.TdApi;
 
-import java.util.Locale;
-import java.util.Random;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.Timer;
 import java.util.TimerTask;
 
-import delta2.system.common.FileStructure;
+import delta2.system.common.commands.CommandBus;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.common.MessageFactory;
+import delta2.system.ttelegram.IAcnivityCallback;
 import delta2.system.framework.interfaces.ILogger;
-import delta2.system.framework.interfaces.IMessage;
 import delta2.system.framework.interfaces.IMessageReceiver;
 import delta2.system.framework.interfaces.IMessageSend;
+import delta2.system.framework.interfaces.IMessageSendPhoto;
 import delta2.system.framework.interfaces.IMessageSendText;
 import delta2.system.framework.interfaces.ITransport;
-import delta2.system.ttelegram.Constants;
-import delta2.system.ttelegram.IAcnivityCallback;
+import delta2.system.ttelegram.BuildConfig;
 import delta2.system.ttelegram.transporttelegram.LoginActivity;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
-import delta2.system.ttelegram.transporttelegram.preferences.TelegramPreferences;
 
+/**
+ * TDLib 1.8 transport in userbot mode: the account is authorised with a phone
+ * number, a login code and (if set) a two-step password. No Bot API is used.
+ *
+ * The old implementation was written for TDLib 1.3/1.4 and could not be ported
+ * line by line: the Java package, Client.create() signature and nearly every
+ * request class changed. Incoming text messages are offered to CommandBus, so
+ * modules (the detector) can be driven remotely.
+ */
 public class TelegramTransport implements Client.ResultHandler, Client.ExceptionHandler, ITransport {
-    private static final int _ONLINE_INTERVAL = 5 * 60 *1000;
-    private static final int _DELETE_HISTORY_INTERVAL = 6 * 60 * 60 *1000;
 
-    protected ILogger logger = Log.Instance();
+    private static final String LOG_TAG = "ttm";
 
-    Context _context;
+    private final ILogger logger = Log.Instance();
+    private final Context context;
+    private final IMessageReceiver receiver;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
+    private volatile Client client;
+    private volatile TdApi.AuthorizationState authState;
+    private volatile boolean ready;
+    private boolean parametersSent;
 
-    Timer _Timer;
-    OnlineTimertask _TimerTask;
+    private Timer pumpTimer;
+    private String loginShownFor = "";
+    private String lastSent = "";
 
-    Timer _TimerDelHIst;
-    DeleteHistTask _TimerTaskDelHist;
-
-    Client _client;
-
-    boolean isWaitCode = false;
-    boolean isWaitPhone = false;
-    boolean isWaitPass = false;
-    String passHint;
-
-    long locationMsgId = 0;
-
-    IAcnivityCallback callback;
-
-    IMessageReceiver receiver;
-
-    public TelegramTransport (Context c, IMessageReceiver r){
-        _context = c;
+    public TelegramTransport(Context c, IMessageReceiver r) {
+        context = c;
         receiver = r;
-
-        _client = Client.create(this, this, this);
-    }
-
-    public void setAcnivityCallback(IAcnivityCallback c){
-        callback = c;
-    };
-
-
-    @Override
-    public void onResult(TdApi.Object object) {
-        logger.trace(object.toString());
-
-
-        if (object instanceof TdApi.UpdateAuthorizationState) {
-            TdApi.UpdateAuthorizationState state = (TdApi.UpdateAuthorizationState) object;
-            onResult(state.authorizationState);
-            return;
-        }
-
-        //if(object instanceof TdApi.Un)
-
-        if (object instanceof TdApi.AuthorizationStateWaitPhoneNumber && !isWaitPhone) {
-            isWaitPhone = true;
-            PreferencesHelper.SetPhoneNum("");
-            register();
-
-        }
-        else if (isWaitPhone && !PreferencesHelper.getPhoneNum().equals("")){
-            isWaitPhone = false;
-            send2t(new TdApi.SetAuthenticationPhoneNumber(
-                    PreferencesHelper.getPhoneNum()
-                    ,new TdApi.PhoneNumberAuthenticationSettings(false, false,false)
-                    ));
-        }
-        else if (object instanceof TdApi.AuthorizationStateWaitCode && !isWaitCode) {
-            isWaitCode = true;
-            PreferencesHelper.code = "";
-            register();
-        }
-        else if (isWaitCode && !PreferencesHelper.code.equals("")){
-            isWaitCode = false;
-            send2t(new TdApi.CheckAuthenticationCode(PreferencesHelper.code));
-        }
-
-        else if (object instanceof TdApi.AuthorizationStateWaitPassword && !isWaitPass) {
-            isWaitPass = true;
-            PreferencesHelper.pass = "";
-
-            TdApi.AuthorizationStateWaitPassword o = (TdApi.AuthorizationStateWaitPassword)object;
-
-            passHint = o.passwordHint;
-            register();
-        }
-        else if(isWaitPass && !PreferencesHelper.pass.equals("")){
-            isWaitPass = false;
-            send2t(new TdApi.CheckAuthenticationPassword(PreferencesHelper.pass));
-
-        }
-
-        else if (object instanceof TdApi.AuthorizationStateWaitTdlibParameters) {
-            TdApi.TdlibParameters parameters = new TdApi.TdlibParameters();
-            parameters.databaseDirectory = FileStructure.getWorkFilesDir(_context);
-            parameters.useMessageDatabase = true;
-            parameters.useFileDatabase = true;
-            parameters.apiId = TelegramPreferences.apiId;
-            parameters.apiHash = TelegramPreferences.apiHash;
-            parameters.deviceModel = Build.MODEL;
-            parameters.systemLanguageCode = Locale.getDefault().getDisplayLanguage();
-            parameters.systemVersion = Build.VERSION.CODENAME;
-            parameters.applicationVersion = "1.0.0";
-            parameters.enableStorageOptimizer = true;
-            parameters.useTestDc = false;
-
-            send2t(new TdApi.SetTdlibParameters(parameters));
-
-            TdApi.SetOption com =
-                    new TdApi.SetOption("ignore_inline_thumbnails", new TdApi.OptionValueBoolean(true));
-
-            send2t(com);
-
-          //  TdApi.EnableProxy cprox = new TdApi.EnableProxy();
-          //  send2t(cprox);
-
-        } else if (object instanceof TdApi.AuthorizationStateWaitEncryptionKey) {
-            send2t(new TdApi.CheckDatabaseEncryptionKey());
-
-        }
-
-
-        //  if(object instanceof TdApi.AuthorizationStateReady)
-        //  {
-        //      setConnectFlag();
-        //  }
-
-
-        else if (object instanceof TdApi.AuthorizationStateReady){
-            if(PreferencesHelper.existsChatId())
-                setConnectFlag();
-            else
-                registerUserStart();
-        }
-
-        else if(object instanceof TdApi.UpdateNewChat){
-            //if (!PreferencesHelper.existsChatId()) {
-            //    setConnectFlag();
-            //    TdApi.UpdateNewChat c = (TdApi.UpdateNewChat) object;
-            //    PreferencesHelper.SetChatId(c.chat.id);
-            //}
-
-        }
-
-
-        else if(object instanceof TdApi.UpdateOption){
-            TdApi.UpdateOption u = (TdApi.UpdateOption)object;
-            if (u.name.equals("my_id")) {
-                PreferencesHelper.SetMyId(((TdApi.OptionValueInteger) u.value).value);
-            }
-        }
-
-        else if(object instanceof TdApi.Error ){
-            TdApi.Error e = (TdApi.Error) object;
-
-            if(e.code == 8){
-                send2t(new TdApi.SetUsername(PreferencesHelper.getPhoneNum()));
-            }
-
-            logger.error(e.message);
-
-        }
-        else if (object instanceof TdApi.UpdateChatLastMessage){
-            TdApi.UpdateChatLastMessage m = (TdApi.UpdateChatLastMessage) object;
-            if (m.lastMessage.content instanceof TdApi.MessageLocation){
-                locationMsgId = m.lastMessage.id;
-            }
-        }
-        else if (object instanceof TdApi.UpdateMessageSendSucceeded){
-            TdApi.UpdateMessageSendSucceeded m = (TdApi.UpdateMessageSendSucceeded) object;
-
-            if (m.message.content instanceof TdApi.MessageLocation){
-                locationMsgId = m.message.id;
-            }
-        }
-        else if(object instanceof TdApi.UpdateDeleteMessages){
-            TdApi.UpdateDeleteMessages d = (TdApi.UpdateDeleteMessages)object;
-            for (long id : d.messageIds){
-                if(id == locationMsgId){
-                    locationMsgId = 0;
-                }
-            }
-        }
-        else if (object instanceof TdApi.UpdateNewMessage ) {
-            TdApi.UpdateNewMessage m = (TdApi.UpdateNewMessage) object;
-            setConnectFlag();
-
-            if (m != null &&  m.message.content instanceof TdApi.MessageText){
-                TdApi.MessageText t = (TdApi.MessageText) m.message.content;
-                TdApi.FormattedText ft = (TdApi.FormattedText) t.text;
-
-               // boolean isSelf = PreferencesHelper.getMyId() == m.message.senderUserId;
-
-                if (m.message.sendingState == null
-                        && m.message.content instanceof TdApi.MessageText
-
-                ) {
-                    if (!PreferencesHelper.existsChatId() && ft.text.equals(userChkCode)) {
-                        registerUserStop(m.message.chatId);
-
-                    } else if (PreferencesHelper.existsChatId()
-                            && PreferencesHelper.getChatId() == m.message.chatId ){
-                        receiver.OnReceiveMessage(MessageFactory
-                                                    .GetMessageCommand(ft.text)
-                                                    .WithMessageID(String.valueOf(m.message.id)));
-                    }
-
-                    if (m.message.chatId != PreferencesHelper.getChatId()) {
-                        if (ft.text.contains("code:")) {
-                           // Helper.showDialog( _context, "code", ft.text);
-                        }
-                    }
-                }
-
-                markReadMsg(m.message.id);
-
-            }
-            /*
-            else if(m != null &&  m.message.content instanceof TdApi.MessagePhoto){
-                try {
-                    TdApi.MessagePhoto mp = (TdApi.MessagePhoto) m.message.content;
-                    if (mp.photo.sizes[0].photo.local.isDownloadingCompleted && mp.photo.sizes[0].photo.local.path.length() > 0)
-                        deleteFileLocal(mp.photo.sizes[0].photo.local.path);
-                }catch (Exception e){}
-            }
-*/
-        }
-        else if (object instanceof TdApi.UpdateFile) {
-            TdApi.UpdateFile msg = (TdApi.UpdateFile) object;
-
-            int prc = msg.file.remote.isUploadingCompleted ? 100 : msg.file.expectedSize / msg.file.size;
-            if(msg.file.local.path.endsWith(".jpg"))
-                sendChatActionPhoto(prc);
-            else
-                sendChatActionFile(prc);
-
-        }
-
-
-    }
-
-    private void sendChatActionPhoto(int prc){
-        TdApi.SendChatAction cmd = new TdApi.SendChatAction(PreferencesHelper.getChatId(),
-                new TdApi.ChatActionUploadingPhoto(prc)
-        );
-        send2t(cmd);
-    }
-
-    private void sendChatActionFile(int prc){
-        TdApi.SendChatAction cmd = new TdApi.SendChatAction(PreferencesHelper.getChatId(),
-                new TdApi.ChatActionUploadingDocument(prc)
-        );
-        send2t(cmd);
-    }
-
-
-    //region register
-    public void register() {
-        Intent s = new Intent(_context, LoginActivity.class);
-        s.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-
-        if(PreferencesHelper.getPhoneNum().equals("")) {
-            s.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_PHONE);
-          //  L.log.debug( "LoginActivity set param" + LoginActivity._PARAM_PHONE);
-        }
-
-        else if (PreferencesHelper.code.equals("")) {
-            s.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_TCODE);
-          //  L.log.debug( "LoginActivity set param" + LoginActivity._PARAM_TCODE);
-        }
-
-        else  if (PreferencesHelper.pass.equals("")) {
-            s.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_PASSWORD);
-            s.putExtra(LoginActivity._PARAM_PASSHINT_VAL, passHint);
-          //  L.log.debug( "LoginActivity set param" + LoginActivity._PARAM_PASSWORD);
-        }
-
-        //L.log.debug("Open LoginActivity start");
         LoginActivity.SetTransport(this);
-        _context.startActivity (s);
-        //L.log.debug( "Open LoginActivity end");
+    }
 
+    /** Kept for compatibility with the old login screen. */
+    public void setAcnivityCallback(IAcnivityCallback c) {
+        // The login screen talks to the transport through preferences and connect().
     }
 
     public void connect() {
-
-        send2t(new TdApi.GetAuthorizationState());
-
-    }
-
-    private String userChkCode;
-    private void registerUserStart(){
-
-        Random r = new Random();
-        userChkCode = String.valueOf (r.nextInt(1000 - 99) + 99);
-
-        Intent s = new Intent(_context, LoginActivity.class);
-        s.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-
-        s.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_UCODE);
-        s.putExtra(LoginActivity._PARAM_UCODE_VAL, userChkCode);
-
-        _context.startActivity(s);
-    }
-    private void registerUserStop(long chatId){
-
-        PreferencesHelper.SetChatId(chatId);
-        LoginActivity.close();
-        connect();
-    }
-
-    private boolean isSetConnectFlag = false;
-    private void setConnectFlag(){
-        if(!isSetConnectFlag && callback != null){
-            isSetConnectFlag = true;
-
-            initTimertask();
-
-            callback.OnActivityCallback(new Intent().putExtra(Constants._LOGIN_AND_START, true));
+        if (client != null) {
+            pump();
+            return;
         }
+
+        if (BuildConfig.TELEGRAM_API_ID == 0
+                || BuildConfig.TELEGRAM_API_HASH == null
+                || BuildConfig.TELEGRAM_API_HASH.trim().isEmpty()) {
+            logger.error("ttelegram: telegram.api_id/api_hash are missing in local.properties");
+            return;
+        }
+
+        client = Client.create(this, this, this);
+        startPump();
+        logger.info("ttelegram: TDLib client created");
     }
 
-    //endregion register
-
-
-    private void deleteHistory(){
-        TdApi.DeleteChatHistory cmd = new TdApi.DeleteChatHistory(PreferencesHelper.getChatId(), false, false);
-        send2t(cmd);
-    }
-
-    private void markReadMsg(long msgId){
-            TdApi.ViewMessages cmd = new TdApi.ViewMessages(PreferencesHelper.getChatId(), new long[]{msgId}, true);
-            send2t(cmd);
-    }
-
-    //region ITransport
-
-    private long GetLinkedMsgId(IMessage msg){
-        long rplId = 0;
-        try {
-            IMessage linked = msg.GetLinkedMessage();
-            if (linked != null) {
-                String linkedID = linked.GetMessageId();
-                if (!linkedID.equals(IMessage._NO_VALUE))
-                    rplId = Long.valueOf(linkedID);
+    public void destroy() {
+        stopPump();
+        ready = false;
+        authState = null;
+        Client c = client;
+        client = null;
+        if (c != null) {
+            try {
+                c.send(new TdApi.Close(), null);
+            } catch (Exception e) {
+                logger.error(e);
             }
         }
-        catch (Exception e){
+        mainHandler.post(new Runnable() {
+            @Override public void run() { LoginActivity.close(); }
+        });
+    }
+
+    //region authorisation
+
+    private void startPump() {
+        stopPump();
+        pumpTimer = new Timer("ttm-auth", true);
+        pumpTimer.schedule(new TimerTask() {
+            @Override public void run() { pump(); }
+        }, 1000, 1000);
+    }
+
+    private void stopPump() {
+        if (pumpTimer != null) pumpTimer.cancel();
+        pumpTimer = null;
+    }
+
+    private synchronized void pump() {
+        TdApi.AuthorizationState state = authState;
+        if (state == null || client == null) return;
+
+        try {
+            switch (state.getConstructor()) {
+                case TdApi.AuthorizationStateWaitTdlibParameters.CONSTRUCTOR:
+                    if (!parametersSent) {
+                        parametersSent = true;
+                        sendTdlibParameters();
+                    }
+                    break;
+
+                case TdApi.AuthorizationStateWaitPhoneNumber.CONSTRUCTOR:
+                    if (!sendPhoneIfKnown()) openLogin(LoginActivity._PARAM_PHONE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
+                    if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR:
+                    if (!sendEmailIfKnown()) openLogin(LoginActivity._PARAM_EMAIL);
+                    break;
+
+                case TdApi.AuthorizationStateWaitEmailCode.CONSTRUCTOR:
+                    if (!sendEmailCodeIfKnown()) openLogin(LoginActivity._PARAM_EMAIL_CODE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitPassword.CONSTRUCTOR:
+                    if (!sendPasswordIfKnown()) openLogin(LoginActivity._PARAM_PASSWORD);
+                    break;
+
+                case TdApi.AuthorizationStateWaitRegistration.CONSTRUCTOR:
+                    logger.error("ttelegram: this account is not registered; sign in once from an official client");
+                    break;
+
+                case TdApi.AuthorizationStateWaitOtherDeviceConfirmation.CONSTRUCTOR:
+                    logger.warn("ttelegram: waiting for login confirmation on another device");
+                    break;
+
+                case TdApi.AuthorizationStateLoggingOut.CONSTRUCTOR:
+                case TdApi.AuthorizationStateClosing.CONSTRUCTOR:
+                    ready = false;
+                    break;
+
+                case TdApi.AuthorizationStateClosed.CONSTRUCTOR:
+                    ready = false;
+                    logger.warn("ttelegram: TDLib client closed");
+                    break;
+
+                case TdApi.AuthorizationStateReady.CONSTRUCTOR:
+                    if (!ready) {
+                        ready = true;
+                        logger.info("ttelegram: authorised, ready to send");
+                        mainHandler.post(new Runnable() {
+                            @Override public void run() { LoginActivity.close(); }
+                        });
+                    }
+                    break;
+
+                default:
+                    break;
+            }
+        } catch (Exception e) {
             logger.error(e);
         }
-
-        return rplId;
     }
+
+    private void sendTdlibParameters() {
+        File base = new File(context.getFilesDir(), "tdlib");
+        File db = new File(base, "db");
+        File files = new File(base, "files");
+        if (!db.exists()) db.mkdirs();
+        if (!files.exists()) files.mkdirs();
+
+        TdApi.SetTdlibParameters parameters = new TdApi.SetTdlibParameters();
+        parameters.useTestDc = false;
+        parameters.databaseDirectory = db.getAbsolutePath();
+        parameters.filesDirectory = files.getAbsolutePath();
+
+        parameters.useFileDatabase = true;
+        parameters.useChatInfoDatabase = true;
+        parameters.useMessageDatabase = true;
+        parameters.useSecretChats = false;
+        parameters.apiId = BuildConfig.TELEGRAM_API_ID;
+        parameters.apiHash = BuildConfig.TELEGRAM_API_HASH;
+        parameters.systemLanguageCode = "en";
+        parameters.deviceModel = Build.MODEL == null ? "android" : Build.MODEL;
+        parameters.systemVersion = Build.VERSION.RELEASE == null ? "android" : Build.VERSION.RELEASE;
+        parameters.applicationVersion = "delta2system";
+        send(parameters, "setTdlibParameters");
+        logger.info("ttelegram: TDLib parameters sent, apiId=" + BuildConfig.TELEGRAM_API_ID);
+    }
+
+    private boolean sendPhoneIfKnown() {
+        String phone = PreferencesHelper.getPhoneNum();
+        if (phone == null) return false;
+        phone = phone.trim();
+        if (phone.isEmpty()) return false;
+        if (("phone:" + phone).equals(lastSent)) return true;
+
+        TdApi.SetAuthenticationPhoneNumber request = new TdApi.SetAuthenticationPhoneNumber();
+        request.phoneNumber = phone;
+        request.settings = null;
+        lastSent = "phone:" + phone;
+        send(request, "setPhoneNumber");
+        logger.info("ttelegram: phone number submitted");
+        return true;
+    }
+
+    private boolean sendCodeIfKnown() {
+        String code = PreferencesHelper.code;
+        if (code == null) return false;
+        code = code.trim();
+        if (code.isEmpty()) return false;
+        if (("code:" + code).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationCode request = new TdApi.CheckAuthenticationCode();
+        request.code = code;
+        lastSent = "code:" + code;
+        send(request, "checkCode");
+        PreferencesHelper.code = "";
+        logger.info("ttelegram: login code submitted");
+        return true;
+    }
+
+    private boolean sendPasswordIfKnown() {
+        String password = PreferencesHelper.pass;
+        if (password == null) return false;
+        password = password.trim();
+        if (password.isEmpty()) return false;
+        if (("pass:" + password).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationPassword request = new TdApi.CheckAuthenticationPassword();
+        request.password = password;
+        lastSent = "pass:" + password;
+        send(request, "checkPassword");
+        PreferencesHelper.pass = "";
+        logger.info("ttelegram: two-step password submitted");
+        return true;
+    }
+
+    private boolean sendEmailIfKnown() {
+        String email = PreferencesHelper.getEmail();
+        if (email == null) return false;
+        email = email.trim();
+        if (email.isEmpty()) return false;
+        if (("email:" + email).equals(lastSent)) return true;
+
+        TdApi.SetAuthenticationEmailAddress request = new TdApi.SetAuthenticationEmailAddress();
+        request.emailAddress = email;
+        lastSent = "email:" + email;
+        send(request, "setEmailAddress");
+        logger.info("ttelegram: email address submitted");
+        return true;
+    }
+
+    private boolean sendEmailCodeIfKnown() {
+        String code = PreferencesHelper.emailCode;
+        if (code == null) return false;
+        code = code.trim();
+        if (code.isEmpty()) return false;
+        if (("emailcode:" + code).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationEmailCode request = new TdApi.CheckAuthenticationEmailCode();
+        request.code = new TdApi.EmailAddressAuthenticationCode(code);
+        lastSent = "emailcode:" + code;
+        send(request, "checkEmailCode");
+        PreferencesHelper.emailCode = "";
+        logger.info("ttelegram: email code submitted");
+        return true;
+    }
+
+    private void openLogin(final String mode) {
+        if (mode.equals(loginShownFor)) return;
+        loginShownFor = mode;
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(context, LoginActivity.class);
+                    intent.putExtra(LoginActivity._LOGIN_PARAM, mode);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
+    }
+
+    //endregion
+
+    //region TDLib callbacks
 
     @Override
-    public void SendMessage(IMessageSend msg) {
-        if (msg instanceof IMessageSendText)
-            sendTxt((IMessageSendText) msg);
-    //    else if (msg instanceof IMessageSendPhoto)
-    //        sendPhoto((IMessageSendPhoto)msg);
-    }
-
-    public void sendTxt(IMessageSendText msg) {
-        if (!PreferencesHelper.getSendText())
-            return;
+    public void onResult(TdApi.Object object) {
+        if (object == null) return;
 
         try {
-            if (PreferencesHelper.existsChatId()) {
-/*
+            switch (object.getConstructor()) {
+                case TdApi.UpdateAuthorizationState.CONSTRUCTOR: {
+                    TdApi.AuthorizationState state =
+                            ((TdApi.UpdateAuthorizationState) object).authorizationState;
+                    if (state != null && state.getConstructor() != stateConstructor()) {
+                        lastSent = "";
+                    }
+                    authState = state;
+                    pump();
+                    break;
+                }
 
-                    TdApi.InlineKeyboardButtonTypeCallback cb = new TdApi.InlineKeyboardButtonTypeCallback( "test123".getBytes() );
-                    TdApi.InlineKeyboardButton bt = new TdApi.InlineKeyboardButton("test", cb);
-                    TdApi.InlineKeyboardButton[][] rows = new TdApi.InlineKeyboardButton[0][0];
-                    rows[0][0] = bt;
-*/
+                case TdApi.UpdateNewMessage.CONSTRUCTOR: {
+                    TdApi.Message message = ((TdApi.UpdateNewMessage) object).message;
+                    if (message != null) onNewMessage(message);
+                    break;
+                }
 
-                Thread.sleep(1100);
+                case TdApi.Error.CONSTRUCTOR:
+                    logger.error("ttelegram: " + ((TdApi.Error) object).message);
+                    break;
 
-                long rplId = GetLinkedMsgId(msg);
-
-                TdApi.ReplyMarkupInlineKeyboard kb = null; //new TdApi.ReplyMarkupInlineKeyboard(rows);
-                //  TdApi.ReplyMarkupInlineKeyboard kb = new TdApi.ReplyMarkupInlineKeyboard(rows);
-
-                TdApi.FormattedText ft = new TdApi.FormattedText(msg.GetText(), null);
-
-                TdApi.InputMessageContent m = new TdApi.InputMessageText(ft, true, false);
-
-                TdApi.SendMessageOptions options = new TdApi.SendMessageOptions(false, false, null);
-
-                TdApi.SendMessage request = new TdApi.SendMessage(PreferencesHelper.getChatId()
-                        , rplId, options, kb, m);
-
-                send2t(request);
-
-
-            }
-        }catch (Exception e)
-        {
-            logger.error(e);
-        }
-    }
-/*
-    public void sendPhoto(IMessageSendPhoto msg) {
-        if (!PreferencesHelper.getSendPhoto())
-            return;
-        try {
-            String file = msg.GetStorageFile();
-
-            logger.info("tdlib-sendPhoto " + file);
-
-            if (PreferencesHelper.existsChatId()) {
-
-                Thread.sleep(1100);
-
-                long rplId = GetLinkedMsgId(msg);
-
-                TdApi.InputFileLocal f = new TdApi.InputFileLocal(file);
-                TdApi.FormattedText t = new TdApi.FormattedText(msg.GetDescription(), null);
-                TdApi.InputMessagePhoto m = new TdApi.InputMessagePhoto(f
-                        ,null, null, msg.GetWidth(), msg.GetHeight(), t, 0);
-
-                TdApi.SendMessageOptions options = new TdApi.SendMessageOptions(false, true, null);
-
-                TdApi.SendMessage request = new TdApi.SendMessage(PreferencesHelper.getChatId()
-                        , rplId, options, null, m);
-                send2t(request);
-
-
+                default:
+                    break;
             }
         } catch (Exception e) {
             logger.error(e);
         }
     }
-*/
-/*
-    public void sendFile(IMessageSendFile msg) {
-        if (!PreferencesHelper.getSendFile())
-            return;
 
-        try {
-            Helper.Log("tdlib-sendFile ", msg.GetFile());
-            if (PreferencesHelper.existsChatId()) {
-
-                long rplId = 0;
-                try {
-                    rplId = Long.valueOf(msg.getMsgId());
-                }
-                catch (Exception e){
-                    //L.log.error("", e);
-                }
-
-                Thread.sleep(1100);
-
-                TdApi.InputMessageDocument m = new TdApi.InputMessageDocument();
-                m.document = new TdApi.InputFileLocal(msg.GetFile());
-
-                TdApi.SendMessageOptions options = new TdApi.SendMessageOptions(false, true, null);
-
-                TdApi.SendMessage request = new TdApi.SendMessage(PreferencesHelper.getChatId()
-                        , rplId, options, null, m);
-                send2t(request);
-
-            }
-        } catch (Exception e) {
-        //    L.log.error(_TAG, e);
-        }
-    }
-*/
-    long lastSendTime = 0;
-/*
-    public void sendLocation(MessageLocation msg) {
-        if (!PreferencesHelper.getSendLocation())
-            return;
-
-        try {
-
-            double dlat = Double.valueOf(msg.GetLat());
-            double dlan = Double.valueOf(msg.GetLon());
-
-            if (PreferencesHelper.existsChatId()) {
-
-                long rplId = 0;
-                try {
-                    if (!msg.getMsgId().equals(IMessage._NO_MSG_ID))
-                        rplId = Long.valueOf(msg.getMsgId());
-                }
-                catch (Exception e){
-                //    L.log.error(_TAG, e);
-                }
-
-                Thread.sleep(1100);
-
-
-                TdApi.Location l = new TdApi.Location(dlat, dlan);
-
-                long currentTime = Calendar.getInstance().getTimeInMillis();
-
-
-                if(currentTime - lastSendTime > (5 * 60 * 1000) || locationMsgId == 0 || rplId > 0 ) {
-                    TdApi.InputMessageLocation  m = new TdApi.InputMessageLocation(l, 86400)  ;
-
-                    TdApi.SendMessageOptions options = new TdApi.SendMessageOptions(false, true, null);
-
-                    lastSendTime = currentTime;
-
-                    TdApi.SendMessage request = new TdApi.SendMessage(PreferencesHelper.getChatId()
-                            , rplId, options, null, m);
-                    send2t(request);
-                }
-                else {
-                    TdApi.EditMessageLiveLocation request = new TdApi.EditMessageLiveLocation(
-                            PreferencesHelper.getChatId(),
-                            locationMsgId,
-                            null,
-                            l);
-                    send2t(request);
-                }
-
-
-
-            }
-        } catch (Exception e) {
-            L.log.error("", e);
-        }
-    }
-*/
-    public void destroy() {
-        if(_Timer != null)
-            _Timer.cancel();
-
-        if (_TimerDelHIst != null)
-            _TimerDelHIst.cancel();
-
-        if (_client != null)
-            _client.close();
-
-        _context = null;
-    }
-
-    void send2t(TdApi.Function query) {
-        if (_client != null) {
-            logger.trace(query.toString());
-            _client.send(query, this);
-        }
-    }
-    //endregion ITransport
-
-
-    private  void initTimertask(){
-        _TimerTask = new OnlineTimertask(this);
-        _Timer = new Timer();
-        _Timer.schedule(_TimerTask, 10000,  _ONLINE_INTERVAL);
-
-
-        _TimerTaskDelHist = new DeleteHistTask();
-        _TimerDelHIst = new Timer();
-        _TimerDelHIst.schedule(_TimerTaskDelHist, 50000, _DELETE_HISTORY_INTERVAL);
+    private int stateConstructor() {
+        TdApi.AuthorizationState state = authState;
+        return state == null ? 0 : state.getConstructor();
     }
 
     @Override
@@ -590,39 +360,136 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         logger.error(e);
     }
 
+    private void onNewMessage(TdApi.Message message) {
+        if (message.isOutgoing) return;
 
-    //----------------------------------------------------------------
+        if (message.chatId != 0) PreferencesHelper.SetChatId(message.chatId);
 
-    private class OnlineTimertask extends TimerTask {
+        if (!(message.content instanceof TdApi.MessageText)) return;
+        String text = ((TdApi.MessageText) message.content).text.text;
+        if (text == null || text.trim().isEmpty()) return;
 
-        TelegramTransport _transport;
-        public OnlineTimertask(TelegramTransport transport){
-            _transport = transport;
+        boolean handled = CommandBus.dispatch(text, responder);
+        if (!handled) {
+            SendMessage(MessageFactory.GetMessageSendText(
+                    "unknown command. try: info, start, stop, turn, get/set delta|camera|size|angle, photo"));
+        }
+        if (receiver != null) {
+            receiver.OnReceiveMessage(MessageFactory.GetMessageSendText(text));
+        }
+    }
+
+    private final CommandBus.Responder responder = new CommandBus.Responder() {
+        @Override
+        public void sendText(String text) {
+            if (text != null) SendMessage(MessageFactory.GetMessageSendText(text));
         }
 
         @Override
-        public void run() {
-            try {
-                if (PreferencesHelper.GetNotifyOnline() && PreferencesHelper.existsChatId()) {
-                    TdApi.SetOption com =
-                            new TdApi.SetOption("online", new TdApi.OptionValueBoolean(true));
+        public void sendPhoto(byte[] jpg, String caption) {
+            if (jpg != null && jpg.length > 0)
+                SendMessage(MessageFactory.GetMessageSendPhoto(jpg, caption == null ? "" : caption));
+        }
+    };
 
-                    send2t(com);
-                }
+    //endregion
 
-            }catch (Exception ex)
-            {
-                logger.error(ex);
+    //region ITransport
+
+    @Override
+    public void SendMessage(IMessageSend msg) {
+        if (msg == null) return;
+        if (!ready) {
+            logger.warn("ttelegram: not authorised yet, message dropped");
+            return;
+        }
+
+        long chatId = PreferencesHelper.getChatId();
+        if (chatId == 0) {
+            logger.warn("ttelegram: no chat id yet, message dropped");
+            return;
+        }
+
+        if (msg instanceof IMessageSendText) sendText(chatId, (IMessageSendText) msg);
+        else if (msg instanceof IMessageSendPhoto) sendPhoto(chatId, (IMessageSendPhoto) msg);
+    }
+
+    private void sendText(long chatId, IMessageSendText msg) {
+        String text = msg.GetText();
+        if (text == null) text = "";
+
+        TdApi.InputMessageText content = new TdApi.InputMessageText();
+        content.text = new TdApi.FormattedText(text, null);
+        content.clearDraft = false;
+
+        TdApi.SendMessage request = new TdApi.SendMessage();
+        request.chatId = chatId;
+        request.options = new TdApi.MessageSendOptions();
+        request.inputMessageContent = content;
+        send(request, "sendText");
+    }
+
+    private void sendPhoto(long chatId, IMessageSendPhoto msg) {
+        byte[] raw = msg.GetRaw();
+        if (raw == null || raw.length == 0) {
+            logger.error("ttelegram: empty photo payload");
+            return;
+        }
+
+        try {
+            File dir = new File(context.getCacheDir(), "ttm");
+            if (!dir.exists() && !dir.mkdirs()) {
+                logger.error("ttelegram: cannot create cache dir for photos");
+                return;
             }
+            File file = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(raw);
+            }
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, bounds);
+
+            TdApi.InputPhoto photo = new TdApi.InputPhoto();
+            photo.photo = new TdApi.InputFileLocal(file.getAbsolutePath());
+            photo.width = Math.max(0, bounds.outWidth);
+            photo.height = Math.max(0, bounds.outHeight);
+
+            TdApi.InputMessagePhoto content = new TdApi.InputMessagePhoto();
+            content.photo = photo;
+            String caption = msg.GetDescription();
+            content.caption = new TdApi.FormattedText(caption == null ? "" : caption, null);
+
+            TdApi.SendMessage request = new TdApi.SendMessage();
+            request.chatId = chatId;
+            request.options = new TdApi.MessageSendOptions();
+            request.inputMessageContent = content;
+            send(request, "sendPhoto");
+        } catch (Exception e) {
+            logger.error(e);
         }
     }
 
-    private  class DeleteHistTask extends TimerTask {
+    private void send(TdApi.Function query, final String tag) {
+        Client c = client;
+        if (c == null) return;
 
-        @Override
-        public void run() {
-            deleteHistory();
+        try {
+            c.send(query, new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        logger.error("ttelegram " + tag + " failed: " + ((TdApi.Error) object).message);
+                        // A rejected phone/code/password must be re-enterable.
+                        lastSent = "";
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
         }
     }
 
+    //endregion
 }

@@ -15,6 +15,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String CHAT_ID = "CHAT_ID";
     public static final String MY_ID = "MY_ID";
     public static final String NOTIFY_ONLINE = "NOTIFY_ONLINE";
+    public static final String EMAIL = "EMAIL";
 
     public static final String SEND_TEXT = "SEND_TEXT";
     public static final String SEND_FILE = "SEND_FILE";
@@ -23,11 +24,11 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
     private static SharedPreferences mSettings;
 
-    private static PreferenceValue _deviceName;
     private static PreferenceValue _phoneNum;
     private static PreferenceValue _chatId;
     private static PreferenceValue _myId;
     private static PreferenceValue _notifyOnline;
+    private static PreferenceValue _email;
 
     private static PreferenceValue _sendText;
     private static PreferenceValue _sendFile;
@@ -35,112 +36,67 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _sendLocation;
 
     public static void Init(Context context){
-
         mSettings = context.getSharedPreferences(PreferencesHelper.APP_PREFERENCES, Context.MODE_PRIVATE);
 
         _phoneNum = new PreferenceValue(mSettings, PHONE_NUM, "");
         _chatId = new PreferenceValue(mSettings, CHAT_ID, -1);
         _myId = new PreferenceValue(mSettings, MY_ID, -1);
         _notifyOnline = new PreferenceValue(mSettings, NOTIFY_ONLINE, true);
+        _email = new PreferenceValue(mSettings, EMAIL, "");
 
         _sendText = new PreferenceValue(mSettings, SEND_TEXT, true);
         _sendFile = new PreferenceValue(mSettings, SEND_FILE, true);
         _sendPhoto = new PreferenceValue(mSettings, SEND_PHOTO, true);
         _sendLocation = new PreferenceValue(mSettings, SEND_LOCATION, true);
-
     }
 
+    private static void ensure(){
+        if (mSettings == null && context != null) Init(context);
+    }
 
     //region NOTIFY_ONLINE
-    public static void SetNotifyOnline(boolean val) {
-        _notifyOnline.setBool(val);
-    }
-
-    public static boolean GetNotifyOnline() {
-        return _notifyOnline.getBool();
-    }
-    //endregion NOTIFY_ONLINE
+    public static void SetNotifyOnline(boolean val) { ensure(); _notifyOnline.setBool(val); }
+    public static boolean GetNotifyOnline() { ensure(); return _notifyOnline.getBool(); }
+    //endregion
 
     //region PHONE_NUM
-    public static void SetPhoneNum(String val) {
-        _phoneNum.setStr(val);
-    }
+    public static void SetPhoneNum(String val) { ensure(); _phoneNum.setStr(val); }
+    public static String getPhoneNum() { ensure(); return _phoneNum.getStr(); }
+    //endregion
 
-    public static String getPhoneNum() {
-        return _phoneNum.getStr();
-    }
-    //endregion PHONE_NUM
+    //region EMAIL
+    public static void SetEmail(String val) { ensure(); _email.setStr(val); }
+    public static String getEmail() { ensure(); return _email.getStr(); }
+    //endregion
 
-    //region CODE
+    //region CODE / PASSWORD / EMAIL CODE (transient, never persisted)
     public static String code = "";
-    //endregion CODE
-
-    //region PASS
     public static String pass = "";
-    //endregion PASS
+    public static String emailCode = "";
+    //endregion
 
     //region CHAT_ID
-    public static void SetChatId(long val) {
-        _chatId.setLong(val);
-    }
-
-    public static long getChatId() {
-        return _chatId.getLong();
-    }
-
-    public static boolean existsChatId(){
-        return getChatId() != 0;
-    }
-    //endregion CHAT_ID
+    public static void SetChatId(long val) { ensure(); _chatId.setLong(val); }
+    public static long getChatId() { ensure(); return _chatId.getLong(); }
+    public static boolean existsChatId(){ return getChatId() != 0; }
+    //endregion
 
     //region MY_ID
-    public static void SetMyId(int val) {
-        _myId.setInt(val);
-    }
+    public static void SetMyId(int val) { ensure(); _myId.setInt(val); }
+    public static int getMyId() { ensure(); return _myId.getInt(); }
+    //endregion
 
-    public static int getMyId() {
-        return _myId.getInt();
-    }
-    //endregion MY_ID
+    //region SEND_*
+    public static void setSendText(boolean val) { ensure(); _sendText.setBool(val); }
+    public static boolean getSendText() { ensure(); return _sendText.getBool(); }
 
-    //region SEND_TEXT
-    public static void setSendText(boolean val) {
-        _sendText.setBool(val);
-    }
+    public static void setSendFile(boolean val) { ensure(); _sendFile.setBool(val); }
+    public static boolean getSendFile() { ensure(); return _sendFile.getBool(); }
 
-    public static boolean getSendText() {
-        return _sendText.getBool();
-    }
-    //endregion SEND_TEXT
+    public static void setSendPhoto(boolean val) { ensure(); _sendPhoto.setBool(val); }
+    public static boolean getSendPhoto() { ensure(); return _sendPhoto.getBool(); }
 
-    //region SEND_FILE
-    public static void setSendFile(boolean val) {
-        _sendFile.setBool(val);
-    }
-
-    public static boolean getSendFile() {
-        return _sendFile.getBool();
-    }
-    //endregion SEND_FILE
-
-    //region SEND_PHOTO
-    public static void setSendPhoto(boolean val) {
-        _sendPhoto.setBool(val);
-    }
-
-    public static boolean getSendPhoto() {
-        return _sendPhoto.getBool();
-    }
-    //endregion SEND_PHOTO
-
-    //region SEND_LOCATION
-    public static void setSendLocation(boolean val) {
-        _sendLocation.setBool(val);
-    }
-
-    public static boolean getSendLocation() {
-        return _sendLocation.getBool();
-    }
-    //endregion SEND_LOCATION
-
+    public static void setSendLocation(boolean val) { ensure(); _sendLocation.setBool(val); }
+    public static boolean getSendLocation() { ensure(); return _sendLocation.getBool(); }
+    //endregion
 }

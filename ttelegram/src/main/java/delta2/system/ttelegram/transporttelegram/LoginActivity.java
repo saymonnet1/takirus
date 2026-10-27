@@ -23,6 +23,10 @@ public class LoginActivity extends Activity {
     public final static String _PARAM_PASSWORD = "_PARAM_PASSWORD";
     public final static String _PARAM_UCODE_VAL = "_PARAM_CODE_USER_VAL";
     public final static String _PARAM_PASSHINT_VAL = "_PARAM_PASSHINT_VAL";
+    public final static String _PARAM_EMAIL = "_PARAM_EMAIL";
+    public final static String _PARAM_EMAIL_CODE = "_PARAM_EMAIL_CODE";
+
+    String currentMode;
 
 
     EditText edPhone;
@@ -67,6 +71,7 @@ public class LoginActivity extends Activity {
 
         Intent intent = getIntent();
         String mode = intent.getStringExtra(_LOGIN_PARAM);
+        currentMode = mode;
 
 
         if(mode.equals(_PARAM_PHONE)){
@@ -93,6 +98,20 @@ public class LoginActivity extends Activity {
             ((TextView)findViewById(R.id.chkCode)).setText(intent.getStringExtra(_PARAM_UCODE_VAL));
             ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_code_need));
         }
+        else if(mode.equals(_PARAM_EMAIL)){
+            llCode.setVisibility(View.GONE);
+            llCodeUser.setVisibility(View.GONE);
+            llPassword.setVisibility(View.GONE);
+
+            ((TextView)findViewById(R.id.tvRegInfo)).setText("Enter the email address bound to this Telegram account");
+        }
+        else if(mode.equals(_PARAM_EMAIL_CODE)){
+            llPhone.setVisibility(View.GONE);
+            llCodeUser.setVisibility(View.GONE);
+            llPassword.setVisibility(View.GONE);
+
+            ((TextView)findViewById(R.id.tvRegInfo)).setText("Enter the code Telegram sent to the email address");
+        }
         else if(mode.equals(_PARAM_PASSWORD)){
             llPhone.setVisibility(View.GONE);
             llCode.setVisibility(View.GONE);
@@ -104,17 +123,23 @@ public class LoginActivity extends Activity {
 
 
     public void ConnectClick(View v){
-        PreferencesHelper.SetPhoneNum(edPhone.getText().toString());
-        PreferencesHelper.code = edCode.getText().toString();
+        if (_PARAM_EMAIL.equals(currentMode)) {
+            PreferencesHelper.SetEmail(edPhone.getText().toString());
+        } else if (_PARAM_EMAIL_CODE.equals(currentMode)) {
+            PreferencesHelper.emailCode = edCode.getText().toString();
+        } else {
+            PreferencesHelper.SetPhoneNum(edPhone.getText().toString());
+            PreferencesHelper.code = edCode.getText().toString();
+        }
 
-        telegramTransport.connect();
+        if (telegramTransport != null) telegramTransport.connect();
     }
 
     public void PasswordClick(View v){
 
         PreferencesHelper.pass = edPass.getText().toString();
 
-        telegramTransport.connect();
+        if (telegramTransport != null) telegramTransport.connect();
     }
 
     public static void close(){
