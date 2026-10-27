@@ -152,3 +152,14 @@ Activity не запускает (с Android 10 это запрещено).
 Версия 1.2.9 (`versionCode 38`), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
 Известные проблемы и очередь работ — в [PLAN.md](PLAN.md). Тесты пока покрывают только
 алгоритм детекции (`wmotiondetector/src/test`).
+
+## Поддерживаемые платформы
+
+- Минимальная версия Android: **8.0 (API 26)** — это `minSdk 26` в `app/build.gradle`.
+- Архитектуры: **arm64-v8a** и **armeabi-v7a**. Нативные библиотеки TDLib лежат в
+  `libtd/src/main/libs/<abi>/libtdjni.so` и в git не попадают.
+- Сборка натива: `tools\build-tdlib.ps1 -Abi armeabi-v7a` или `-Abi arm64-v8a`.
+  Скрипт распаковывает OpenSSL из `android_openssl.zip`, конфигурирует CMake с NDK 27,
+  собирает `tdjni` и кладёт ужатую `.so` в модуль.
+- Фото по движению по умолчанию только уходят в Telegram; сохранение в галерею
+  выключено (галочка «Сохранять фото» в настройках модуля).

@@ -54,7 +54,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _cameraAngleIdx = new PreferenceValue(mSettings, CAMERA_ANGLE_IDX, 0);
 
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
-        _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, true);
+        _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, false);
         _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 30);
 
         initialized = true;
