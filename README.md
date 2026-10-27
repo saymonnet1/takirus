@@ -100,6 +100,19 @@ Activity не запускает (с Android 10 это запрещено).
   поднимает камеру с теми же настройками.
 - Главный экран показывает фактическое состояние: `Детектор: работает · delta = N`.
 
+
+## Модули
+
+| Модуль | Код | Что делает | Команды |
+|---|---|---|---|
+| `wmotiondetector` | `wmd` | детектор движения, фото в галерею | `info`, `start`, `stop`, `turn`, `get/set delta`, `get/set camera`, `get/set size`, `get/set angle`, `photo` |
+| `ttelegram` | `ttm` | транспорт Telegram (userbot на TDLib) | — (доставляет команды и ответы) |
+| `whardwareinfo` | `whi` | батарея, CPU, сеть | `whi info`, `whi set notify power on|off`, `whi set notify connection on|off` |
+
+Команды приходят из чата Telegram текстом; детектор понимает их без префикса,
+hardware-модуль адресуется префиксом `whi` (иначе команда `info` отвечала бы дважды).
+
+## Модули
 ## Настройки
 
 Хранятся в `SharedPreferences` (`wmotiondetector.preference`):
