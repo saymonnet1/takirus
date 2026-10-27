@@ -48,6 +48,13 @@ public class ModuleManager {
         modules.add(new delta2.system.ttelegram.Module(context));
         modules.add(new delta2.system.whardwareinfo.Module(context));
 
+        // Fresh installs and the first launch after this build start with every
+        // module off; the user enables what they need from the list.
+        if (!PreferencesHelper.isModuleDefaultsApplied()) {
+            for (IModule m : modules) PreferencesHelper.setIsActiveModule(m.GetModuleID(), false);
+            PreferencesHelper.setModuleDefaultsApplied();
+        }
+
         for (IModule m : modules) {
             // Transport modules are opt-in: they open network sessions and a
             // broken TDLib must not break startup. The user enables them from

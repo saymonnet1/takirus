@@ -52,15 +52,29 @@ public class PreferencesHelper extends PreferencesHelperBase {
     }
     //endregion LOG_LEVEL
 
+    /**
+     * One-time switch: modules used to default to enabled, so existing installs
+     * keep their saved "on" value. This flag makes the new default apply once.
+     */
+    public static boolean isModuleDefaultsApplied() {
+        ensureInit();
+        return new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).getBool();
+    }
+
+    public static void setModuleDefaultsApplied() {
+        ensureInit();
+        new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).setBool(true);
+    }
+
     public static boolean getIsActiveModule(String moduleId) {
         ensureInit();
-        PreferenceValue p = new PreferenceValue(mSettings, moduleId, true);
+        PreferenceValue p = new PreferenceValue(mSettings, moduleId, false);
         return p.getBool();
     }
 
     public static void setIsActiveModule(String moduleId, boolean isActive) {
         ensureInit();
-        PreferenceValue p = new PreferenceValue(mSettings, moduleId, true);
+        PreferenceValue p = new PreferenceValue(mSettings, moduleId, false);
         p.setBool(isActive);
     }
 }

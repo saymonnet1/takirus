@@ -151,9 +151,14 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
         if(mLevel != _NO_VALUE)
             sb.append(startStr + mContext.getString(R.string.whi_msg_bat_level) + " : " + mLevel);
 
-        if(mVoltageMillivolts != _NO_VALUE)
+        if(mVoltageMillivolts != _NO_VALUE) {
+            // Most devices report millivolts here, but some OEM builds report volts
+            // (3 instead of 3876), so the scale is detected instead of assumed.
+            double volts = mVoltageMillivolts;
+            if (volts > 100) volts /= 1000.0;
             sb.append(startStr + mContext.getString(R.string.whi_msg_bat_voltage) + " : "
-                    + String.format(java.util.Locale.US, "%.3f", mVoltageMillivolts / 1000.0) + " V");
+                    + String.format(java.util.Locale.US, "%.3f", volts) + " V");
+        }
 
         try {
             String cc = getBatteryCapacity(mContext);

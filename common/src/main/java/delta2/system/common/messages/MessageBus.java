@@ -30,6 +30,11 @@ public final class MessageBus {
         if (sender != null) SENDERS.remove(sender);
     }
 
+    /** Number of transports able to deliver right now; used by diagnostics. */
+    public static int senderCount() {
+        return SENDERS.size();
+    }
+
     public static void publish(IMessageSend msg) {
         if (msg == null) return;
         for (Sender sender : SENDERS) {

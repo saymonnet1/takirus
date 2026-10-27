@@ -200,12 +200,13 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                         Log.i(TAG, "MOTION TRIGGERED, delta=" + mMD.GetDelta()
                                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
+                        byte[] jpg = RawPicture.toJpg(data, w, h, angle);
                         if (PreferencesHelper.getSavePhoto()) {
-                            SendPhoto.Send(msgId, mContext,
-                                    RawPicture.toJpg(data, w, h, angle), addInfo, h, w);
+                            SendPhoto.Send(msgId, mContext, jpg, addInfo, h, w);
                         } else {
                             logger.info("Photo save disabled, motion event logged only");
                         }
+                        publishMotionPhoto(jpg, addInfo);
                     }
                     if (++moveCnt > 2) moveCnt = 0;
                 }
@@ -223,8 +224,12 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
      * what happened, not only to write files on the device.
      */
     private void publishMotionPhoto(byte[] jpg, String info) {
-        if (jpg == null || jpg.length == 0) return;
+        if (jpg == null || jpg.length == 0) {
+            FileLog.append("motion.log", "MOTION PUBLISH skipped: empty jpeg\n");
+            return;
+        }
         try {
+            FileLog.append("motion.log", "MOTION PUBLISH size=" + jpg.length + " senders=" + MessageBus.senderCount() + "\n");
             MessageBus.publish(MessageFactory.GetMessageSendPhoto(jpg, "motion detected: " + info));
         } catch (Exception e) {
             logger.error(e);

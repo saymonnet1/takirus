@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -8,17 +7,15 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        style="@style/BoxStyle"
-        >
+        style="@style/BoxStyle">
 
         <TextView
             style="@style/ModuleHeaderStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ttm_module_name"
-            />
+            android:text="@string/ttm_module_name" />
 
         <Button
             android:id="@+id/btUnpair"
@@ -34,48 +31,43 @@
             style="@style/BoxStyle"
             android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/use_to_send"
-            style="@style/BoxStyle"
-            />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/use_to_send"
+                style="@style/BoxStyle" />
 
-        <CheckBox
-            android:id="@+id/cbText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/text"
-            android:onClick="onClick"
-            style="@style/CheckBoxStyle"
-            />
+            <CheckBox
+                android:id="@+id/cbText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/text"
+                android:onClick="onClick"
+                style="@style/CheckBoxStyle" />
 
-        <CheckBox
-            android:id="@+id/cbPhoto"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/photo"
-            android:onClick="onClick"
-            style="@style/CheckBoxStyle"
-            />
+            <CheckBox
+                android:id="@+id/cbPhoto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/photo"
+                android:onClick="onClick"
+                style="@style/CheckBoxStyle" />
 
-        <CheckBox
-            android:id="@+id/cbFile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/file"
-            android:onClick="onClick"
-            style="@style/CheckBoxStyle"
-            />
+            <CheckBox
+                android:id="@+id/cbFile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/file"
+                android:onClick="onClick"
+                style="@style/CheckBoxStyle" />
 
-        <CheckBox
-            android:id="@+id/cbLocation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/location"
-            android:onClick="onClick"
-            style="@style/CheckBoxStyle"
-            />
+            <CheckBox
+                android:id="@+id/cbLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/location"
+                android:onClick="onClick"
+                style="@style/CheckBoxStyle" />
 
             <CheckBox
                 android:id="@+id/cbNotifyOnline"
@@ -83,9 +75,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/ttm_notify_online"
                 android:onClick="onClick"
-                style="@style/CheckBoxStyle"
-                />
-
+                style="@style/CheckBoxStyle" />
 
         </LinearLayout>
 
@@ -175,22 +165,16 @@
                 android:onClick="onProxyTestClick" />
 
         </LinearLayout>
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-
-            />
 
         <Button
             android:id="@+id/btClose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="@string/button_close_caption"
             android:onClick="onCloseClick"
-            style="@style/BoxStyle"
-            />
+            style="@style/BoxStyle" />
 
     </LinearLayout>
 
-</LinearLayout>
+</ScrollView>
