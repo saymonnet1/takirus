@@ -97,6 +97,16 @@
                 />
         </LinearLayout>
 
+        <!-- Shown only on the code step: request the code again if it never arrived. -->
+        <Button
+            android:id="@+id/btResendCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/ttm_resend_code"
+            android:onClick="ResendCodeClick"
+            style="@style/BoxStyle" />
+
         <LinearLayout
             android:id="@+id/llCodeUser"
             android:layout_width="match_parent"

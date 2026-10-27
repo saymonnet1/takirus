@@ -9,6 +9,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import delta2.system.ttelegram.R;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
@@ -36,6 +37,7 @@ public class LoginActivity extends Activity {
     Button btNext1;
     Button btNext2;
     Button btPass;
+    Button btResendCode;
 
     LinearLayout llPhone;
     LinearLayout llCode;
@@ -60,6 +62,7 @@ public class LoginActivity extends Activity {
         edPass = findViewById(R.id.edPass);
         btNext1 = findViewById(R.id.btNext1);
         btNext2 = findViewById(R.id.btNext2);
+        btResendCode = findViewById(R.id.btResendCode);
 
         edPhone.setText(PreferencesHelper.getPhoneNum());
 
@@ -85,8 +88,9 @@ public class LoginActivity extends Activity {
             llPhone.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
+            btResendCode.setVisibility(View.VISIBLE);
 
-            ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_code_need));
+            updateCodeHint();
         }
         else if(mode.equals(_PARAM_UCODE)){
             llPhone.setVisibility(View.GONE);
@@ -133,6 +137,26 @@ public class LoginActivity extends Activity {
         }
 
         if (telegramTransport != null) telegramTransport.connect();
+    }
+
+    /** Re-reads the code hint, e.g. after Telegram switched the delivery to SMS. */
+    private void updateCodeHint() {
+        String hint = telegramTransport == null ? null : telegramTransport.getCodeHint();
+        String text = getString(R.string.ttm_code_need);
+        if (hint != null && !hint.isEmpty()) text = hint + "\n\n" + text;
+        ((TextView) findViewById(R.id.tvRegInfo)).setText(text);
+    }
+
+    /** Called from the transport when a new code description arrives. */
+    public static void refreshHint() {
+        if (_LoginActivity != null && _PARAM_TCODE.equals(_LoginActivity.currentMode))
+            _LoginActivity.updateCodeHint();
+    }
+
+    public void ResendCodeClick(View v){
+        if (telegramTransport == null) return;
+        telegramTransport.resendCode();
+        Toast.makeText(this, R.string.ttm_resend_requested, Toast.LENGTH_SHORT).show();
     }
 
     public void PasswordClick(View v){

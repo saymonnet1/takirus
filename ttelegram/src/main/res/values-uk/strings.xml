@@ -10,4 +10,8 @@
     <string name="ttm_notify_online">Підтримувати статус онлайн</string>
     <string name="ttm_del_register_data">Delete registration</string>
     <string name="use_to_send">використовувати для надсилання</string>
+    <string name="ttm_resend_code">Надіслати код ще раз</string>
+    <string name="ttm_resend_requested">Код запитано повторно</string>
+    <string name="ttm_code_sent_in_app">Код надіслано всередину застосунку Telegram цього акаунта, у службовий чат «Telegram». Це не SMS.</string>
+    <string name="ttm_code_sent_sms">Код надіслано через SMS.</string>
 </resources>

@@ -16,4 +16,8 @@
     <string name="use_to_send">use to send</string>
     <string name="ttm_del_register_data">Delete registration data</string>
 
+    <string name="ttm_resend_code">Resend code</string>
+    <string name="ttm_resend_requested">Code requested again</string>
+    <string name="ttm_code_sent_in_app">The code was sent inside the Telegram app of this account, to the "Telegram" service chat. It is not an SMS.</string>
+    <string name="ttm_code_sent_sms">The code was sent by SMS.</string>
 </resources>

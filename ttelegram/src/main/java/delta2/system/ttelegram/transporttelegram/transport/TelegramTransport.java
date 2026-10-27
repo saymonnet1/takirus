@@ -59,6 +59,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private Timer pumpTimer;
     private String loginShownFor = "";
     private String lastSent = "";
+    private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
     public TelegramTransport(Context c, IMessageReceiver r) {
         context = c;
@@ -111,6 +112,35 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         client = Client.create(this, this, this);
         startPump();
         diag("TDLib client created, apiId=" + BuildConfig.TELEGRAM_API_ID);
+    }
+
+    /** Human readable explanation of where the login code was sent. */
+    public String getCodeHint() {
+        TdApi.AuthenticationCodeInfo info = codeInfo;
+        if (info == null || info.type == null) return null;
+
+        switch (info.type.getConstructor()) {
+            case TdApi.AuthenticationCodeTypeTelegramMessage.CONSTRUCTOR:
+                return context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_in_app);
+            case TdApi.AuthenticationCodeTypeSms.CONSTRUCTOR:
+            case TdApi.AuthenticationCodeTypeSmsWord.CONSTRUCTOR:
+            case TdApi.AuthenticationCodeTypeSmsPhrase.CONSTRUCTOR:
+                return context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_sms);
+            case TdApi.AuthenticationCodeTypeCall.CONSTRUCTOR:
+                return "the code will be dictated by an incoming call";
+            case TdApi.AuthenticationCodeTypeFlashCall.CONSTRUCTOR:
+                return "the incoming call number contains the code";
+            case TdApi.AuthenticationCodeTypeMissedCall.CONSTRUCTOR:
+                return "the code is the last digits of the missed call number";
+            default:
+                return null;
+        }
+    }
+
+    /** Asks Telegram to send the login code again. */
+    public void resendCode() {
+        diag("resend code requested");
+        send(new TdApi.ResendAuthenticationCode(new TdApi.ResendCodeReasonUserRequest()), "resendCode");
     }
 
     public void destroy() {
@@ -166,6 +196,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                 case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR: {
                     TdApi.AuthenticationCodeInfo codeInfo =
                             ((TdApi.AuthorizationStateWaitCode) state).codeInfo;
+                    this.codeInfo = codeInfo;
+                    mainHandler.post(new Runnable() {
+                        @Override public void run() { LoginActivity.refreshHint(); }
+                    });
                     if (codeInfo != null && codeInfo.type != null) {
                         diag("code requested, type=" + codeInfo.type.getClass().getSimpleName()
                                 + ", next=" + (codeInfo.nextType == null
