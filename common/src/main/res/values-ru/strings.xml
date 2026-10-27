@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="delimiter_line">--------------------------</string>
+    <string name="button_close_caption">Закрыть</string>
+    <string name="ok">ok</string>
+    <string name="auto_start">Автозапуск</string>
+    <string name="text">Текстовые сообщения</string>
+    <string name="file">Файлы</string>
+    <string name="photo">Фото</string>
+    <string name="location">Местоположение</string>
+    <string name="voice_call">Голосовые вызовы</string>
+    <string name="working_time_d">д.</string>
+    <string name="working_time_h">ч.</string>
+    <string name="working_time_m">м.</string>
+    <string name="working_time_s">с.</string>
+</resources>
+

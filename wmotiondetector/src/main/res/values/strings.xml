@@ -1,0 +1,19 @@
+<resources>
+    <string name="wmd_module_name">Motion Detector</string>
+    <string name="wmd_stop">stop</string>
+    <string name="wmd_start">start</string>
+    <string name="wmd_show_preview">show preview</string>
+    <string name="wmd_delta">delta</string>
+    <string name="wmd_size">size</string>
+    <string name="wmd_camera">camera</string>
+    <string name="wmd_angle">angle</string>
+    <string name="wmd_frame_interval">frame interval (ms)</string>
+    <string name="wmd_min_interval">min save interval (s)</string>
+    <string name="wmd_save_photo">save photo on motion</string>
+    <string name="wmd_save_path">save path:</string>
+    <string name="wmd_log_path">log path (diagnostics):</string>
+    <string name="wmd_open_folder">open in gallery</string>
+    <string name="wmd_open_gallery">open in gallery</string>
+    <string name="wmd_path_copied">path copied to clipboard</string>
+</resources>
+

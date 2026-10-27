@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="delta2system_photos" path="delta2system/photos/" />
+    <external-files-path name="delta2system_external" path="." />
+</paths>
+

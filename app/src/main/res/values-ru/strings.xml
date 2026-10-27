@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">delta2system</string>
+    <string name="log_level">Уровень логирования</string>
+    <string name="error">Ошибка</string>
+    <string name="work">Работает</string>
+    <string name="initNeed">Ожидает инициализацию</string>
+    <string name="initBegin">Инициализация начата</string>
+    <string name="startBegin">Запуск работы</string>
+    <string name="modules_list">Активные модули</string>
+    <string name="camera_permission_required">Для работы детектора движения нужно разрешение на камеру</string>
+</resources>

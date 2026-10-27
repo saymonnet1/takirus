@@ -1,0 +1,18 @@
+<resources>
+    <string name="delimiter_line">--------------------------</string>
+    <string name="button_close_caption">Close</string>
+    <string name="ok">ok</string>
+    <string name="auto_start">Auto start</string>
+
+    <string name="text">text message</string>
+    <string name="file">file</string>
+    <string name="photo">photo</string>
+    <string name="location">location</string>
+    <string name="voice_call">voice call</string>
+
+    <string name="working_time_d">d.</string>
+    <string name="working_time_h">h.</string>
+    <string name="working_time_m">m.</string>
+    <string name="working_time_s">s.</string>
+</resources>
+

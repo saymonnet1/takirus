@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wmd_module_name">Детектор движения</string>
+    <string name="wmd_stop">Стоп</string>
+    <string name="wmd_start">Старт</string>
+    <string name="wmd_show_preview">Показать превью</string>
+    <string name="wmd_delta">дельта</string>
+    <string name="wmd_size">размер</string>
+    <string name="wmd_camera">камера</string>
+    <string name="wmd_angle">поворот</string>
+    <string name="wmd_frame_interval">интервал кадров (мс)</string>
+    <string name="wmd_min_interval">мин. интервал между фото (с)</string>
+    <string name="wmd_save_photo">сохранять фото при срабатывании</string>
+    <string name="wmd_save_path">путь сохранения:</string>
+    <string name="wmd_log_path">путь логов (диагностика):</string>
+    <string name="wmd_open_folder">открыть в галерее</string>
+    <string name="wmd_open_gallery">открыть в галерее</string>
+    <string name="wmd_path_copied">путь скопирован в буфер</string>
+</resources>
+

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".View.main.MainActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        style="@style/BoxStyle">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            style="@style/BoxStyle">
+
+            <ListView
+                android:id="@+id/modulsList"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                style="@style/BoxStyle" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:onClick="OnSettingsClick"
+                android:contentDescription="@string/modules_list"
+                android:src="@drawable/ic_settings"
+                style="@style/BoxStyle" />
+
+            <Button
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="3"
+                android:onClick="OnExitClick"
+                android:text="@string/button_close_caption"
+                style="@style/BoxStyle" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+

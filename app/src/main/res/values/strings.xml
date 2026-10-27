@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">delta2system</string>
+    <string name="log_level">log level</string>
+    <string-array name="log_level_array">
+        <item>TRACE</item>
+        <item>DEBUG</item>
+        <item>INFO</item>
+        <item>WARN</item>
+        <item>ERROR</item>
+    </string-array>
+    <string name="error">Error</string>
+    <string name="work">Work</string>
+    <string name="initNeed">Init Need</string>
+    <string name="initBegin">Init Begin</string>
+    <string name="startBegin">Start Begin</string>
+    <string name="modules_list">Active modules</string>
+    <string name="camera_permission_required">Camera permission is required to run the motion detector</string>
+</resources>
+

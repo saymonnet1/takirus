@@ -1,0 +1,370 @@
+package delta2.system.wmotiondetector.motiondetector.Detector;
+
+import android.content.Context;
+import android.graphics.SurfaceTexture;
+import android.hardware.Camera;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.List;
+import java.util.Timer;
+import java.util.TimerTask;
+
+import delta2.system.common.Helper;
+import delta2.system.framework.common.Log;
+import delta2.system.framework.interfaces.ILogger;
+import delta2.system.wmotiondetector.motiondetector.Common.RawPicture;
+import delta2.system.wmotiondetector.motiondetector.Mediator.IGetCameraProp;
+import delta2.system.wmotiondetector.motiondetector.Mediator.IGetRawPciture;
+import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
+import delta2.system.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
+
+/**
+ * Background camera driver for Camera1 API.
+ *
+ * Previous implementation inherited from SurfaceView and pushed an overlay
+ * window (TYPE_APPLICATION_OVERLAY) so that Camera had a real surface to
+ * render into. That approach does not reliably keep delivering frames when
+ * the screen is off, and it depends on SYSTEM_ALERT_WINDOW.
+ *
+ * This version uses a GL-less SurfaceTexture in place of any window. The
+ * camera still thinks it has a preview sink, but the frames never touch the
+ * display. That is the standard trick for background Camera1 capture and it
+ * keeps working with the screen off, as long as a PARTIAL_WAKE_LOCK is held.
+ *
+ * A monitor task restarts the camera if no frames arrive for FRAME_TIMEOUT_MS
+ * (some OEM firmwares silently stop the preview stream on screen-off).
+ */
+public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
+
+    private static final ILogger logger = Log.Instance();
+
+    private static final long FRAME_TIMEOUT_MS = 10_000L;
+    private static final long MONITOR_INTERVAL_MS = 5_000L;
+
+    private final Context _context;
+    private final List<RawPicture> _rawPictures;
+
+    private CameraParameters _params;
+    private Camera _camera;
+    private SurfaceTexture _surfaceTexture;
+    private volatile Camera.Parameters _cachedParams;
+
+    private android.os.HandlerThread _cameraThread;
+    private android.os.Handler _cameraHandler;
+
+    private volatile long _lastFrameTime = 0L;
+    private volatile long _openedAt = 0L;
+    private volatile int _frameCounter = 0;
+
+    private Timer _monitorTimer;
+    private MonitorTask _monitorTask;
+
+    static int sizeH = 0;
+    static int sizeW = 0;
+
+    public SurfaceViewExt(Context context, CameraParameters param) {
+        _context = context;
+        _params = param;
+        _rawPictures = Collections.synchronizedList(new ArrayList<RawPicture>());
+
+        _cameraThread = new android.os.HandlerThread("d2s-camera");
+        _cameraThread.start();
+        _cameraHandler = new android.os.Handler(_cameraThread.getLooper());
+
+        MediatorMD.registerGetRawPciture(this);
+        MediatorMD.setCameraProp(this);
+
+        openCamera(param);
+        startMonitor();
+    }
+
+    //region camera lifecycle
+
+    private void openCamera(final CameraParameters param) {
+        _cameraHandler.post(new Runnable() {
+            @Override public void run() { openCameraWork(param); }
+        });
+    }
+
+    private void restartCamera() {
+        _cameraHandler.post(new Runnable() {
+            @Override public void run() {
+                logger.info("Restarting camera (last frame " +
+                        (Calendar.getInstance().getTimeInMillis() - _lastFrameTime) + " ms ago)");
+                closeCameraWork();
+                _lastFrameTime = 0L;
+                _openedAt = 0L;
+                openCameraWork(_params);
+            }
+        });
+    }
+
+    private void openCameraWork(CameraParameters parm) {
+        if (parm == null) return;
+        closeCameraWork();
+
+        try {
+            _camera = parm.camIdx == 0 ? openBackCamera(parm) : openFrontCamera(parm);
+            if (_camera == null) {
+                logger.error("Cannot open camera, idx=" + parm.camIdx);
+                return;
+            }
+
+            _cachedParams = _camera.getParameters();
+
+            _surfaceTexture = new SurfaceTexture(0);
+            _camera.setPreviewTexture(_surfaceTexture);
+            _camera.setPreviewCallback(new Camera.PreviewCallback() {
+                @Override
+                public void onPreviewFrame(byte[] data, Camera camera) {
+                    SurfaceViewExt.this.onPreviewFrame(data, camera);
+                }
+            });
+            _camera.startPreview();
+
+            _openedAt = Calendar.getInstance().getTimeInMillis();
+            _lastFrameTime = _openedAt;
+            logger.info("Camera started, preview size " + sizeW + "x" + sizeH);
+            MediatorMD.OnCameraStartted(true);
+        } catch (Exception e) {
+            logger.error(e);
+            closeCameraWork();
+        }
+    }
+
+    private void closeCameraWork() {
+        if (_camera != null) {
+            try { _camera.setPreviewCallback(null); } catch (Exception ignored) { }
+            try { _camera.stopPreview(); } catch (Exception ignored) { }
+            try { _camera.release(); } catch (Exception ignored) { }
+            _camera = null;
+        }
+        if (_surfaceTexture != null) {
+            try { _surfaceTexture.release(); } catch (Exception ignored) { }
+            _surfaceTexture = null;
+        }
+        _cachedParams = null;
+    }
+
+    public void onDestroy() {
+        stopMonitor();
+        try {
+            MediatorMD.setCameraProp(null);
+            MediatorMD.registerGetRawPciture(null);
+        } catch (Exception ignored) { }
+
+        if (_cameraHandler != null) {
+            _cameraHandler.post(new Runnable() {
+                @Override public void run() { closeCameraWork(); }
+            });
+        }
+        if (_cameraThread != null) {
+            _cameraThread.quitSafely();
+            _cameraThread = null;
+        }
+        _cameraHandler = null;
+    }
+
+    //endregion
+
+    //region monitor
+
+    private void startMonitor() {
+        _monitorTask = new MonitorTask();
+        _monitorTimer = new Timer("d2s-camera-monitor", true);
+        _monitorTimer.schedule(_monitorTask, MONITOR_INTERVAL_MS, MONITOR_INTERVAL_MS);
+    }
+
+    private void stopMonitor() {
+        if (_monitorTimer != null) _monitorTimer.cancel();
+        _monitorTimer = null;
+        _monitorTask = null;
+    }
+
+    private class MonitorTask extends TimerTask {
+        @Override
+        public void run() {
+            try {
+                long now = Calendar.getInstance().getTimeInMillis();
+                if (_lastFrameTime == 0L) {
+                    if (_openedAt > 0L && now - _openedAt > FRAME_TIMEOUT_MS) {
+                        logger.warn("Camera opened but no frames within " + FRAME_TIMEOUT_MS + " ms");
+                        restartCamera();
+                    }
+                } else if (now - _lastFrameTime > FRAME_TIMEOUT_MS) {
+                    logger.warn("No camera frames for " + (now - _lastFrameTime) + " ms");
+                    restartCamera();
+                }
+            } catch (Exception e) {
+                logger.error(e);
+            }
+        }
+    }
+
+    //endregion
+
+    //region frame intake
+
+    @Override
+    public void GetRawPicture(RawPicture p, boolean isSmallPict) {
+        if (sizeH == 0 || sizeW == 0) {
+            if (_openedAt > 0L &&
+                    Calendar.getInstance().getTimeInMillis() - _openedAt > FRAME_TIMEOUT_MS) {
+                restartCamera();
+            }
+            return;
+        }
+
+        p.h = sizeH;
+        p.w = sizeW;
+        p.angle = CameraPropHelper.getAngle(PreferencesHelper.getCameraAngleIdx());
+
+        synchronized (_rawPictures) {
+            _rawPictures.add(p);
+        }
+    }
+
+    private void onPreviewFrame(byte[] data, Camera camera) {
+        if (data == null) return;
+
+        _lastFrameTime = Calendar.getInstance().getTimeInMillis();
+        _frameCounter++;
+        if (_frameCounter % 100 == 0) {
+            logger.info("camera frames received: " + _frameCounter);
+        }
+
+        RawPicture c = null;
+        synchronized (_rawPictures) {
+            if (!_rawPictures.isEmpty()) c = _rawPictures.remove(0);
+        }
+        if (c == null) return;
+
+        try {
+            Camera.Parameters p = camera.getParameters();
+            Camera.Size s = p.getPreviewSize();
+            sizeH = s.height;
+            sizeW = s.width;
+            c.data = data;
+            c.h = s.height;
+            c.w = s.width;
+            c.NotifyNewData();
+        } catch (Exception e) {
+            Helper.Ex2Log(e);
+        }
+    }
+
+    //endregion
+
+    //region props
+
+    @Override
+    public void SendCameraProp(String msgId, String prop) {
+        // No transport in this build. SettingsActivity reads props synchronously
+        // through GetCameraProps().
+    }
+
+    @Override
+    public CamearaProps GetCameraProps(String prop) {
+        try {
+            if ("camera".equals(prop)) return CameraPropHelper.getPropsCamera();
+            if ("angle".equals(prop))  return CameraPropHelper.getPropsCameraAngle();
+            if ("size".equals(prop))   return CameraPropHelper.getPropsCameraSize(_cachedParams);
+        } catch (Exception e) {
+            Helper.Ex2Log(e);
+        }
+        return new CamearaProps();
+    }
+
+    //endregion
+
+    //region camera open helpers
+
+    private static Camera openBackCamera(CameraParameters parm) {
+        Camera cam = null;
+        Camera.CameraInfo info = new Camera.CameraInfo();
+        int count = Camera.getNumberOfCameras();
+        for (int i = 0; i < count; i++) {
+            Camera.getCameraInfo(i, info);
+            if (info.facing == Camera.CameraInfo.CAMERA_FACING_BACK) {
+                try {
+                    cam = Camera.open(i);
+                    setPreviewSize(cam, parm.sizeIdx);
+                    setCameraInfinityFocus(cam);
+                } catch (RuntimeException e) {
+                    Helper.Ex2Log(e);
+                }
+                break;
+            }
+        }
+        return cam;
+    }
+
+    private static Camera openFrontCamera(CameraParameters parm) {
+        Camera cam = null;
+        Camera.CameraInfo info = new Camera.CameraInfo();
+        int count = Camera.getNumberOfCameras();
+        for (int i = 0; i < count; i++) {
+            Camera.getCameraInfo(i, info);
+            if (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT) {
+                try {
+                    cam = Camera.open(i);
+                    setPreviewSize(cam, parm.sizeIdx);
+                    setCameraInfinityFocus(cam);
+                } catch (RuntimeException e) {
+                    Helper.Ex2Log(e);
+                }
+                break;
+            }
+        }
+        return cam;
+    }
+
+    private static void setPreviewSize(Camera cam, int idx) {
+        Camera.Parameters p = cam.getParameters();
+        List<Camera.Size> sizes = p.getSupportedPreviewSizes();
+        if (sizes == null || sizes.isEmpty()) return;
+
+        int safeIdx = Math.max(0, Math.min(idx, sizes.size() - 1));
+        Camera.Size pos = sizes.get(safeIdx);
+        p.setPreviewSize(pos.width, pos.height);
+        cam.setParameters(p);
+
+        Camera.Size s = p.getPreviewSize();
+        sizeH = s.height;
+        sizeW = s.width;
+    }
+
+    private static void setCameraInfinityFocus(Camera cam) {
+        Camera.Parameters p = cam.getParameters();
+        List<String> fs = p.getSupportedFocusModes();
+        if (fs == null) return;
+
+        boolean isInfinity = false;
+        String fInfinity = "";
+        boolean isVideo = false;
+        String fVideo = "";
+
+        for (String f : fs) {
+            if (f.toUpperCase().contains("INFINITY")) { isInfinity = true; fInfinity = f; }
+            if (f.toUpperCase().contains("VIDEO"))    { isVideo = true; fVideo = f; }
+        }
+
+        try {
+            if (isVideo)           { p.setFocusMode(fVideo);    cam.setParameters(p); }
+            else if (isInfinity)   { p.setFocusMode(fInfinity); cam.setParameters(p); }
+        } catch (Exception ignored) { }
+    }
+
+    public int getNV21size(int W, int H) {
+        int yStride  = (int) Math.ceil(W / 16.0) * 16;
+        int uvStride = (int) Math.ceil((yStride / 2) / 16.0) * 16;
+        int ySize    = yStride * H;
+        int uvSize   = uvStride * H / 2;
+        return ySize + uvSize * 2;
+    }
+
+    //endregion
+}
+
