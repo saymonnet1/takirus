@@ -198,15 +198,29 @@ public class DetectorCommands implements CommandBus.Handler {
         return sb.toString();
     }
 
-    private String sizeList() {
+    /** Live camera parameters when it is open, otherwise the last known list. */
+    private CamearaProps sizeProps() {
         CamearaProps props = MediatorMD.GetCameraProps("size");
+        if (props == null || props.values == null || props.values.isEmpty()) {
+            props = CameraPropHelper.getCachedCameraSize();
+        }
+        if (props.values == null || props.values.isEmpty()) {
+            // Nothing cached yet: read the parameters directly, they do not change
+            // while the camera is released.
+            props = CameraPropHelper.readSizesNow(PreferencesHelper.getCameraIdx());
+        }
+        return props;
+    }
+
+    private String sizeList() {
+        CamearaProps props = sizeProps();
         int current = PreferencesHelper.getCameraSizeIdx();
         StringBuilder sb = new StringBuilder();
         sb.append("size = ").append(current);
 
         if (props == null || props.values == null || props.values.isEmpty()) {
-            sb.append("\ncamera is released, so the supported sizes are unknown.");
-            sb.append("\nstart detection (start) and ask again, then pick with: set size <index>");
+            sb.append("\nthe camera has not been read yet, so the sizes are unknown.");
+            sb.append("\nrun detection once (start), then the list stays available even when stopped");
             return sb.toString();
         }
 
@@ -242,8 +256,7 @@ public class DetectorCommands implements CommandBus.Handler {
     }
 
     private String sizeValue() {
-        CamearaProps props = MediatorMD.GetCameraProps("size");
-        return describe(props, String.valueOf(PreferencesHelper.getCameraSizeIdx()));
+        return describe(sizeProps(), String.valueOf(PreferencesHelper.getCameraSizeIdx()));
     }
 
     private String angleValue() {
