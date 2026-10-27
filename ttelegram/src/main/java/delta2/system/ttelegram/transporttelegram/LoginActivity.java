@@ -142,12 +142,17 @@ public class LoginActivity extends Activity {
         if (telegramTransport != null) telegramTransport.connect();
     }
 
+    /** Finishes the current login screen without dropping the transport. */
+    public static void finishCurrent(){
+        if (_LoginActivity != null) {
+            _LoginActivity.finish();
+            _LoginActivity = null;
+        }
+    }
+
     public static void close(){
         telegramTransport = null;
-
-        if(_LoginActivity != null)
-            _LoginActivity.finish();
-
+        finishCurrent();
     }
 
     static TelegramTransport telegramTransport;

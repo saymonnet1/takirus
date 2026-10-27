@@ -76,7 +76,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date())
                 + " ttm " + message + "\n";
         FileLog.append("motion.log", line);
-        logger.info("ttelegram: " + message);
+        logger.warn("ttelegram: " + message);
+        // warn, not info: the default app log level is WARN, and auth failures must be visible in logcat
     }
 
     /** TDLib keeps its own log; it is where server-side auth errors actually appear. */
@@ -336,6 +337,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private void openLogin(final String mode) {
         if (mode.equals(loginShownFor)) return;
         loginShownFor = mode;
+        LoginActivity.finishCurrent();
 
         mainHandler.post(new Runnable() {
             @Override
