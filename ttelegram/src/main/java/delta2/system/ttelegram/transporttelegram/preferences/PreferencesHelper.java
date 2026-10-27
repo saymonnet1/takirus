@@ -13,6 +13,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
     public static final String PHONE_NUM = "PHONE_NUM";
     public static final String CHAT_ID = "CHAT_ID";
+    public static final String PAIRING_CODE = "PAIRING_CODE";
     public static final String MY_ID = "MY_ID";
     public static final String NOTIFY_ONLINE = "NOTIFY_ONLINE";
     public static final String EMAIL = "EMAIL";
@@ -31,6 +32,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
     private static PreferenceValue _phoneNum;
     private static PreferenceValue _chatId;
+    private static PreferenceValue _pairingCode;
     private static PreferenceValue _myId;
     private static PreferenceValue _notifyOnline;
     private static PreferenceValue _email;
@@ -48,7 +50,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
         mSettings = context.getSharedPreferences(PreferencesHelper.APP_PREFERENCES, Context.MODE_PRIVATE);
 
         _phoneNum = new PreferenceValue(mSettings, PHONE_NUM, "");
-        _chatId = new PreferenceValue(mSettings, CHAT_ID, -1);
+        _chatId = new PreferenceValue(mSettings, CHAT_ID, 0L);
+        _pairingCode = new PreferenceValue(mSettings, PAIRING_CODE, 0);
         _myId = new PreferenceValue(mSettings, MY_ID, -1);
         _notifyOnline = new PreferenceValue(mSettings, NOTIFY_ONLINE, true);
         _email = new PreferenceValue(mSettings, EMAIL, "");
@@ -102,10 +105,15 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static String emailCode = "";
     //endregion
 
+    //region PAIRING_CODE
+    public static void setPairingCode(int val) { ensure(); _pairingCode.setInt(val); }
+    public static int getPairingCode() { ensure(); return _pairingCode.getInt(); }
+    //endregion
+
     //region CHAT_ID
     public static void SetChatId(long val) { ensure(); _chatId.setLong(val); }
     public static long getChatId() { ensure(); return _chatId.getLong(); }
-    public static boolean existsChatId(){ return getChatId() != 0; }
+    public static boolean existsChatId(){ return getChatId() > 0; }
     //endregion
 
     //region MY_ID

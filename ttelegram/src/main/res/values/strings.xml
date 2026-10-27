@@ -6,7 +6,7 @@
 
     <string name="ttm_code">Telegram code</string>
 
-    <string name="ttm_send_code">Send this code from your main device  from telegram to the registration number of the detector</string>
+    <string name="ttm_send_code">Send this number from your own Telegram account to the detector account. The first chat that sends it becomes the only chat the detector answers to.</string>
 
     <string name="ttm_phone_need">Enter the phone number in the international format.\nUse the wrong phone number to which telegrams are registered!</string>
 
@@ -34,4 +34,5 @@
     <string name="ttm_qr_login">Sign in with QR code</string>
     <string name="ttm_qr_hint">Scan this code in the Telegram app: Settings → Devices → Scan QR code</string>
     <string name="ttm_qr_refresh">Refresh QR code</string>
+    <string name="ttm_unpair">Unpair chat</string>
 </resources>

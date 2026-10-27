@@ -57,6 +57,10 @@ public class SettingsActivity extends AppCompatActivity {
             PreferencesHelper.SetNotifyOnline(cbNotifyOnline.isChecked());
     }
 
+    public void onUnpairClick(View view) {
+        if (LoginActivity.GetTransport() != null) LoginActivity.GetTransport().resetPairing();
+    }
+
     public void onCloseClick(View view) {
         finish();
     }

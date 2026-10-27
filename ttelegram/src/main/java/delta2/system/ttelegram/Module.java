@@ -92,6 +92,7 @@ public class Module implements IModule, IMessageReceiver {
         try {
             logger.info("ttelegram destroy");
             MessageBus.unregisterSender(messageSender);
+            delta2.system.ttelegram.transporttelegram.LoginActivity.clearTransport();
             if (transport != null) transport.destroy();
         } catch (Throwable ex) {
             logger.error(ex);

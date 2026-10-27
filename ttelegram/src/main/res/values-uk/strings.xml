@@ -4,7 +4,7 @@
     <string name="ttm_phone">Телефон</string>
     <string name="ttm_code">Код телеграм</string>
     <string name="ttm_password">Пароль</string>
-    <string name="ttm_send_code">Відправте цей код зі свого основного девайса на номер регістрації детектора</string>
+    <string name="ttm_send_code">Надішліть це число зі свого акаунта Telegram на акаунт детектора. Перший чат, що надішле його, стане єдиним, куди детектор відповідає.</string>
     <string name="ttm_phone_need">Введдіть номер телефону в інтернаціональному форматі. Використовуйте номер який не використовується в основному аккаунті телеграм.</string>
     <string name="ttm_code_need">Введіть код телеграм. Він прийде в реєстраційний номер sms або іншої дельти детектора (або телеграми).</string>
     <string name="ttm_notify_online">Підтримувати статус онлайн</string>
@@ -28,4 +28,5 @@
     <string name="ttm_qr_login">Увійти за QR-кодом</string>
     <string name="ttm_qr_hint">Відскануйте код у застосунку Telegram: Налаштування → Пристрої → Сканувати QR</string>
     <string name="ttm_qr_refresh">Оновити QR-код</string>
+    <string name="ttm_unpair">Відв\'язати чат</string>
 </resources>

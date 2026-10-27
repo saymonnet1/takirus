@@ -20,6 +20,13 @@
             android:text="@string/ttm_module_name"
             />
 
+        <Button
+            android:id="@+id/btUnpair"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/ttm_unpair"
+            android:onClick="onUnpairClick" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Random;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -61,6 +62,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private String loginShownFor = "";
     private String lastSent = "";
     private String qrShownLink = "";
+    private String pairingCode = "";
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
     public TelegramTransport(Context c, IMessageReceiver r) {
@@ -158,6 +160,44 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public void requestQrCode() {
         diag("QR login requested");
         send(new TdApi.RequestQrCodeAuthentication(new long[0]), "requestQrCode");
+    }
+
+    /** Forgets the paired chat and shows a fresh pairing code. */
+    public void resetPairing() {
+        PreferencesHelper.SetChatId(0);
+        PreferencesHelper.setPairingCode(0);
+        pairingCode = "";
+        diag("pairing reset");
+        if (ready) startPairing();
+    }
+
+    /**
+     * Picks a three-digit code and shows it. The first chat that sends exactly
+     * this code becomes the only chat the app talks to.
+     */
+    private void startPairing() {
+        int code = PreferencesHelper.getPairingCode();
+        if (code < 100 || code > 999) {
+            code = 100 + new Random().nextInt(900);
+            PreferencesHelper.setPairingCode(code);
+        }
+        pairingCode = String.valueOf(code);
+        diag("waiting for pairing code " + pairingCode);
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(context, LoginActivity.class);
+                    intent.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_UCODE);
+                    intent.putExtra(LoginActivity._PARAM_UCODE_VAL, pairingCode);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
     }
 
     private void openQr(final String link) {
@@ -411,10 +451,14 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     closeQr();
                     if (!ready) {
                         ready = true;
-                        logger.info("ttelegram: authorised, ready to send");
-                        mainHandler.post(new Runnable() {
-                            @Override public void run() { LoginActivity.close(); }
-                        });
+                        diag("authorised, ready to send");
+                        if (PreferencesHelper.existsChatId()) {
+                            mainHandler.post(new Runnable() {
+                                @Override public void run() { LoginActivity.close(); }
+                            });
+                        } else {
+                            startPairing();
+                        }
                     }
                     break;
 
@@ -633,12 +677,31 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
     private void onNewMessage(TdApi.Message message) {
         if (message.isOutgoing) return;
-
-        if (message.chatId != 0) PreferencesHelper.SetChatId(message.chatId);
-
         if (!(message.content instanceof TdApi.MessageText)) return;
+
         String text = ((TdApi.MessageText) message.content).text.text;
         if (text == null || text.trim().isEmpty()) return;
+        text = text.trim();
+
+        // Until a chat is bound, the only accepted message is the pairing code.
+        // Every other chat is ignored, so a stranger cannot drive the detector.
+        if (!PreferencesHelper.existsChatId()) {
+            if (pairingCode.isEmpty()) startPairing();
+            if (text.equals(pairingCode)) {
+                PreferencesHelper.SetChatId(message.chatId);
+                diag("chat bound: " + message.chatId);
+                mainHandler.post(new Runnable() {
+                    @Override public void run() { LoginActivity.finishCurrent(); }
+                });
+                SendMessage(MessageFactory.GetMessageSendText("paired"));
+            }
+            return;
+        }
+
+        if (message.chatId != PreferencesHelper.getChatId()) {
+            logger.warn("ttelegram: ignored message from foreign chat " + message.chatId);
+            return;
+        }
 
         boolean handled = CommandBus.dispatch(text, responder);
         if (!handled) {

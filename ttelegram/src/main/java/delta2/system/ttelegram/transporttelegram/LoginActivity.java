@@ -284,9 +284,14 @@ public class LoginActivity extends Activity {
         }
     }
 
+    /** Closes the login screens but keeps the transport reachable from settings. */
     public static void close(){
-        telegramTransport = null;
         finishCurrent();
+    }
+
+    /** Called when the module is destroyed: the transport must not be used anymore. */
+    public static void clearTransport(){
+        telegramTransport = null;
     }
 
     static TelegramTransport telegramTransport;
