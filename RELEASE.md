@@ -43,7 +43,7 @@
 help                          — список команд
 info                          — состояние детектора и параметры
 start | stop | turn           — детекция
-photo                         — прислать кадр сейчас
+photo                         — прислать кадр сейчас (камера включается на один кадр и отпускается, детекция для этого не нужна)
 get log                       — файлы журналов (motion.log и d2s.log.txt) вложением
 get threshold | set threshold 8
 get camera | set camera 0

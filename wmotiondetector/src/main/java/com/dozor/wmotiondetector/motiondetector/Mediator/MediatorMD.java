@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.dozor.wmotiondetector.motiondetector.Common.RawPicture;
 import com.dozor.wmotiondetector.motiondetector.Detector.CamearaProps;
+import com.dozor.wmotiondetector.motiondetector.Detector.MDManager;
 
 /**
  * Internal mediator only — transport methods (sendText/sendPhoto/callVoice)
@@ -22,7 +23,17 @@ public class MediatorMD {
         if (_IGetRawPciture != null) _IGetRawPciture.GetRawPicture(p, isSmallPict);
     }
 
-    public static void onDestroy() { }
+    private static MDManager _manager;
+
+    public static void setManager(MDManager m) { _manager = m; }
+
+    /** One frame without switching detection on; the camera is released afterwards. */
+    public static void CaptureOnce(RawPicture picture) {
+        MDManager m = _manager;
+        if (m != null) m.captureOnce(picture);
+    }
+
+    public static void onDestroy() { _manager = null; }
     // endregion
 
     // region ICommandExcecuted

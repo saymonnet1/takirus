@@ -60,6 +60,10 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     /** Mirror of IS_ACTIVE, so the camera is opened/closed only on edges. */
     private volatile boolean detectionActive;
 
+    /** A frame requested by "photo" while detection is off. */
+    private volatile RawPicture captureTarget;
+    private final Handler captureHandler = new Handler(Looper.getMainLooper());
+
     private enum en_detect_mun { none, first, detect }
     private en_detect_mun mDetectNum = en_detect_mun.none;
 
@@ -69,6 +73,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         mMD = new MD();
 
         MediatorMD.registerCommandExcecuted(this);
+        MediatorMD.setManager(this);
 
         detectionActive = PreferencesHelper.GetIsActive();
         MediatorMD.SetActive(detectionActive);
@@ -89,11 +94,47 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         timerStop();
         worker.shutdownNow();
         try { MediatorMD.unregisterCommandExcecuted(this); } catch (Exception ignored) { }
+        MediatorMD.setManager(null);
+        captureTarget = null;
         stopCamera();
         mMD.onDestroy();
     }
 
     public long getFrameCount() { return frameCounter; }
+
+    /**
+     * Delivers one frame. With detection on the camera is already running; with
+     * detection off it is opened for this shot and released right after it.
+     */
+    public void captureOnce(RawPicture picture) {
+        if (picture == null) return;
+        if (detectionActive) {
+            MediatorMD.GetRawPciture(picture, false);
+            return;
+        }
+        captureTarget = picture;
+        if (mMDCamera == null) openCamera();
+    }
+
+    /** Called from the frame timer: hands the pending capture to the camera. */
+    private void captureTick() {
+        final RawPicture target = captureTarget;
+        if (target == null) return;
+        if (mMDCamera == null || !mMDCamera.isStarted()) return;
+
+        captureTarget = null;
+        MediatorMD.GetRawPciture(target, false);
+
+        // The surface needs a moment to deliver the frame; release the camera then.
+        captureHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!detectionActive) {
+                    stopCamera();
+                    Log.i(TAG, "camera released after a one-shot capture");
+                }
+            }
+        }, 2000);
+    }
 
     private void stopCamera() {
         if (mMDCamera != null) mMDCamera.onDestroy();
@@ -303,6 +344,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         public void run() {
             try {
                 applyDetectionState();
+                captureTick();
                 if (detectionActive)
                     MediatorMD.GetRawPciture(mMDManager._current, true);
             } catch (Exception e) {

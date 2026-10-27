@@ -292,22 +292,23 @@ public class DetectorCommands implements CommandBus.Handler {
     }
 
     /**
-     * Asks the detector for the current frame and sends it back. When detection
-     * is stopped the camera is released, so there is nothing to send.
+     * Asks the detector for a frame. With detection off the camera is opened for
+     * this one shot and released afterwards, so the command works either way.
      */
     private void sendPhoto(final CommandBus.Responder responder) {
-        if (!PreferencesHelper.GetIsActive()) {
-            reply(responder, "detection is stopped, camera is released");
-            return;
-        }
-
         final RawPicture[] holder = new RawPicture[1];
+        final java.util.concurrent.atomic.AtomicBoolean answered =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
         IGetRawPictureCallback callback = new IGetRawPictureCallback() {
             @Override
             public void OnGetRawPicture() {
+                if (!answered.compareAndSet(false, true)) return;
+                handler.removeCallbacksAndMessages(null);
+
                 RawPicture picture = holder[0];
-                if (picture == null) return;
-                byte[] jpg = picture.getJpg();
+                byte[] jpg = picture == null ? null : picture.getJpg();
                 if (jpg == null || jpg.length == 0) {
                     reply(responder, "no frame available");
                     return;
@@ -315,10 +316,20 @@ public class DetectorCommands implements CommandBus.Handler {
                 if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
             }
         };
-        holder[0] = new RawPicture(callback);
-        MediatorMD.GetRawPciture(holder[0], false);
-    }
 
+        holder[0] = new RawPicture(callback);
+        MediatorMD.CaptureOnce(holder[0]);
+
+        // The camera may be released or busy; do not leave the chat without an answer.
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (answered.compareAndSet(false, true)) {
+                    reply(responder, "camera did not produce a frame");
+                }
+            }
+        }, 8000);
+    }
     /**
      * Sends the log files as attachments: a tail in the chat is hard to read,
      * while the whole file can be inspected on a computer.
