@@ -120,8 +120,8 @@ Activity не запускает (с Android 10 это запрещено).
 - Фото: публичный альбом `Pictures/delta2system` (API 29+ — через `MediaStore`, без
   разрешений на хранилище; API 26–28 — прямой записью в `/sdcard/Pictures/delta2system/`).
 - Логи: приватный каталог приложения `.../delta2system/logs/` —
-  `d2s.log.txt` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat),
-  `startup.txt` (маркер запуска).
+  `d2s.log.txt` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat,
+  ротация при 512 КБ в `motion.log.1`), `startup.txt` (маркер запуска).
 
 ## Структура репозитория
 
