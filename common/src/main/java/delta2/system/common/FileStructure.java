@@ -4,6 +4,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
+import android.media.MediaScannerConnection;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -243,6 +244,17 @@ public class FileStructure {
                 fos.write(jpg);
                 fos.flush();
             }
+
+            // On API 26-28 a plain file stays invisible to the gallery until it
+            // is indexed; MediaStore handles this by itself from API 29.
+            if (appContext != null) {
+                try {
+                    MediaScannerConnection.scanFile(appContext,
+                            new String[]{out.getAbsolutePath()},
+                            new String[]{"image/jpeg"}, null);
+                } catch (Exception ignored) { }
+            }
+
             Log.i(TAG, "saveViaFile: " + out.getAbsolutePath() + " size=" + jpg.length);
             return Uri.fromFile(out);
         } catch (Exception e) {

@@ -229,25 +229,13 @@ public class SettingsActivity extends AppCompatActivity
                 Toast.LENGTH_LONG).show();
 
         try {
-            Intent i;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                i = new Intent(Intent.ACTION_VIEW);
-                i.setDataAndType(Uri.parse("content://media/external/images/media"), "image/*");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } else {
-                java.io.File publicDir = new java.io.File(
-                        android.os.Environment.getExternalStoragePublicDirectory(
-                                android.os.Environment.DIRECTORY_PICTURES), "delta2system");
-                if (!publicDir.exists()) publicDir.mkdirs();
-                java.io.File probe = new java.io.File(publicDir, ".nomedia");
-                if (!probe.exists()) probe.createNewFile();
-                Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
-                        getPackageName() + ".fileprovider", probe);
-                i = new Intent(Intent.ACTION_VIEW);
-                i.setDataAndType(uri, "resource/folder");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            }
+            // Opening the album through MediaStore works on every supported API.
+            // The old API 26-28 branch created a .nomedia probe file inside the
+            // public album just to get a FileProvider Uri, which hid the saved
+            // photos from the gallery.
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(Uri.parse("content://media/external/images/media"), "image/*");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(i, getString(R.string.wmd_open_gallery)));
         } catch (Exception e) {
             Toast.makeText(this, displayPath, Toast.LENGTH_LONG).show();
