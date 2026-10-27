@@ -163,9 +163,17 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (!sendPhoneIfKnown()) openLogin(LoginActivity._PARAM_PHONE);
                     break;
 
-                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
+                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR: {
+                    TdApi.AuthenticationCodeInfo codeInfo =
+                            ((TdApi.AuthorizationStateWaitCode) state).codeInfo;
+                    if (codeInfo != null && codeInfo.type != null) {
+                        diag("code requested, type=" + codeInfo.type.getClass().getSimpleName()
+                                + ", next=" + (codeInfo.nextType == null
+                                        ? "none" : codeInfo.nextType.getClass().getSimpleName()));
+                    }
                     if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
                     break;
+                }
 
                 case TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR:
                     if (!sendEmailIfKnown()) openLogin(LoginActivity._PARAM_EMAIL);
@@ -337,12 +345,12 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private void openLogin(final String mode) {
         if (mode.equals(loginShownFor)) return;
         loginShownFor = mode;
-        LoginActivity.finishCurrent();
 
         mainHandler.post(new Runnable() {
             @Override
             public void run() {
                 try {
+                    LoginActivity.finishCurrent();
                     Intent intent = new Intent(context, LoginActivity.class);
                     intent.putExtra(LoginActivity._LOGIN_PARAM, mode);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
