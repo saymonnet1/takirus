@@ -196,7 +196,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                     long now = Calendar.getInstance().getTimeInMillis();
                     if (intervalSec == 0 || (now - lastSave) / 1000 >= intervalSec) {
                         lastSave = now;
-                        String addInfo = "delta=" + delta + " (threshold=" + threshold + ")";
+                        String addInfo = String.format("∆ = %s", mMD.GetDelta());
                         Log.i(TAG, "MOTION TRIGGERED, delta=" + mMD.GetDelta()
                                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
@@ -229,8 +229,10 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
             return;
         }
         try {
-            FileLog.append("motion.log", "MOTION PUBLISH size=" + jpg.length + " senders=" + MessageBus.senderCount() + "\n");
-            MessageBus.publish(MessageFactory.GetMessageSendPhoto(jpg, "motion detected: " + info));
+            String caption = Helper.getNowDT() + " " + info;
+            FileLog.append("motion.log", "MOTION PUBLISH size=" + jpg.length
+                    + " senders=" + MessageBus.senderCount() + " caption=" + caption + "\n");
+            MessageBus.publish(MessageFactory.GetMessageSendPhoto(jpg, caption));
         } catch (Exception e) {
             logger.error(e);
         }

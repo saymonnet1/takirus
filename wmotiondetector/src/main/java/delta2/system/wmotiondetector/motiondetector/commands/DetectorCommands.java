@@ -282,7 +282,7 @@ public class DetectorCommands implements CommandBus.Handler {
                     reply(responder, "no frame available");
                     return;
                 }
-                if (responder != null) responder.sendPhoto(jpg, "motion detector");
+                if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
             }
         };
         holder[0] = new RawPicture(callback);
