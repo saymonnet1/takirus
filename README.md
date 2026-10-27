@@ -48,21 +48,34 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Как работает
 
+Запуск:
+
+- лаунчер → `StarterApp` (проверка и запрос прав) → `MainService` + `MainActivity`;
+- `BOOT_COMPLETED` → `BootReceiver` (только если права уже выданы) → `MainService`.
+
+Дальше:
+
 ```
-BOOT_COMPLETED ──> BootReceiver ──> StarterApp (права) ──> MainService (foreground)
-                                                             │
-                                                    ModuleManager
-                                                             │
-                                                  wmotiondetector.Module
-                                                             │
-                                                        MDManager ── timer / frame callback
-                                                             │
-                                          SurfaceViewExt (Camera1 + SurfaceTexture)
-                                                             │
-                                                     MD.chkImg(NV21) ── delta
-                                                             │
-                                              SendPhoto ──> MediaStore (Pictures/delta2system)
+MainService (foreground, тип camera)
+        │
+   ModuleManager
+        │
+   wmotiondetector.Module
+        │
+   MDManager ── timer / frame callback
+        │
+   SurfaceViewExt (Camera1 + SurfaceTexture)
+        │
+   MD.chkImg(NV21) ── delta
+        │
+   SendPhoto ──> MediaStore (Pictures/delta2system)
 ```
+
+Окно приложения открывает лаунчер или нажатие на уведомление — сервис сам
+Activity не запускает (с Android 10 это запрещено).
+
+Разрешения: `CAMERA`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_CAMERA`, `WAKE_LOCK`,
+`POST_NOTIFICATIONS`, на API 26–28 ещё `WRITE_EXTERNAL_STORAGE`. Интернет не запрашивается.
 
 Алгоритм: кадр Y-плоскости сжимается в сетку 40×40, каждая ячейка квантуется в
 «белее/темнее/шум» относительно средней яркости кадра, `delta` — число изменившихся
