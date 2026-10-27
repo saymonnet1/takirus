@@ -94,21 +94,44 @@ public class LoginActivity extends Activity {
         llPassword = findViewById(R.id.llPassword);
 
 
-        Intent intent = getIntent();
+        applyMode(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        applyMode(intent);
+    }
+
+    /** Shows the widgets that belong to the requested login step. */
+    private void applyMode(Intent intent) {
         String mode = intent.getStringExtra(_LOGIN_PARAM);
+        if (mode == null) mode = _PARAM_PHONE;
         currentMode = mode;
 
+        // The same activity instance is reused, so start from the full layout.
+        llPhone.setVisibility(View.VISIBLE);
+        llCode.setVisibility(View.VISIBLE);
+        llCodeUser.setVisibility(View.VISIBLE);
+        llPassword.setVisibility(View.VISIBLE);
+        llProxy.setVisibility(View.GONE);
+        btQrLogin.setVisibility(View.GONE);
+        btRestartLogin.setVisibility(View.GONE);
+        btResendCode.setVisibility(View.GONE);
+        btNext1.setVisibility(View.VISIBLE);
+        btNext2.setVisibility(View.VISIBLE);
 
-        if(mode.equals(_PARAM_PHONE)){
+        if (mode.equals(_PARAM_PHONE)) {
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
             llProxy.setVisibility(View.VISIBLE);
             btQrLogin.setVisibility(View.VISIBLE);
 
-            ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_phone_need));
+            ((TextView) findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_phone_need));
         }
-        else if(mode.equals(_PARAM_TCODE)){
+        else if (mode.equals(_PARAM_TCODE)) {
             llPhone.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
@@ -116,36 +139,36 @@ public class LoginActivity extends Activity {
 
             updateCodeHint();
         }
-        else if(mode.equals(_PARAM_UCODE)){
+        else if (mode.equals(_PARAM_UCODE)) {
             llPhone.setVisibility(View.GONE);
             llCode.setVisibility(View.GONE);
             btNext1.setVisibility(View.GONE);
             btNext2.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
 
-            ((TextView)findViewById(R.id.chkCode)).setText(intent.getStringExtra(_PARAM_UCODE_VAL));
-            ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_code_need));
+            ((TextView) findViewById(R.id.chkCode)).setText(intent.getStringExtra(_PARAM_UCODE_VAL));
+            ((TextView) findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_pairing_wait));
         }
-        else if(mode.equals(_PARAM_EMAIL)){
+        else if (mode.equals(_PARAM_EMAIL)) {
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
 
-            ((TextView)findViewById(R.id.tvRegInfo)).setText("Enter the email address bound to this Telegram account");
+            ((TextView) findViewById(R.id.tvRegInfo)).setText("Enter the email address bound to this Telegram account");
         }
-        else if(mode.equals(_PARAM_EMAIL_CODE)){
+        else if (mode.equals(_PARAM_EMAIL_CODE)) {
             llPhone.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
 
-            ((TextView)findViewById(R.id.tvRegInfo)).setText("Enter the code Telegram sent to the email address");
+            ((TextView) findViewById(R.id.tvRegInfo)).setText("Enter the code Telegram sent to the email address");
         }
-        else if(mode.equals(_PARAM_PASSWORD)){
+        else if (mode.equals(_PARAM_PASSWORD)) {
             llPhone.setVisibility(View.GONE);
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
 
-            ((TextView)findViewById(R.id.tvRegInfo)).setText(intent.getStringExtra(_PARAM_PASSHINT_VAL));
+            ((TextView) findViewById(R.id.tvRegInfo)).setText(intent.getStringExtra(_PARAM_PASSHINT_VAL));
         }
     }
 

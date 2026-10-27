@@ -29,4 +29,5 @@
     <string name="ttm_qr_hint">Відскануйте код у застосунку Telegram: Налаштування → Пристрої → Сканувати QR</string>
     <string name="ttm_qr_refresh">Оновити QR-код</string>
     <string name="ttm_unpair">Відв\'язати чат</string>
+    <string name="ttm_pairing_wait">Очікування цього коду в чаті</string>
 </resources>

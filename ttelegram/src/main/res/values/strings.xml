@@ -35,4 +35,5 @@
     <string name="ttm_qr_hint">Scan this code in the Telegram app: Settings → Devices → Scan QR code</string>
     <string name="ttm_qr_refresh">Refresh QR code</string>
     <string name="ttm_unpair">Unpair chat</string>
+    <string name="ttm_pairing_wait">Waiting for this code in a chat</string>
 </resources>
