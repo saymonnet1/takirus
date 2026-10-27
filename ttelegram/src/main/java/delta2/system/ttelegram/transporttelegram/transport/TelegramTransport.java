@@ -137,10 +137,24 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         }
     }
 
-    /** Asks Telegram to send the login code again. */
-    public void resendCode() {
+    /**
+     * TDLib allows a resend only after the server offered an alternative delivery
+     * type (codeInfo.nextType), otherwise it answers "Authentication code can't be resend".
+     */
+    public boolean canResendCode() {
+        TdApi.AuthenticationCodeInfo info = codeInfo;
+        return info != null && info.nextType != null;
+    }
+
+    /** @return false when Telegram has not allowed a resend yet. */
+    public boolean resendCode() {
+        if (!canResendCode()) {
+            diag("resend denied: nextType is null, the server has not offered another delivery yet");
+            return false;
+        }
         diag("resend code requested");
         send(new TdApi.ResendAuthenticationCode(new TdApi.ResendCodeReasonUserRequest()), "resendCode");
+        return true;
     }
 
     public void destroy() {

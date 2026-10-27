@@ -88,7 +88,6 @@ public class LoginActivity extends Activity {
             llPhone.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
-            btResendCode.setVisibility(View.VISIBLE);
 
             updateCodeHint();
         }
@@ -145,6 +144,10 @@ public class LoginActivity extends Activity {
         String text = getString(R.string.ttm_code_need);
         if (hint != null && !hint.isEmpty()) text = hint + "\n\n" + text;
         ((TextView) findViewById(R.id.tvRegInfo)).setText(text);
+
+        // Only offered when the server has already allowed another delivery attempt.
+        boolean canResend = telegramTransport != null && telegramTransport.canResendCode();
+        btResendCode.setVisibility(canResend ? View.VISIBLE : View.GONE);
     }
 
     /** Called from the transport when a new code description arrives. */
@@ -155,8 +158,10 @@ public class LoginActivity extends Activity {
 
     public void ResendCodeClick(View v){
         if (telegramTransport == null) return;
-        telegramTransport.resendCode();
-        Toast.makeText(this, R.string.ttm_resend_requested, Toast.LENGTH_SHORT).show();
+        boolean requested = telegramTransport.resendCode();
+        Toast.makeText(this,
+                requested ? R.string.ttm_resend_requested : R.string.ttm_resend_unavailable,
+                Toast.LENGTH_LONG).show();
     }
 
     public void PasswordClick(View v){
