@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">delta2system</string>
+    <string name="app_name">Dozor</string>
     <string name="log_level">log level</string>
     <string-array name="log_level_array">
         <item>TRACE</item>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">delta2system</string>
+    <string name="app_name">Дозор</string>
     <string name="log_level">Уровень логирования</string>
     <string name="error">Ошибка</string>
     <string name="work">Работает</string>

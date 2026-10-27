@@ -149,7 +149,7 @@ hardware), поэтому ответ приходит несколькими с�
 
 ## Состояние
 
-Версия 1.2.9 (`versionCode 38`), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
+Версия 0.1.0 (`versionCode 39`), название — Дозор, `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
 Известные проблемы и очередь работ — в [PLAN.md](PLAN.md). Тесты пока покрывают только
 алгоритм детекции (`wmotiondetector/src/test`).
 
