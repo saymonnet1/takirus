@@ -29,13 +29,21 @@ public class GlobalSettings extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_global_settings);
 
-        // Opening settings must not kill the running detector: the module list
-        // here is how the detector is switched back on after being stopped.
+        // Opening settings must not kill the running detector: this list is the
+        // module registry and only reports state.
         L.log.debug("open");
 
         if (moduleManager != null) connectToAdapter();
 
         initControls();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Detection state is changed in the module's own screen, so refresh the
+        // read-only indicator when coming back.
+        if (adapter != null) adapter.notifyDataSetChanged();
     }
 
     private void initControls(){

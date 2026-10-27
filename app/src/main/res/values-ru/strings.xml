@@ -16,4 +16,6 @@
     <string name="state_stopped">Остановлен</string>
     <string name="state_ready">Готов</string>
     <string name="button_stop_and_close">Остановить и выйти</string>
+    <string name="detection_on">Детекция: включена</string>
+    <string name="detection_off">Детекция: выключена</string>
 </resources>

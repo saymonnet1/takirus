@@ -94,7 +94,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     private void updateState() {
         if (tvState == null) return;
 
-        boolean running = moduleManager != null && !moduleManager.GetModules().isEmpty();
+        boolean running = moduleManager != null && MediatorMD.IsActive();
         String text = getString(running ? R.string.detector_running : R.string.detector_stopped);
         if (running) {
             String info = MediatorMD.GetInfo();

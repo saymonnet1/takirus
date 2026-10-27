@@ -33,9 +33,15 @@ public class MD {
     }
 
     public void onDestroy() {
-        mNewHash = null;
-        mPrevHash = null;
-        mCounts = null;
+        // The hash buffers are static and may still be read by an in-flight
+        // camera callback. Nulling them here caused NPEs; drop the reference to
+        // this instance instead and let the buffers be reused or collected.
+        reset();
+    }
+
+    /** Treats the next frame as the first one, e.g. after detection was paused. */
+    public void reset() {
+        mIsNoFirst = false;
     }
 
     public int GetDelta() { return mDelta; }

@@ -33,7 +33,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
 
     private final Context mContext;
-    private SurfaceViewExt mMDCamera;
+    private volatile SurfaceViewExt mMDCamera;
     private final MD mMD;
     private final RawPicture _current;
 
@@ -43,6 +43,9 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     private int moveCnt = 0;
     private long lastSave = 0;
     private long frameCounter = 0;
+
+    /** Mirror of IS_ACTIVE, so the camera is opened/closed only on edges. */
+    private volatile boolean detectionActive;
 
     private enum en_detect_mun { none, first, detect }
     private en_detect_mun mDetectNum = en_detect_mun.none;
@@ -54,21 +57,25 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
 
         MediatorMD.registerCommandExcecuted(this);
 
-        Log.i(TAG, "MDManager created, active=" + PreferencesHelper.GetIsActive()
+        detectionActive = PreferencesHelper.GetIsActive();
+        MediatorMD.SetActive(detectionActive);
+
+        Log.i(TAG, "MDManager created, detectionActive=" + detectionActive
                 + ", delta=" + PreferencesHelper.getDelta()
                 + ", frameInterval=" + PreferencesHelper.getFrameInterval()
                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
-        openCamera();
+        if (detectionActive) openCamera();
         timerStart();
     }
 
     public void onDestroy() {
         Log.i(TAG, "MDManager destroyed, total frames processed=" + frameCounter);
+        detectionActive = false;
         timerStop();
         try { MediatorMD.unregisterCommandExcecuted(this); } catch (Exception ignored) { }
         stopCamera();
-        if (mMD != null) mMD.onDestroy();
+        mMD.onDestroy();
     }
 
     public long getFrameCount() { return frameCounter; }
@@ -169,10 +176,10 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
             String command = String.valueOf(message.obj);
             if ("set camera".equals(command) || "set size".equals(command)) {
                 Log.i(TAG, "Camera prop changed: " + command + " -> restarting camera");
-                timerStop();
-                stopCamera();
-                openCamera();
-                timerStart();
+                if (mMDCamera != null && mMDCamera.isStarted()) {
+                    stopCamera();
+                    openCamera();
+                }
             }
         }
     };
@@ -182,6 +189,39 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         mHandler.obtainMessage(0, comand).sendToTarget();
     }
 
+    /**
+     * Keeps the camera in sync with the detector switch.
+     *
+     * Stopping detection releases the camera (LED off, no battery drain) but
+     * keeps this manager and the module alive: camera parameters, settings and
+     * the preview plumbing survive, so detection can be switched back on — from
+     * the UI or, later, from a transport module.
+     */
+    private void applyDetectionState() {
+        boolean active = PreferencesHelper.GetIsActive();
+        MediatorMD.SetActive(active);
+
+        if (active != detectionActive) {
+            detectionActive = active;
+            Log.i(TAG, active ? "detection started" : "detection stopped");
+            mDetectNum = en_detect_mun.none;
+            moveCnt = 0;
+
+            if (active) {
+                if (mMDCamera == null) openCamera();
+                else mMDCamera.start();
+            } else {
+                _current.data = null;
+                mMD.reset();
+                if (mMDCamera != null) mMDCamera.stop();
+            }
+            return;
+        }
+
+        // Recover if a previous start raced with a release.
+        if (active && mMDCamera != null && !mMDCamera.isStarted()) mMDCamera.start();
+    }
+
     private class MDManagerTimerTask extends TimerTask {
         private final MDManager mMDManager;
         MDManagerTimerTask(MDManager m) { mMDManager = m; }
@@ -189,7 +229,8 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         @Override
         public void run() {
             try {
-                if (PreferencesHelper.GetIsActive())
+                applyDetectionState();
+                if (detectionActive)
                     MediatorMD.GetRawPciture(mMDManager._current, true);
             } catch (Exception e) {
                 Helper.Ex2Log(e);

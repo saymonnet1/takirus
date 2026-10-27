@@ -30,6 +30,7 @@ import delta2.system.common.FileStructure;
 import delta2.system.common.Helper;
 import delta2.system.framework.interfaces.ILogger;
 import delta2.system.delta2system.View.main.MainActivity;
+import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
 public class MainService extends Service {
 
@@ -149,7 +150,7 @@ public class MainService extends Service {
                         String line = HUMAN_TS.format(new Date())
                                 + " service alive, uptime=" + getWorkingTime()
                                 + ", wakeLockHeld=" + (wakeLock != null && wakeLock.isHeld())
-                                + ", active=" + PreferencesHelper.getIsActiveModule("b2deddf0-3917-40d6-9117-9a98c7be0bcc")
+                                + ", active=" + MediatorMD.IsActive()
                                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath()
                                 + "\n";
                         try (FileWriter fw = new FileWriter(logFile, true)) {

@@ -47,9 +47,11 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
     private final List<RawPicture> _rawPictures;
 
     private CameraParameters _params;
-    private Camera _camera;
+    private volatile Camera _camera;
     private SurfaceTexture _surfaceTexture;
     private volatile Camera.Parameters _cachedParams;
+    /** Kept after the camera is released so settings can still list sizes. */
+    private volatile Camera.Parameters _lastParams;
 
     private android.os.HandlerThread _cameraThread;
     private android.os.Handler _cameraHandler;
@@ -113,6 +115,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             }
 
             _cachedParams = _camera.getParameters();
+            _lastParams = _cachedParams;
 
             _surfaceTexture = new SurfaceTexture(0);
             _camera.setPreviewTexture(_surfaceTexture);
@@ -145,8 +148,40 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             try { _surfaceTexture.release(); } catch (Exception ignored) { }
             _surfaceTexture = null;
         }
+        // While the camera is released nothing is being delivered, so the frame
+        // path must not hand out a stale size (and must not queue pictures).
+        sizeW = 0;
+        sizeH = 0;
+        _lastFrameTime = 0L;
+        _openedAt = 0L;
         _cachedParams = null;
     }
+
+    //region detection on/off
+
+    /** Opens the camera again after {@link #stop()}. */
+    public void start() {
+        final android.os.Handler handler = _cameraHandler;
+        if (handler == null) return;
+        handler.post(new Runnable() {
+            @Override public void run() {
+                if (_camera == null) openCameraWork(_params);
+            }
+        });
+    }
+
+    /** Releases the camera; this object stays usable for settings and restart. */
+    public void stop() {
+        final android.os.Handler handler = _cameraHandler;
+        if (handler == null) return;
+        handler.post(new Runnable() {
+            @Override public void run() { closeCameraWork(); }
+        });
+    }
+
+    public boolean isStarted() { return _camera != null; }
+
+    //endregion
 
     public void onDestroy() {
         stopMonitor();
@@ -187,6 +222,10 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         @Override
         public void run() {
             try {
+                // A released camera is not a stalled camera: never restart it
+                // while detection is switched off.
+                if (!PreferencesHelper.GetIsActive()) return;
+
                 long now = Calendar.getInstance().getTimeInMillis();
                 if (_lastFrameTime == 0L) {
                     if (_openedAt > 0L && now - _openedAt > FRAME_TIMEOUT_MS) {
@@ -270,7 +309,9 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         try {
             if ("camera".equals(prop)) return CameraPropHelper.getPropsCamera();
             if ("angle".equals(prop))  return CameraPropHelper.getPropsCameraAngle();
-            if ("size".equals(prop))   return CameraPropHelper.getPropsCameraSize(_cachedParams);
+            if ("size".equals(prop))
+                return CameraPropHelper.getPropsCameraSize(
+                        _cachedParams != null ? _cachedParams : _lastParams);
         } catch (Exception e) {
             Helper.Ex2Log(e);
         }

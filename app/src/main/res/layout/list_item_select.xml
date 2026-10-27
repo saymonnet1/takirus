@@ -11,12 +11,6 @@
         android:orientation="horizontal"
         style="@style/BoxStyle">
 
-        <CheckBox
-            android:id="@+id/cbSelectItem"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            style="@style/BoxStyle" />
-
         <TextView
             android:id="@+id/tCode"
             android:layout_width="0dp"
@@ -30,6 +24,14 @@
             android:layout_width="0dp"
             android:layout_weight="5"
             android:layout_height="wrap_content"/>
+
+        <!-- Read-only: modules are always loaded, the indicator only reports
+             whether the module is doing its work right now. -->
+        <TextView
+            android:id="@+id/tvModuleState"
+            style="@style/BoxStyle"
+            android:layout_width="0dp"
+            android:layout_weight="4"
+            android:layout_height="wrap_content" />
     </LinearLayout>
 </LinearLayout>
-

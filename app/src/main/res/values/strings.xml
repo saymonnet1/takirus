@@ -22,4 +22,6 @@
     <string name="state_stopped">Stopped</string>
     <string name="state_ready">Ready</string>
     <string name="button_stop_and_close">Stop and close</string>
+    <string name="detection_on">Detection: on</string>
+    <string name="detection_off">Detection: off</string>
 </resources>

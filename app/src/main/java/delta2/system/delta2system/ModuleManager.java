@@ -12,24 +12,28 @@ import delta2.system.common.Helper;
 import delta2.system.common.interfaces.module.IModule;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.interfaces.ILogger;
-import delta2.system.wmotiondetector.motiondetector.Mediator.ICommandExcecuted;
-import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
-
-public class ModuleManager implements ICommandExcecuted {
+/**
+ * Owns module lifetime.
+ *
+ * Modules are created and initialised once, when the service starts, and live
+ * until it stops. They are never switched off from the UI: a module keeps its
+ * settings (camera, size, rotation, delta) and must stay controllable even
+ * while its work is paused — a transport module will later drive it remotely
+ * regardless of the running state.
+ *
+ * Turning detection on and off is a runtime flag inside the module, not a
+ * lifecycle operation.
+ */
+public class ModuleManager {
 
     private final Context context;
 
     protected ILogger logger = Log.Instance();
 
-    private final ArrayList<IModule> modulesAll = new ArrayList<>();
-    private final ArrayList<IModule> activeModules = new ArrayList<>();
+    private final ArrayList<IModule> modules = new ArrayList<>();
 
-    /**
-     * Module lifecycle is reconciled on the main thread: the adapter iterates
-     * the active list on the UI thread, so mutating it from the timer thread
-     * would race.
-     */
+    /** All UI work happens on the main thread; the timer only nudges it. */
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private INotifyChanged notifyChanged;
@@ -44,96 +48,39 @@ public class ModuleManager implements ICommandExcecuted {
         context = c != null ? c.getApplicationContext() : null;
 
         // Only the motion detector module is wired in this build.
-        modulesAll.add(new delta2.system.wmotiondetector.Module(context));
-
-        for (IModule m : modulesAll) {
-            if (PreferencesHelper.getIsActiveModule(m.GetModuleID()))
-                activeModules.add(m);
-        }
-
-        MediatorMD.SetActive(!activeModules.isEmpty());
-        MediatorMD.registerCommandExcecuted(this);
+        modules.add(new delta2.system.wmotiondetector.Module(context));
     }
 
-    public ArrayList<IModule> GetAllModules(){ return modulesAll; }
+    public ArrayList<IModule> GetAllModules(){ return modules; }
 
-    public boolean CheckExistsActiveModule(){ return !activeModules.isEmpty(); }
+    /** The module list is the module registry: modules are always present. */
+    public ArrayList<IModule> GetModules(){ return modules; }
 
-    public ArrayList<IModule> GetModules(){ return activeModules; }
-
-    public boolean IsModuleActive(IModule m){ return m != null && activeModules.contains(m); }
+    public boolean CheckExistsActiveModule(){ return !modules.isEmpty(); }
 
     Timer timer;
 
-    private void initModules() {
-        for (IModule m : activeModules) {
+    public void init() {
+        for (IModule m : modules) {
             try {
                 m.init();
             } catch (Exception e) {
                 logger.error(e);
             }
         }
-    }
-
-    public void init() {
-        initModules();
         initTimerCheckState();
     }
 
     public void destroy() {
-        try { MediatorMD.unregisterCommandExcecuted(this); } catch (Exception ignored) { }
-
         if (timer != null) {
             timer.cancel();
             timer = null;
         }
 
-        for (IModule m : activeModules) {
+        for (IModule m : modules) {
             try { m.destroy(); }
             catch (Exception e){ logger.error(e); }
         }
-    }
-
-    /**
-     * Starts or stops a module for real, not just the preference: the camera has
-     * to be released when the detector is switched off, otherwise the LED stays
-     * on and the battery drains while the UI claims the detector is stopped.
-     */
-    private void applyModuleState(IModule m, boolean active) {
-        if (active) {
-            if (!activeModules.contains(m)) {
-                activeModules.add(m);
-                logger.info("module " + m.GetShortName() + " started");
-                try { m.init(); } catch (Exception e) { logger.error(e); }
-            }
-        } else {
-            if (activeModules.remove(m)) {
-                logger.info("module " + m.GetShortName() + " stopped");
-                try { m.destroy(); } catch (Exception e) { logger.error(e); }
-            }
-        }
-    }
-
-    /** Preference is the source of truth; the running modules follow it. */
-    private void reconcileModules() {
-        for (IModule m : modulesAll) {
-            boolean want = PreferencesHelper.getIsActiveModule(m.GetModuleID());
-            if (want != activeModules.contains(m))
-                applyModuleState(m, want);
-        }
-    }
-
-    /** The settings screen asks to flip the detector; the preference stays the truth. */
-    @Override
-    public void OnCommandExcecuted(String cmd) {
-        if (!"toggle-active".equals(cmd) || modulesAll.isEmpty()) return;
-
-        IModule m = modulesAll.get(0);
-        boolean active = !PreferencesHelper.getIsActiveModule(m.GetModuleID());
-        PreferencesHelper.setIsActiveModule(m.GetModuleID(), active);
-        applyModuleState(m, active);
-        MediatorMD.SetActive(active);
-        NotifyChanged();
     }
 
     private void initTimerCheckState(){
@@ -144,7 +91,6 @@ public class ModuleManager implements ICommandExcecuted {
                     @Override
                     public void run() {
                         try {
-                            reconcileModules();
                             NotifyChanged();
                         } catch (Exception ex) {
                             Helper.Ex2Log(ex);
