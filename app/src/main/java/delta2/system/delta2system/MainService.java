@@ -8,12 +8,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
-import android.provider.Settings;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -74,19 +72,37 @@ public class MainService extends Service {
             }
         } catch (Exception ignored) { }
 
-        requestIgnoreBatteryOptimization();
-
         createNotificationChannel();
-        startForeground(NOTIF_ID, buildNotification());
+        if (!startForegroundSafely()) return;
 
         Log.i(TAG, "MainService started, wakeLock held=" + (wakeLock != null && wakeLock.isHeld())
                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath());
 
         moduleManager = new ModuleManager(this);
-        showMainWindow();
+        // The service owns the ModuleManager; the window only binds to it.
+        // Starting an activity from here is blocked since Android 10, so the UI
+        // is opened by the launcher (StarterApp) or by tapping the notification.
+        MainActivity.init(moduleManager);
         moduleManager.init();
 
         startHeartbeat();
+    }
+
+    /**
+     * On Android 14 a camera-type foreground service refuses to start unless
+     * FOREGROUND_SERVICE_CAMERA is declared and CAMERA is granted, so this call
+     * can throw. Degrade instead of crashing: report and stop.
+     */
+    private boolean startForegroundSafely() {
+        try {
+            startForeground(NOTIF_ID, buildNotification());
+            return true;
+        } catch (Exception e) {
+            logger.error("cannot enter foreground, camera foreground service type not permitted");
+            logger.error(e);
+            stopSelf();
+            return false;
+        }
     }
 
     @Override
@@ -159,13 +175,6 @@ public class MainService extends Service {
         if (instance != null) instance.stopSelf();
     }
 
-    private void showMainWindow() {
-        MainActivity.init(moduleManager);
-        Intent i = new Intent(this, MainActivity.class);
-        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(i);
-    }
-
     private Notification buildNotification() {
         Intent contentIntent = new Intent(this, MainActivity.class);
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -200,20 +209,6 @@ public class MainService extends Service {
                 nm.createNotificationChannel(chan);
             }
         }
-    }
-
-    private void requestIgnoreBatteryOptimization() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                if (pm != null && !pm.isIgnoringBatteryOptimizations(getPackageName())) {
-                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            Uri.parse("package:" + getPackageName()));
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(i);
-                }
-            }
-        } catch (Exception ignored) { }
     }
 
     private static long startTime;

@@ -15,5 +15,6 @@
     <string name="startBegin">Start Begin</string>
     <string name="modules_list">Active modules</string>
     <string name="camera_permission_required">Camera permission is required to run the motion detector</string>
+    <string name="service_not_running">Detector service is not running</string>
 </resources>
 

@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import delta2.system.common.Helper;
 import delta2.system.delta2system.MainService;
 import delta2.system.delta2system.R;
+import delta2.system.delta2system.View.main.MainActivity;
 import delta2.system.delta2system.View.settings.GlobalSettings;
 
 public class StarterApp extends Activity {
@@ -77,10 +78,9 @@ public class StarterApp extends Activity {
         need.add(Manifest.permission.CAMERA);
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            // From API 29 photos go through MediaStore, which needs no storage
+            // permission at all; older devices write the public album directly.
             need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
-            need.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-        } else if (Build.VERSION.SDK_INT >= 33) {
-            need.add("android.permission.READ_MEDIA_IMAGES");
         }
 
         if (Build.VERSION.SDK_INT >= 33)
@@ -106,6 +106,10 @@ public class StarterApp extends Activity {
         Intent svc = new Intent(this, MainService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
         else startService(svc);
+
+        // This is a foreground activity, so opening the window is allowed here.
+        // The service must not start activities on its own (Android 10+).
+        startActivity(new Intent(this, MainActivity.class));
     }
 }
 
