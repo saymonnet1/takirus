@@ -64,6 +64,15 @@
 
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btQrLogin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/ttm_qr_login"
+            android:onClick="QrLoginClick"
+            style="@style/BoxStyle" />
+
         <LinearLayout
             android:id="@+id/llProxy"
             android:layout_width="match_parent"

@@ -10,5 +10,9 @@
             android:name=".transporttelegram.LoginActivity"
             android:launchMode="singleTop"
             android:exported="false" />
+        <activity
+            android:name=".transporttelegram.QrLoginActivity"
+            android:launchMode="singleTop"
+            android:exported="false" />
     </application>
 </manifest>

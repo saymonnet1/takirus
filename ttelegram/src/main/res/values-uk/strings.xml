@@ -25,4 +25,7 @@
     <string name="ttm_proxy_ok">Проксі доступний (%1$s)</string>
     <string name="ttm_proxy_fail">Проксі недоступний: %1$s</string>
     <string name="ttm_proxy_bad">Заповніть хост і порт</string>
+    <string name="ttm_qr_login">Увійти за QR-кодом</string>
+    <string name="ttm_qr_hint">Відскануйте код у застосунку Telegram: Налаштування → Пристрої → Сканувати QR</string>
+    <string name="ttm_qr_refresh">Оновити QR-код</string>
 </resources>

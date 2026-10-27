@@ -41,6 +41,7 @@ public class LoginActivity extends Activity {
     Button btResendCode;
     Button btRestartLogin;
     Button btProxyCheck;
+    Button btQrLogin;
     CheckBox cbProxy;
     EditText etProxyHost;
     EditText etProxyPort;
@@ -73,6 +74,7 @@ public class LoginActivity extends Activity {
         btResendCode = findViewById(R.id.btResendCode);
         btRestartLogin = findViewById(R.id.btRestartLogin);
         btProxyCheck = findViewById(R.id.btProxyCheck);
+        btQrLogin = findViewById(R.id.btQrLogin);
         cbProxy = findViewById(R.id.cbProxy);
         etProxyHost = findViewById(R.id.etProxyHost);
         etProxyPort = findViewById(R.id.etProxyPort);
@@ -102,6 +104,7 @@ public class LoginActivity extends Activity {
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
             llProxy.setVisibility(View.VISIBLE);
+            btQrLogin.setVisibility(View.VISIBLE);
 
             ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_phone_need));
         }
@@ -178,6 +181,15 @@ public class LoginActivity extends Activity {
             port = Integer.parseInt(etProxyPort.getText().toString().trim());
         } catch (Exception ignored) { }
         PreferencesHelper.setProxyPort(port);
+    }
+
+    public void QrLoginClick(View v) {
+        if (telegramTransport == null) return;
+        telegramTransport.requestQrCode();
+    }
+
+    public static TelegramTransport GetTransport() {
+        return telegramTransport;
     }
 
     public void ProxyCheckClick(View v) {

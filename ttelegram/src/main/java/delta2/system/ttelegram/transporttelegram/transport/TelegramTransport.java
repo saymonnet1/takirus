@@ -31,6 +31,7 @@ import delta2.system.framework.interfaces.IMessageSendText;
 import delta2.system.framework.interfaces.ITransport;
 import delta2.system.ttelegram.BuildConfig;
 import delta2.system.ttelegram.transporttelegram.LoginActivity;
+import delta2.system.ttelegram.transporttelegram.QrLoginActivity;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
 
 /**
@@ -59,6 +60,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private Timer pumpTimer;
     private String loginShownFor = "";
     private String lastSent = "";
+    private String qrShownLink = "";
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
     public TelegramTransport(Context c, IMessageReceiver r) {
@@ -150,6 +152,41 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public boolean canResendCode() {
         TdApi.AuthenticationCodeInfo info = codeInfo;
         return info != null && info.nextType != null;
+    }
+
+    /** Starts the QR login flow; TDLib answers with a link to render as a QR code. */
+    public void requestQrCode() {
+        diag("QR login requested");
+        send(new TdApi.RequestQrCodeAuthentication(new long[0]), "requestQrCode");
+    }
+
+    private void openQr(final String link) {
+        if (link == null || link.isEmpty()) return;
+        if (link.equals(qrShownLink)) return;
+        qrShownLink = link;
+        diag("QR link ready");
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(context, QrLoginActivity.class);
+                    intent.putExtra(QrLoginActivity.EXTRA_LINK, link);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
+    }
+
+    private void closeQr() {
+        if (qrShownLink.isEmpty()) return;
+        qrShownLink = "";
+        mainHandler.post(new Runnable() {
+            @Override public void run() { QrLoginActivity.dismiss(); }
+        });
     }
 
     /** Reports the outcome of a proxy check on the main thread. */
@@ -252,6 +289,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         codeInfo = null;
         parametersSent = false;
         loginShownFor = "";
+        qrShownLink = "";
         lastSent = "";
         stopPump();
 
@@ -332,6 +370,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     break;
 
                 case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
+                    closeQr();
                     if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
                     break;
 
@@ -344,6 +383,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     break;
 
                 case TdApi.AuthorizationStateWaitPassword.CONSTRUCTOR:
+                    closeQr();
                     if (!sendPasswordIfKnown()) openLogin(LoginActivity._PARAM_PASSWORD);
                     break;
 
@@ -351,9 +391,11 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     logger.error("ttelegram: this account is not registered; sign in once from an official client");
                     break;
 
-                case TdApi.AuthorizationStateWaitOtherDeviceConfirmation.CONSTRUCTOR:
-                    logger.warn("ttelegram: waiting for login confirmation on another device");
+                case TdApi.AuthorizationStateWaitOtherDeviceConfirmation.CONSTRUCTOR: {
+                    String link = ((TdApi.AuthorizationStateWaitOtherDeviceConfirmation) state).link;
+                    openQr(link);
                     break;
+                }
 
                 case TdApi.AuthorizationStateLoggingOut.CONSTRUCTOR:
                 case TdApi.AuthorizationStateClosing.CONSTRUCTOR:
@@ -366,6 +408,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     break;
 
                 case TdApi.AuthorizationStateReady.CONSTRUCTOR:
+                    closeQr();
                     if (!ready) {
                         ready = true;
                         logger.info("ttelegram: authorised, ready to send");

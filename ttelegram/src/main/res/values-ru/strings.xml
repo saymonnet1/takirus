@@ -25,4 +25,7 @@
     <string name="ttm_proxy_ok">Прокси доступен (%1$s)</string>
     <string name="ttm_proxy_fail">Прокси недоступен: %1$s</string>
     <string name="ttm_proxy_bad">Заполните хост и порт</string>
+    <string name="ttm_qr_login">Войти по QR-коду</string>
+    <string name="ttm_qr_hint">Отсканируйте код в приложении Telegram: Настройки → Устройства → Сканировать QR</string>
+    <string name="ttm_qr_refresh">Обновить QR-код</string>
 </resources>

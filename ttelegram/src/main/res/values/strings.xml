@@ -31,4 +31,7 @@
     <string name="ttm_proxy_ok">Proxy is reachable (%1$s)</string>
     <string name="ttm_proxy_fail">Proxy check failed: %1$s</string>
     <string name="ttm_proxy_bad">Fill in host and port</string>
+    <string name="ttm_qr_login">Sign in with QR code</string>
+    <string name="ttm_qr_hint">Scan this code in the Telegram app: Settings → Devices → Scan QR code</string>
+    <string name="ttm_qr_refresh">Refresh QR code</string>
 </resources>
