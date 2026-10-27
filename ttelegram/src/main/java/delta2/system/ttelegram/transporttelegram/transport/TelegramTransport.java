@@ -193,21 +193,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (!sendPhoneIfKnown()) openLogin(LoginActivity._PARAM_PHONE);
                     break;
 
-                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR: {
-                    TdApi.AuthenticationCodeInfo codeInfo =
-                            ((TdApi.AuthorizationStateWaitCode) state).codeInfo;
-                    this.codeInfo = codeInfo;
-                    mainHandler.post(new Runnable() {
-                        @Override public void run() { LoginActivity.refreshHint(); }
-                    });
-                    if (codeInfo != null && codeInfo.type != null) {
-                        diag("code requested, type=" + codeInfo.type.getClass().getSimpleName()
-                                + ", next=" + (codeInfo.nextType == null
-                                        ? "none" : codeInfo.nextType.getClass().getSimpleName()));
-                    }
+                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
                     if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
                     break;
-                }
 
                 case TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR:
                     if (!sendEmailIfKnown()) openLogin(LoginActivity._PARAM_EMAIL);
@@ -414,6 +402,22 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     }
                     authState = state;
                     diag("auth state: " + (state == null ? "null" : state.getClass().getSimpleName()));
+
+                    // The code description belongs to the state change, not to every pump tick.
+                    if (state != null
+                            && state.getConstructor() == TdApi.AuthorizationStateWaitCode.CONSTRUCTOR) {
+                        TdApi.AuthenticationCodeInfo info =
+                                ((TdApi.AuthorizationStateWaitCode) state).codeInfo;
+                        codeInfo = info;
+                        if (info != null && info.type != null) {
+                            diag("code type=" + info.type.getClass().getSimpleName()
+                                    + ", next=" + (info.nextType == null
+                                            ? "none" : info.nextType.getClass().getSimpleName()));
+                        }
+                        mainHandler.post(new Runnable() {
+                            @Override public void run() { LoginActivity.refreshHint(); }
+                        });
+                    }
                     pump();
                     break;
                 }
