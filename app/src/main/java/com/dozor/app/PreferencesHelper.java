@@ -1,0 +1,81 @@
+package com.dozor.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.dozor.common.preferences.PreferenceValue;
+import com.dozor.common.preferences.PreferencesHelperBase;
+
+
+public class PreferencesHelper extends PreferencesHelperBase {
+
+    public static final String APP_PREFERENCES = "preference.main";
+    public static final String AUTO_START = "AUTO_START";
+    public static final String LOG_LEVEL = "LOG_LEVEL";
+
+    private static SharedPreferences mSettings;
+    private static PreferenceValue _autoStart;
+    private static PreferenceValue _LogLevel;
+
+    public static void init() {
+        if (mSettings != null) return;
+        mSettings = context.getSharedPreferences(APP_PREFERENCES, Context.MODE_PRIVATE);
+        _autoStart = new PreferenceValue(mSettings, AUTO_START, true);
+        _LogLevel = new PreferenceValue(mSettings, LOG_LEVEL, "WARN");
+    }
+
+    private static void ensureInit() {
+        if (mSettings == null) init();
+    }
+
+    //region AUTO_START
+    public static void setAutoStart(boolean val) {
+        ensureInit();
+        _autoStart.setBool(val);
+    }
+
+    public static boolean getAutoStart() {
+        ensureInit();
+        return _autoStart.getBool();
+    }
+    //endregion AUTO_START
+
+    //region LOG_LEVEL
+    public static void setLogLevel(String val) {
+        ensureInit();
+        _LogLevel.setStr(val);
+    }
+
+    public static String getLogLevel() {
+        ensureInit();
+        return _LogLevel.getStr();
+    }
+    //endregion LOG_LEVEL
+
+    /**
+     * One-time switch: modules used to default to enabled, so existing installs
+     * keep their saved "on" value. This flag makes the new default apply once.
+     */
+    public static boolean isModuleDefaultsApplied() {
+        ensureInit();
+        return new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).getBool();
+    }
+
+    public static void setModuleDefaultsApplied() {
+        ensureInit();
+        new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).setBool(true);
+    }
+
+    public static boolean getIsActiveModule(String moduleId) {
+        ensureInit();
+        PreferenceValue p = new PreferenceValue(mSettings, moduleId, false);
+        return p.getBool();
+    }
+
+    public static void setIsActiveModule(String moduleId, boolean isActive) {
+        ensureInit();
+        PreferenceValue p = new PreferenceValue(mSettings, moduleId, false);
+        p.setBool(isActive);
+    }
+}
+

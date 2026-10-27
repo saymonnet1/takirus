@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'delta2.system.framework'
+    namespace 'com.dozor.framework'
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 

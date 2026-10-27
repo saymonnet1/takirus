@@ -1,12 +1,12 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace 'delta2.system.delta2system'
+    namespace 'com.dozor.app'
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 
     defaultConfig {
-        applicationId "delta2.system.delta2system"
+        applicationId "com.dozor.app"
         multiDexEnabled true
         ndk {
             // TDLib ships four ABIs; this app is arm64-only by decision.

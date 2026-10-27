@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'delta2.system.wtelephony'
+    namespace 'com.dozor.wtelephony'
     compileSdkVersion 34
 
     defaultConfig {

@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'delta2.system.whardwareinfo'
+    namespace 'com.dozor.whardwareinfo'
     compileSdkVersion 34
 
     defaultConfig {

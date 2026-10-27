@@ -1,0 +1,331 @@
+package com.dozor.wmotiondetector.motiondetector.commands;
+
+import android.content.Context;
+
+import java.util.List;
+import java.util.Locale;
+
+import com.dozor.common.Helper;
+import com.dozor.common.commands.CommandBus;
+import com.dozor.wmotiondetector.R;
+import com.dozor.wmotiondetector.Module;
+import com.dozor.wmotiondetector.motiondetector.Common.RawPicture;
+import com.dozor.wmotiondetector.motiondetector.Detector.CamearaProps;
+import com.dozor.wmotiondetector.motiondetector.Detector.CameraPropHelper;
+import com.dozor.wmotiondetector.motiondetector.Mediator.IGetRawPictureCallback;
+import com.dozor.wmotiondetector.motiondetector.Mediator.MediatorMD;
+import com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
+
+/**
+ * Remote commands for the detector.
+ *
+ * Command texts are the same ones the previous generation used, so a user who
+ * knows "set delta 12" does not have to relearn anything:
+ *
+ *   help | start | stop | turn | info
+ *   get delta | set delta <n>
+ *   get camera | set camera <n>
+ *   get size   | set size <n>
+ *   get angle  | set angle <n>
+ *   photo
+ *
+ * Commands are case-insensitive and tolerate a leading "/" and extra spaces.
+ * "get size" and "get angle" list every available value together with the
+ * current one, so the reply itself answers "what can I set here?".
+ *
+ * Detection on/off only flips IS_ACTIVE: the module and its settings stay
+ * alive, exactly as the local settings screen does.
+ */
+public class DetectorCommands implements CommandBus.Handler {
+
+    private static final String HELP =
+            "commands:\n"
+            + "help — this list\n"
+            + "info — current state\n"
+            + "start | stop | turn — detection on/off\n"
+            + "photo — capture and send a frame now\n"
+            + "get threshold | set threshold <n>   (delta is an alias)\n"
+            + "get camera | set camera <n>\n"
+            + "get size | set size <n>\n"
+            + "get angle | set angle <n>\n"
+            + "\nhardware module (also global):\n"
+            + "info — battery, cpu, network\n"
+            + "set notify power on|off\n"
+            + "set notify connection on|off\n"
+            + "\ntelephony module (also global):\n"
+            + "get proxy — proxy state\n"
+            + "set proxy on|off — switch the proxy\n"
+            + "(an SMS with a proxy link configures and enables it)";
+
+    private final Context context;
+
+    public DetectorCommands(Context c) {
+        context = c;
+    }
+
+    @Override
+    public boolean onCommand(String raw, CommandBus.Responder responder) {
+        if (raw == null) return false;
+
+        String command = normalize(raw);
+        if (command.isEmpty()) return false;
+
+        if ("help".equals(command) || "?".equals(command)) {
+            reply(responder, HELP);
+            return true;
+        }
+
+        if ("start".equals(command)) {
+            PreferencesHelper.SetIsActive(true);
+            reply(responder, stateText());
+            return true;
+        }
+        if ("stop".equals(command)) {
+            PreferencesHelper.SetIsActive(false);
+            reply(responder, stateText());
+            return true;
+        }
+        if ("turn".equals(command)) {
+            PreferencesHelper.SetIsActive(!PreferencesHelper.GetIsActive());
+            reply(responder, stateText());
+            return true;
+        }
+        if ("info".equals(command)) {
+            reply(responder, info());
+            return true;
+        }
+
+        if ("get delta".equals(command) || "get threshold".equals(command)) {
+            reply(responder, "threshold = " + PreferencesHelper.getDelta()
+                    + "\nuse: set threshold <0..100>");
+            return true;
+        }
+        if (command.startsWith("set delta ") || command.startsWith("set threshold ")) {
+            String valueText = command.startsWith("set delta ")
+                    ? command.substring("set delta ".length())
+                    : command.substring("set threshold ".length());
+            Integer value = parseInt(valueText);
+            if (value == null) return replyInvalid(responder, "set threshold <number>");
+            PreferencesHelper.setDelta(value);
+            reply(responder, "threshold = " + PreferencesHelper.getDelta());
+            return true;
+        }
+
+        if ("get camera".equals(command)) {
+            reply(responder, cameraList());
+            return true;
+        }
+        if (command.startsWith("set camera ")) {
+            Integer value = parseInt(command.substring("set camera ".length()));
+            if (value == null) return replyInvalid(responder, "set camera <index>");
+            PreferencesHelper.setCameraIdx(Math.max(0, value));
+            MediatorMD.OnCommandExcecuted("set camera");
+            reply(responder, cameraList());
+            return true;
+        }
+
+        if ("get size".equals(command)) {
+            reply(responder, sizeList());
+            return true;
+        }
+        if (command.startsWith("set size ")) {
+            Integer value = parseInt(command.substring("set size ".length()));
+            if (value == null) return replyInvalid(responder, "set size <index>");
+            PreferencesHelper.setCameraSizeIdx(Math.max(0, value));
+            MediatorMD.OnCommandExcecuted("set size");
+            reply(responder, sizeList());
+            return true;
+        }
+
+        if ("get angle".equals(command)) {
+            reply(responder, angleList());
+            return true;
+        }
+        if (command.startsWith("set angle ")) {
+            Integer value = parseInt(command.substring("set angle ".length()));
+            if (value == null) return replyInvalid(responder, "set angle <0|1|2|3>");
+            PreferencesHelper.setCameraAngleIdx(angleIndex(value));
+            reply(responder, angleList());
+            return true;
+        }
+
+        if ("photo".equals(command)) {
+            sendPhoto(responder);
+            return true;
+        }
+
+        return false;
+    }
+
+    private boolean replyInvalid(CommandBus.Responder responder, String usage) {
+        reply(responder, "usage: " + usage);
+        return true;
+    }
+
+    private void reply(CommandBus.Responder responder, String text) {
+        if (responder != null) responder.sendText(text);
+    }
+
+    /** Trims, drops the leading slash and lowercases: SToP, /stop and STOP all work. */
+    private static String normalize(String raw) {
+        String command = raw.trim();
+        if (command.startsWith("/")) command = command.substring(1).trim();
+        command = command.replaceAll("\\s+", " ");
+        return command.toLowerCase(Locale.US);
+    }
+
+    private String stateText() {
+        return "detection: " + context.getString(PreferencesHelper.GetIsActive()
+                ? R.string.wmd_state_running
+                : R.string.wmd_state_stopped);
+    }
+
+    private String info() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(Helper.GetMessageHeader(context.getString(R.string.wmd_module_name), Module._MODULE_CODE));
+        sb.append("\n\n").append(stateText());
+        sb.append("\nthreshold = ").append(PreferencesHelper.getDelta());
+        sb.append("\ncamera = ").append(cameraValue());
+        sb.append("\nsize = ").append(sizeValue());
+        sb.append("\nangle = ").append(angleValue());
+        return sb.toString();
+    }
+
+    private String cameraList() {
+        CamearaProps props = CameraPropHelper.getPropsCamera();
+        int current = clamp(PreferencesHelper.getCameraIdx(), 0, Math.max(0, props.values.size() - 1));
+        StringBuilder sb = new StringBuilder();
+        sb.append("camera = ").append(current);
+        if (current < props.values.size()) sb.append(" (").append(props.values.get(current)).append(")");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i));
+        }
+        sb.append("\nuse: set camera <index>");
+        return sb.toString();
+    }
+
+    /** Live camera parameters when it is open, otherwise the last known list. */
+    private CamearaProps sizeProps() {
+        CamearaProps props = MediatorMD.GetCameraProps("size");
+        if (props == null || props.values == null || props.values.isEmpty()) {
+            props = CameraPropHelper.getCachedCameraSize();
+        }
+        if (props.values == null || props.values.isEmpty()) {
+            // Nothing cached yet: read the parameters directly, they do not change
+            // while the camera is released.
+            props = CameraPropHelper.readSizesNow(PreferencesHelper.getCameraIdx());
+        }
+        return props;
+    }
+
+    private String sizeList() {
+        CamearaProps props = sizeProps();
+        int current = PreferencesHelper.getCameraSizeIdx();
+        StringBuilder sb = new StringBuilder();
+        sb.append("size = ").append(current);
+
+        if (props == null || props.values == null || props.values.isEmpty()) {
+            sb.append("\nthe camera has not been read yet, so the sizes are unknown.");
+            sb.append("\nrun detection once (start), then the list stays available even when stopped");
+            return sb.toString();
+        }
+
+        int idx = clamp(props.current, 0, props.values.size() - 1);
+        sb.append(" (").append(props.values.get(idx)).append(")");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i));
+        }
+        sb.append("\nuse: set size <index>");
+        return sb.toString();
+    }
+
+    private String angleList() {
+        CamearaProps props = CameraPropHelper.getPropsCameraAngle();
+        int current = clamp(PreferencesHelper.getCameraAngleIdx(), 0, Math.max(0, props.values.size() - 1));
+        StringBuilder sb = new StringBuilder();
+        sb.append("angle = ").append(current).append(" (").append(CameraPropHelper.getAngle(current)).append("°)");
+        sb.append("\navailable:");
+        for (int i = 0; i < props.values.size(); i++) {
+            sb.append("\n ").append(i).append(" — ").append(props.values.get(i)).append("°");
+        }
+        sb.append("\nuse: set angle <index> (degrees are accepted too: 0, 90, 180, 270)");
+        return sb.toString();
+    }
+
+    private String cameraValue() {
+        CamearaProps props = CameraPropHelper.getPropsCamera();
+        int current = clamp(PreferencesHelper.getCameraIdx(), 0, Math.max(0, props.values.size() - 1));
+        return current < props.values.size()
+                ? current + " (" + props.values.get(current) + ")"
+                : String.valueOf(current);
+    }
+
+    private String sizeValue() {
+        return describe(sizeProps(), String.valueOf(PreferencesHelper.getCameraSizeIdx()));
+    }
+
+    private String angleValue() {
+        int idx = PreferencesHelper.getCameraAngleIdx();
+        return idx + " (" + CameraPropHelper.getAngle(idx) + "°)";
+    }
+
+    private String describe(CamearaProps props, String fallback) {
+        try {
+            if (props != null && props.values != null && !props.values.isEmpty()) {
+                int current = clamp(props.current, 0, props.values.size() - 1);
+                return props.current + " (" + props.values.get(current) + ")";
+            }
+        } catch (Exception ignored) { }
+        return fallback;
+    }
+
+    /**
+     * Asks the detector for the current frame and sends it back. When detection
+     * is stopped the camera is released, so there is nothing to send.
+     */
+    private void sendPhoto(final CommandBus.Responder responder) {
+        if (!PreferencesHelper.GetIsActive()) {
+            reply(responder, "detection is stopped, camera is released");
+            return;
+        }
+
+        final RawPicture[] holder = new RawPicture[1];
+        IGetRawPictureCallback callback = new IGetRawPictureCallback() {
+            @Override
+            public void OnGetRawPicture() {
+                RawPicture picture = holder[0];
+                if (picture == null) return;
+                byte[] jpg = picture.getJpg();
+                if (jpg == null || jpg.length == 0) {
+                    reply(responder, "no frame available");
+                    return;
+                }
+                if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
+            }
+        };
+        holder[0] = new RawPicture(callback);
+        MediatorMD.GetRawPciture(holder[0], false);
+    }
+
+    private static Integer parseInt(String value) {
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Accepts an index 0..3 or an angle in degrees. */
+    private static int angleIndex(int value) {
+        if (value == 90) return 1;
+        if (value == 180) return 2;
+        if (value == 270) return 3;
+        return clamp(value, 0, 3);
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return value < min ? min : (value > max ? max : value);
+    }
+}

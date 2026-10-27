@@ -11,7 +11,7 @@
     <string name="ttm_phone_need">Enter the phone number in the international format.\nUse the wrong phone number to which telegrams are registered!</string>
 
     <string name="ttm_password">Password</string>
-    <string name="ttm_code_need">Enter the code for the telegrams.\\nHe will come in sms or another detector delta (or telegram) to the registration number</string>
+    <string name="ttm_code_need">Enter the code from Telegram. It arrives in the Telegram app of that account or by SMS</string>
     <string name="ttm_notify_online">Keep the account online (sends online status every 5 minutes)</string>
     <string name="use_to_send">use to send</string>
     <string name="ttm_del_register_data">Delete registration data</string>

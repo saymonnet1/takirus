@@ -6,7 +6,7 @@
     <string name="wmd_state_running">running</string>
     <string name="wmd_state_stopped">stopped</string>
     <string name="wmd_show_preview">show preview</string>
-    <string name="wmd_delta">delta</string>
+    <string name="wmd_delta">Threshold</string>
     <string name="wmd_size">size</string>
     <string name="wmd_camera">camera</string>
     <string name="wmd_angle">angle</string>

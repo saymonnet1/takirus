@@ -1,0 +1,946 @@
+package com.dozor.ttelegram.transporttelegram.transport;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.drinkless.tdlib.Client;
+import org.drinkless.tdlib.TdApi;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Timer;
+import java.util.TimerTask;
+
+import com.dozor.common.FileLog;
+import com.dozor.common.commands.CommandBus;
+import com.dozor.common.proxy.ProxySettings;
+import com.dozor.framework.common.Log;
+import com.dozor.framework.common.MessageFactory;
+import com.dozor.ttelegram.IAcnivityCallback;
+import com.dozor.framework.interfaces.ILogger;
+import com.dozor.framework.interfaces.IMessageReceiver;
+import com.dozor.framework.interfaces.IMessageSend;
+import com.dozor.framework.interfaces.IMessageSendPhoto;
+import com.dozor.framework.interfaces.IMessageSendText;
+import com.dozor.framework.interfaces.ITransport;
+import com.dozor.ttelegram.BuildConfig;
+import com.dozor.ttelegram.transporttelegram.LoginActivity;
+import com.dozor.ttelegram.transporttelegram.QrLoginActivity;
+import com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper;
+
+/**
+ * TDLib 1.8 transport in userbot mode: the account is authorised with a phone
+ * number, a login code and (if set) a two-step password. No Bot API is used.
+ *
+ * The old implementation was written for TDLib 1.3/1.4 and could not be ported
+ * line by line: the Java package, Client.create() signature and nearly every
+ * request class changed. Incoming text messages are offered to CommandBus, so
+ * modules (the detector) can be driven remotely.
+ */
+public class TelegramTransport implements Client.ResultHandler, Client.ExceptionHandler, ITransport {
+
+    private static final String LOG_TAG = "ttm";
+
+    private final ILogger logger = Log.Instance();
+    private final Context context;
+    private final IMessageReceiver receiver;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private volatile Client client;
+    private volatile TdApi.AuthorizationState authState;
+    private volatile boolean ready;
+    private boolean parametersSent;
+
+    private Timer pumpTimer;
+    private String loginShownFor = "";
+    private String lastSent = "";
+    private String qrShownLink = "";
+    private String pairingCode = "";
+
+    /** Online status heartbeat, the same 5 minute cadence the old build used. */
+    private static final long ONLINE_INTERVAL_MS = 5 * 60 * 1000L;
+    /** Liveness probe: ask TDLib for the current user once a minute. */
+    private static final long PING_INTERVAL_MS = 60 * 1000L;
+    /** No answer for this long means the session is dead and must be recreated. */
+    private static final long PONG_TIMEOUT_MS = 5 * 60 * 1000L;
+
+    private volatile long lastUpdateAt = System.currentTimeMillis();
+    private long lastPingAt = 0;
+    private volatile long lastPongAt = System.currentTimeMillis();
+    private long lastOnlineAt = 0;
+    private boolean restarting;
+    private long lastRestartAt = 0;
+    private volatile TdApi.AuthenticationCodeInfo codeInfo;
+
+    public TelegramTransport(Context c, IMessageReceiver r) {
+        context = c;
+        receiver = r;
+        ProxySettings.init(c);
+        LoginActivity.SetTransport(this);
+    }
+
+    /** Kept for compatibility with the old login screen. */
+    public void setAcnivityCallback(IAcnivityCallback c) {
+        // The login screen talks to the transport through preferences and connect().
+    }
+
+    /** Written to motion.log, so auth problems are visible without raising the log level. */
+    private void diag(String message) {
+        String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date())
+                + " ttm " + message + "\n";
+        FileLog.append("motion.log", line);
+        logger.warn("ttelegram: " + message);
+        // warn, not info: the default app log level is WARN, and auth failures must be visible in logcat
+    }
+
+    /** TDLib keeps its own log; it is where server-side auth errors actually appear. */
+    private void configureTdlibLogging() {
+        try {
+            File dir = new File(context.getFilesDir(), "tdlib");
+            if (!dir.exists() && !dir.mkdirs()) return;
+            Client.execute(new TdApi.SetLogVerbosityLevel(3));
+            Client.execute(new TdApi.SetLogStream(new TdApi.LogStreamFile(
+                    new File(dir, "tdlib.log").getAbsolutePath(), 5L * 1024 * 1024, false)));
+            diag("tdlib log file: " + new File(dir, "tdlib.log").getAbsolutePath());
+        } catch (Throwable e) {
+            logger.error(e);
+        }
+    }
+
+    public void connect() {
+        if (client != null) {
+            pump();
+            return;
+        }
+
+        if (BuildConfig.TELEGRAM_API_ID == 0
+                || BuildConfig.TELEGRAM_API_HASH == null
+                || BuildConfig.TELEGRAM_API_HASH.trim().isEmpty()) {
+            logger.error("ttelegram: telegram.api_id/api_hash are missing in local.properties");
+            return;
+        }
+
+        configureTdlibLogging();
+        client = Client.create(this, this, this);
+        applyProxyFromPreferences();
+        startPump();
+        diag("TDLib client created, apiId=" + BuildConfig.TELEGRAM_API_ID);
+    }
+
+    /** Human readable explanation of where the login code was sent. */
+    public String getCodeHint() {
+        TdApi.AuthenticationCodeInfo info = codeInfo;
+        if (info == null || info.type == null) return null;
+
+        String number = info.phoneNumber;
+        String prefix = (number == null || number.isEmpty())
+                ? ""
+                : context.getString(com.dozor.ttelegram.R.string.ttm_code_for_number, number) + "\n";
+
+        switch (info.type.getConstructor()) {
+            case TdApi.AuthenticationCodeTypeTelegramMessage.CONSTRUCTOR:
+                return prefix + context.getString(com.dozor.ttelegram.R.string.ttm_code_sent_in_app);
+            case TdApi.AuthenticationCodeTypeSms.CONSTRUCTOR:
+            case TdApi.AuthenticationCodeTypeSmsWord.CONSTRUCTOR:
+            case TdApi.AuthenticationCodeTypeSmsPhrase.CONSTRUCTOR:
+                return prefix + context.getString(com.dozor.ttelegram.R.string.ttm_code_sent_sms);
+            case TdApi.AuthenticationCodeTypeCall.CONSTRUCTOR:
+                return "the code will be dictated by an incoming call";
+            case TdApi.AuthenticationCodeTypeFlashCall.CONSTRUCTOR:
+                return "the incoming call number contains the code";
+            case TdApi.AuthenticationCodeTypeMissedCall.CONSTRUCTOR:
+                return "the code is the last digits of the missed call number";
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * TDLib allows a resend only after the server offered an alternative delivery
+     * type (codeInfo.nextType), otherwise it answers "Authentication code can't be resend".
+     */
+    public boolean canResendCode() {
+        TdApi.AuthenticationCodeInfo info = codeInfo;
+        return info != null && info.nextType != null;
+    }
+
+    /** Starts the QR login flow; TDLib answers with a link to render as a QR code. */
+    public void requestQrCode() {
+        diag("QR login requested");
+        send(new TdApi.RequestQrCodeAuthentication(new long[0]), "requestQrCode");
+    }
+
+    /** Forgets the paired chat and shows a fresh pairing code. */
+    public void resetPairing() {
+        PreferencesHelper.SetChatId(0);
+        PreferencesHelper.setPairingCode(0);
+        pairingCode = "";
+        diag("pairing reset");
+        if (ready) startPairing();
+    }
+
+    /**
+     * Picks a three-digit code and shows it. The first chat that sends exactly
+     * this code becomes the only chat the app talks to.
+     */
+    private void startPairing() {
+        int code = PreferencesHelper.getPairingCode();
+        if (code < 100 || code > 999) {
+            code = 100 + new Random().nextInt(900);
+            PreferencesHelper.setPairingCode(code);
+        }
+        pairingCode = String.valueOf(code);
+        diag("waiting for pairing code " + pairingCode);
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(context, LoginActivity.class);
+                    intent.putExtra(LoginActivity._LOGIN_PARAM, LoginActivity._PARAM_UCODE);
+                    intent.putExtra(LoginActivity._PARAM_UCODE_VAL, pairingCode);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
+    }
+
+    private void openQr(final String link) {
+        if (link == null || link.isEmpty()) return;
+        if (link.equals(qrShownLink)) return;
+        qrShownLink = link;
+        diag("QR link ready");
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(context, QrLoginActivity.class);
+                    intent.putExtra(QrLoginActivity.EXTRA_LINK, link);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
+    }
+
+    private void closeQr() {
+        if (qrShownLink.isEmpty()) return;
+        qrShownLink = "";
+        mainHandler.post(new Runnable() {
+            @Override public void run() { QrLoginActivity.dismiss(); }
+        });
+    }
+
+    /** Reports the outcome of a proxy check on the main thread. */
+    public interface ProxyTestCallback {
+        void onResult(boolean ok, String info);
+    }
+
+    private TdApi.Proxy buildProxy(String host, int port) {
+        if ("socks5".equalsIgnoreCase(PreferencesHelper.getProxyType())) {
+            return new TdApi.Proxy(host, port, new TdApi.ProxyTypeSocks5(
+                    PreferencesHelper.getProxyUser(), PreferencesHelper.getProxyPass()));
+        }
+        return new TdApi.Proxy(host, port,
+                new TdApi.ProxyTypeMtproto(PreferencesHelper.getProxySecret()));
+    }
+
+    /**
+     * Applies the saved proxy. Called before authorisation, because Telegram is
+     * unreachable without it in some networks and the code request itself has to
+     * go through the proxy.
+     */
+    public void applyProxyFromPreferences() {
+        Client c = client;
+        if (c == null) return;
+
+        if (!PreferencesHelper.getProxyEnabled()) {
+            diag("proxy disabled");
+            try {
+                c.send(new TdApi.DisableProxy(), new Client.ResultHandler() {
+                    @Override public void onResult(TdApi.Object object) {
+                        if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR)
+                            diag("disableProxy failed: " + ((TdApi.Error) object).message);
+                    }
+                });
+            } catch (Exception e) {
+                logger.error(e);
+            }
+            return;
+        }
+
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+        if (host == null || host.trim().isEmpty() || port <= 0) {
+            diag("proxy is enabled, but host/port are empty");
+            return;
+        }
+        applyProxy(host.trim(), port);
+    }
+
+    public void applyProxy(String host, int port) {
+        Client c = client;
+        if (c == null) return;
+        try {
+            TdApi.Proxy proxy = buildProxy(host, port);
+            diag("adding " + PreferencesHelper.getProxyType() + " proxy " + host + ":" + port);
+            c.send(new TdApi.AddProxy(proxy, true, "dozor"), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        diag("addProxy failed: " + ((TdApi.Error) object).message);
+                    } else {
+                        diag("proxy applied");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    /** Pings the configured proxy through TDLib and reports the round-trip time. */
+    public void testProxy(final ProxyTestCallback callback) {
+        Client c = client;
+        if (c == null) {
+            postProxyResult(callback, false, "client is not started");
+            return;
+        }
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+        if (host == null || host.trim().isEmpty() || port <= 0) {
+            postProxyResult(callback, false, "host and port are required");
+            return;
+        }
+        try {
+            final TdApi.Proxy proxy = buildProxy(host.trim(), port);
+            c.send(new TdApi.PingProxy(proxy), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Seconds.CONSTRUCTOR) {
+                        String info = String.format(Locale.US, "%.2f s", ((TdApi.Seconds) object).seconds);
+                        diag("proxy ping ok: " + info);
+                        postProxyResult(callback, true, info);
+                    } else if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        postProxyResult(callback, false, ((TdApi.Error) object).message);
+                    } else {
+                        postProxyResult(callback, false, "unknown response");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+            postProxyResult(callback, false, String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void postProxyResult(final ProxyTestCallback callback, final boolean ok, final String info) {
+        if (callback == null) return;
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                callback.onResult(ok, info);
+            }
+        });
+    }
+
+    /**
+     * Drops the local TDLib database and starts the login from scratch, so a new
+     * code is requested. Needed because the code request (and its hash) survives
+     * app restarts, and an old code can never match a new request.
+     */
+    public void resetAuth() {
+        diag("auth reset requested: dropping the local TDLib database");
+
+        Client c = client;
+        client = null;
+        ready = false;
+        authState = null;
+        codeInfo = null;
+        parametersSent = false;
+        loginShownFor = "";
+        qrShownLink = "";
+        lastSent = "";
+        stopPump();
+
+        if (c != null) {
+            try { c.send(new TdApi.Close(), null); } catch (Exception ignored) { }
+        }
+
+        deleteRecursively(new File(context.getFilesDir(), "tdlib"));
+        connect();
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteRecursively(child);
+        file.delete();
+    }
+
+    /** @return false when Telegram has not allowed a resend yet. */
+    public boolean resendCode() {
+        if (!canResendCode()) {
+            diag("resend denied: nextType is null, the server has not offered another delivery yet");
+            return false;
+        }
+        diag("resend code requested");
+        send(new TdApi.ResendAuthenticationCode(new TdApi.ResendCodeReasonUserRequest()), "resendCode");
+        return true;
+    }
+
+    public void destroy() {
+        stopPump();
+        ready = false;
+        authState = null;
+        Client c = client;
+        client = null;
+        if (c != null) {
+            try {
+                c.send(new TdApi.Close(), null);
+            } catch (Exception e) {
+                logger.error(e);
+            }
+        }
+        mainHandler.post(new Runnable() {
+            @Override public void run() { LoginActivity.close(); }
+        });
+    }
+
+    //region authorisation
+
+    private void startPump() {
+        stopPump();
+        pumpTimer = new Timer("ttm-auth", true);
+        pumpTimer.schedule(new TimerTask() {
+            @Override public void run() { pump(); }
+        }, 1000, 1000);
+    }
+
+    /** Recreates the client without touching the local session: commands flow again. */
+    private void restartClient() {
+        if (restarting) return;
+        // Guard against a restart loop: closing a client can wobble its state a bit.
+        long now = System.currentTimeMillis();
+        if (now - lastRestartAt < 30_000L) return;
+        lastRestartAt = now;
+        restarting = true;
+        try {
+            Client old = client;
+            client = null;
+            if (old != null) {
+                try { old.send(new TdApi.Close(), null); } catch (Exception ignored) { }
+            }
+            ready = false;
+            authState = null;
+            parametersSent = false;
+            loginShownFor = "";
+            stopPump();
+            connect();
+            lastUpdateAt = System.currentTimeMillis();
+            lastPongAt = System.currentTimeMillis();
+            lastPingAt = 0;
+        } catch (Throwable e) {
+            logger.error(e);
+        } finally {
+            restarting = false;
+        }
+    }
+
+    private void stopPump() {
+        if (pumpTimer != null) pumpTimer.cancel();
+        pumpTimer = null;
+    }
+
+    private synchronized void pump() {
+        TdApi.AuthorizationState state = authState;
+        if (state == null || client == null) return;
+
+        long now = System.currentTimeMillis();
+
+        if (ready) {
+            // Keep the account online only when the user asked for it.
+            if (PreferencesHelper.GetNotifyOnline() && now - lastOnlineAt > ONLINE_INTERVAL_MS) {
+                lastOnlineAt = now;
+                send(new TdApi.SetOption("online", new TdApi.OptionValueBoolean(true)), null);
+            }
+
+            // A dead session does not report anything, so it is probed actively:
+            // GetMe is cheap and its answer proves the session still works.
+            if (now - lastPingAt > PING_INTERVAL_MS) {
+                lastPingAt = now;
+                send(new TdApi.GetMe(), null);
+            }
+            if (now - lastPongAt > PONG_TIMEOUT_MS) {
+                diag("no answer from TDLib for " + ((now - lastPongAt) / 60000) + " min, recreating the client");
+                restartClient();
+                return;
+            }
+        }
+
+        try {
+            switch (state.getConstructor()) {
+                case TdApi.AuthorizationStateWaitTdlibParameters.CONSTRUCTOR:
+                    if (!parametersSent) {
+                        parametersSent = true;
+                        sendTdlibParameters();
+                    }
+                    break;
+
+                case TdApi.AuthorizationStateWaitPhoneNumber.CONSTRUCTOR:
+                    if (!sendPhoneIfKnown()) openLogin(LoginActivity._PARAM_PHONE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
+                    closeQr();
+                    if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR:
+                    if (!sendEmailIfKnown()) openLogin(LoginActivity._PARAM_EMAIL);
+                    break;
+
+                case TdApi.AuthorizationStateWaitEmailCode.CONSTRUCTOR:
+                    if (!sendEmailCodeIfKnown()) openLogin(LoginActivity._PARAM_EMAIL_CODE);
+                    break;
+
+                case TdApi.AuthorizationStateWaitPassword.CONSTRUCTOR:
+                    closeQr();
+                    if (!sendPasswordIfKnown()) openLogin(LoginActivity._PARAM_PASSWORD);
+                    break;
+
+                case TdApi.AuthorizationStateWaitRegistration.CONSTRUCTOR:
+                    logger.error("ttelegram: this account is not registered; sign in once from an official client");
+                    break;
+
+                case TdApi.AuthorizationStateWaitOtherDeviceConfirmation.CONSTRUCTOR: {
+                    String link = ((TdApi.AuthorizationStateWaitOtherDeviceConfirmation) state).link;
+                    openQr(link);
+                    break;
+                }
+
+                case TdApi.AuthorizationStateLoggingOut.CONSTRUCTOR:
+                case TdApi.AuthorizationStateClosing.CONSTRUCTOR:
+                    ready = false;
+                    break;
+
+                case TdApi.AuthorizationStateClosed.CONSTRUCTOR:
+                    ready = false;
+                    if (client != null) {
+                        diag("TDLib client closed, recreating it");
+                        restartClient();
+                    }
+                    break;
+
+                case TdApi.AuthorizationStateReady.CONSTRUCTOR:
+                    closeQr();
+                    if (!ready) {
+                        ready = true;
+                        diag("authorised, ready to send");
+                        if (PreferencesHelper.existsChatId()) {
+                            mainHandler.post(new Runnable() {
+                                @Override public void run() { LoginActivity.close(); }
+                            });
+                        } else {
+                            startPairing();
+                        }
+                    }
+                    break;
+
+                default:
+                    break;
+            }
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    private void sendTdlibParameters() {
+        File base = new File(context.getFilesDir(), "tdlib");
+        File db = new File(base, "db");
+        File files = new File(base, "files");
+        if (!db.exists()) db.mkdirs();
+        if (!files.exists()) files.mkdirs();
+
+        TdApi.SetTdlibParameters parameters = new TdApi.SetTdlibParameters();
+        parameters.useTestDc = false;
+        parameters.databaseDirectory = db.getAbsolutePath();
+        parameters.filesDirectory = files.getAbsolutePath();
+
+        parameters.useFileDatabase = true;
+        parameters.useChatInfoDatabase = true;
+        parameters.useMessageDatabase = true;
+        parameters.useSecretChats = false;
+        parameters.apiId = BuildConfig.TELEGRAM_API_ID;
+        parameters.apiHash = BuildConfig.TELEGRAM_API_HASH;
+        parameters.systemLanguageCode = "en";
+        parameters.deviceModel = Build.MODEL == null ? "android" : Build.MODEL;
+        parameters.systemVersion = Build.VERSION.RELEASE == null ? "android" : Build.VERSION.RELEASE;
+        parameters.applicationVersion = "dozor";
+        send(parameters, "setTdlibParameters");
+        logger.info("ttelegram: TDLib parameters sent, apiId=" + BuildConfig.TELEGRAM_API_ID);
+    }
+
+    private boolean sendPhoneIfKnown() {
+        String phone = PreferencesHelper.getPhoneNum();
+        if (phone == null) return false;
+        phone = normalizePhone(phone.trim());
+        if (phone.isEmpty()) return false;
+        if (("phone:" + phone).equals(lastSent)) return true;
+
+        TdApi.SetAuthenticationPhoneNumber request = new TdApi.SetAuthenticationPhoneNumber();
+        request.phoneNumber = phone;
+        request.settings = null;
+        lastSent = "phone:" + phone;
+        send(request, "setPhoneNumber");
+        diag("submitting phone " + mask(phone));
+        return true;
+    }
+
+    private boolean sendCodeIfKnown() {
+        String code = PreferencesHelper.code;
+        if (code == null) return false;
+        code = code.trim();
+        if (code.isEmpty()) return false;
+        if (("code:" + code).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationCode request = new TdApi.CheckAuthenticationCode();
+        request.code = code;
+        lastSent = "code:" + code;
+        send(request, "checkCode");
+        PreferencesHelper.code = "";
+        diag("submitting login code");
+        return true;
+    }
+
+    private boolean sendPasswordIfKnown() {
+        String password = PreferencesHelper.pass;
+        if (password == null) return false;
+        password = password.trim();
+        if (password.isEmpty()) return false;
+        if (("pass:" + password).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationPassword request = new TdApi.CheckAuthenticationPassword();
+        request.password = password;
+        lastSent = "pass:" + password;
+        send(request, "checkPassword");
+        PreferencesHelper.pass = "";
+        diag("submitting two-step password");
+        return true;
+    }
+
+    private boolean sendEmailIfKnown() {
+        String email = PreferencesHelper.getEmail();
+        if (email == null) return false;
+        email = email.trim();
+        if (email.isEmpty()) return false;
+        if (("email:" + email).equals(lastSent)) return true;
+
+        TdApi.SetAuthenticationEmailAddress request = new TdApi.SetAuthenticationEmailAddress();
+        request.emailAddress = email;
+        lastSent = "email:" + email;
+        send(request, "setEmailAddress");
+        diag("submitting email " + email);
+        return true;
+    }
+
+    private boolean sendEmailCodeIfKnown() {
+        String code = PreferencesHelper.emailCode;
+        if (code == null) return false;
+        code = code.trim();
+        if (code.isEmpty()) return false;
+        if (("emailcode:" + code).equals(lastSent)) return true;
+
+        TdApi.CheckAuthenticationEmailCode request = new TdApi.CheckAuthenticationEmailCode();
+        request.code = new TdApi.EmailAddressAuthenticationCode(code);
+        lastSent = "emailcode:" + code;
+        send(request, "checkEmailCode");
+        PreferencesHelper.emailCode = "";
+        diag("submitting email code");
+        return true;
+    }
+
+    /** Telegram expects E.164: "+" and digits only. */
+    private String normalizePhone(String phone) {
+        String digits = phone.replaceAll("[^0-9+]", "");
+        if (digits.startsWith("+")) return digits;
+        if (digits.isEmpty()) return digits;
+        return "+" + digits;
+    }
+
+    private static String mask(String value) {
+        if (value == null) return "null";
+        if (value.length() <= 4) return "****";
+        return value.substring(0, 2) + "***" + value.substring(value.length() - 2);
+    }
+
+    private void openLogin(final String mode) {
+        if (mode.equals(loginShownFor)) return;
+        loginShownFor = mode;
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    LoginActivity.finishCurrent();
+                    Intent intent = new Intent(context, LoginActivity.class);
+                    intent.putExtra(LoginActivity._LOGIN_PARAM, mode);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    context.startActivity(intent);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        });
+    }
+
+    //endregion
+
+    //region TDLib callbacks
+
+    @Override
+    public void onResult(TdApi.Object object) {
+        if (object == null) return;
+
+        try {
+            switch (object.getConstructor()) {
+                case TdApi.UpdateAuthorizationState.CONSTRUCTOR: {
+                    TdApi.AuthorizationState state =
+                            ((TdApi.UpdateAuthorizationState) object).authorizationState;
+                    if (state != null && state.getConstructor() != stateConstructor()) {
+                        lastSent = "";
+                    }
+                    authState = state;
+                    diag("auth state: " + (state == null ? "null" : state.getClass().getSimpleName()));
+
+                    // The code description belongs to the state change, not to every pump tick.
+                    if (state != null
+                            && state.getConstructor() == TdApi.AuthorizationStateWaitCode.CONSTRUCTOR) {
+                        TdApi.AuthenticationCodeInfo info =
+                                ((TdApi.AuthorizationStateWaitCode) state).codeInfo;
+                        codeInfo = info;
+                        if (info != null && info.type != null) {
+                            diag("code type=" + info.type.getClass().getSimpleName()
+                                    + ", next=" + (info.nextType == null
+                                            ? "none" : info.nextType.getClass().getSimpleName()));
+                        }
+                        mainHandler.post(new Runnable() {
+                            @Override public void run() { LoginActivity.refreshHint(); }
+                        });
+                    }
+                    pump();
+                    break;
+                }
+
+                case TdApi.UpdateNewMessage.CONSTRUCTOR: {
+                    lastUpdateAt = System.currentTimeMillis();
+                    TdApi.Message message = ((TdApi.UpdateNewMessage) object).message;
+                    if (message != null) onNewMessage(message);
+                    break;
+                }
+
+                case TdApi.Error.CONSTRUCTOR:
+                    logger.error("ttelegram: " + ((TdApi.Error) object).message);
+                    break;
+
+                case TdApi.User.CONSTRUCTOR:
+                    lastPongAt = System.currentTimeMillis();
+                    break;
+
+                case TdApi.UpdateConnectionState.CONSTRUCTOR: {
+                    TdApi.ConnectionState s = ((TdApi.UpdateConnectionState) object).state;
+                    lastUpdateAt = System.currentTimeMillis();
+                    diag("connection: " + (s == null ? "null" : s.getClass().getSimpleName()));
+                    break;
+                }
+
+                default:
+                    break;
+            }
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    private int stateConstructor() {
+        TdApi.AuthorizationState state = authState;
+        return state == null ? 0 : state.getConstructor();
+    }
+
+    @Override
+    public void onException(Throwable e) {
+        logger.error(e);
+    }
+
+    private void onNewMessage(TdApi.Message message) {
+        if (message.isOutgoing) return;
+        if (!(message.content instanceof TdApi.MessageText)) return;
+
+        String text = ((TdApi.MessageText) message.content).text.text;
+        if (text == null || text.trim().isEmpty()) return;
+        text = text.trim();
+
+        // Until a chat is bound, the only accepted message is the pairing code.
+        // Every other chat is ignored, so a stranger cannot drive the detector.
+        if (!PreferencesHelper.existsChatId()) {
+            if (pairingCode.isEmpty()) startPairing();
+            if (text.equals(pairingCode)) {
+                PreferencesHelper.SetChatId(message.chatId);
+                diag("chat bound: " + message.chatId);
+                mainHandler.post(new Runnable() {
+                    @Override public void run() { LoginActivity.finishCurrent(); }
+                });
+                SendMessage(MessageFactory.GetMessageSendText("paired"));
+            }
+            return;
+        }
+
+        if (message.chatId != PreferencesHelper.getChatId()) {
+            logger.warn("ttelegram: ignored message from foreign chat " + message.chatId);
+            return;
+        }
+
+        boolean handled = CommandBus.dispatch(text, responder);
+        if (!handled) {
+            SendMessage(MessageFactory.GetMessageSendText(
+                    "unknown command. send help for the full list"));
+        }
+        if (receiver != null) {
+            receiver.OnReceiveMessage(MessageFactory.GetMessageSendText(text));
+        }
+    }
+
+    private final CommandBus.Responder responder = new CommandBus.Responder() {
+        @Override
+        public void sendText(String text) {
+            if (text != null) SendMessage(MessageFactory.GetMessageSendText(text));
+        }
+
+        @Override
+        public void sendPhoto(byte[] jpg, String caption) {
+            if (jpg != null && jpg.length > 0)
+                SendMessage(MessageFactory.GetMessageSendPhoto(jpg, caption == null ? "" : caption));
+        }
+    };
+
+    //endregion
+
+    //region ITransport
+
+    @Override
+    public void SendMessage(IMessageSend msg) {
+        if (msg == null) return;
+        if (!ready) {
+            logger.warn("ttelegram: not authorised yet, message dropped");
+            return;
+        }
+
+        long chatId = PreferencesHelper.getChatId();
+        if (chatId == 0) {
+            logger.warn("ttelegram: no chat id yet, message dropped");
+            return;
+        }
+
+        if (msg instanceof IMessageSendText) sendText(chatId, (IMessageSendText) msg);
+        else if (msg instanceof IMessageSendPhoto) sendPhoto(chatId, (IMessageSendPhoto) msg);
+    }
+
+    private void sendText(long chatId, IMessageSendText msg) {
+        String text = msg.GetText();
+        if (text == null) text = "";
+
+        TdApi.InputMessageText content = new TdApi.InputMessageText();
+        content.text = new TdApi.FormattedText(text, null);
+        content.clearDraft = false;
+
+        TdApi.SendMessage request = new TdApi.SendMessage();
+        request.chatId = chatId;
+        request.options = null; // default send options
+        request.inputMessageContent = content;
+        send(request, "sendText");
+    }
+
+    private void sendPhoto(long chatId, IMessageSendPhoto msg) {
+        byte[] raw = msg.GetRaw();
+        if (raw == null || raw.length == 0) {
+            logger.error("ttelegram: empty photo payload");
+            return;
+        }
+
+        try {
+            File dir = new File(context.getCacheDir(), "ttm");
+            if (!dir.exists() && !dir.mkdirs()) {
+                logger.error("ttelegram: cannot create cache dir for photos");
+                return;
+            }
+            File file = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(raw);
+            }
+
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, bounds);
+
+            TdApi.InputPhoto photo = new TdApi.InputPhoto();
+            photo.photo = new TdApi.InputFileLocal(file.getAbsolutePath());
+            // inputPhoto requires positive dimensions; a JPEG we just wrote must
+            // decode, but never send 0x0 if it does not.
+            photo.width = Math.max(1, bounds.outWidth);
+            photo.height = Math.max(1, bounds.outHeight);
+
+            TdApi.InputMessagePhoto content = new TdApi.InputMessagePhoto();
+            content.photo = photo;
+            String caption = msg.GetDescription();
+            content.caption = (caption == null || caption.isEmpty())
+                    ? null
+                    : new TdApi.FormattedText(caption, null);
+
+            TdApi.SendMessage request = new TdApi.SendMessage();
+            request.chatId = chatId;
+            request.options = null;
+            request.inputMessageContent = content;
+            send(request, "sendPhoto");
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    private void send(TdApi.Function query, final String tag) {
+        Client c = client;
+        if (c == null) return;
+
+        try {
+            c.send(query, new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        TdApi.Error error = (TdApi.Error) object;
+                        diag(tag + " failed: " + error.code + " " + error.message);
+                        LoginActivity.showError(error.code + " " + error.message);
+                        // A rejected phone/code/password must be re-enterable.
+                        lastSent = "";
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    //endregion
+}

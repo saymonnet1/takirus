@@ -7,7 +7,7 @@
     <string name="wmd_state_running">работает</string>
     <string name="wmd_state_stopped">остановлен</string>
     <string name="wmd_show_preview">Показать превью</string>
-    <string name="wmd_delta">дельта</string>
+    <string name="wmd_delta">Порог</string>
     <string name="wmd_size">размер</string>
     <string name="wmd_camera">камера</string>
     <string name="wmd_angle">поворот</string>
