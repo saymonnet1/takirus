@@ -4,12 +4,14 @@ import android.content.Context;
 import android.content.Intent;
 
 import delta2.system.common.enums.ModuleState;
+import delta2.system.common.messages.MessageBus;
 import delta2.system.common.interfaces.module.IModule;
 import delta2.system.common.interfaces.module.IModuleStateChanged;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.interfaces.ILogger;
 import delta2.system.framework.interfaces.IMessage;
 import delta2.system.framework.interfaces.IMessageReceiver;
+import delta2.system.framework.interfaces.IMessageSend;
 import delta2.system.ttelegram.transporttelegram.SettingsActivity;
 import delta2.system.ttelegram.transporttelegram.preferences.PreferencesHelper;
 import delta2.system.ttelegram.transporttelegram.transport.TelegramTransport;
@@ -28,6 +30,14 @@ public class Module implements IModule, IMessageReceiver {
 
     private final Context context;
     private TelegramTransport transport;
+
+    /** Everything published on MessageBus is delivered through this transport. */
+    private final MessageBus.Sender messageSender = new MessageBus.Sender() {
+        @Override
+        public void send(IMessageSend msg) {
+            if (transport != null) transport.SendMessage(msg);
+        }
+    };
 
     private IModuleStateChanged moduleStateChanged;
     private ModuleState moduleState = ModuleState.none;
@@ -66,6 +76,7 @@ public class Module implements IModule, IMessageReceiver {
         try {
             logger.info("ttelegram init");
             transport = new TelegramTransport(context, this);
+            MessageBus.registerSender(messageSender);
             transport.connect();
             setModuleState(ModuleState.work);
         } catch (Throwable ex) {
@@ -80,6 +91,7 @@ public class Module implements IModule, IMessageReceiver {
     public void destroy() {
         try {
             logger.info("ttelegram destroy");
+            MessageBus.unregisterSender(messageSender);
             if (transport != null) transport.destroy();
         } catch (Throwable ex) {
             logger.error(ex);

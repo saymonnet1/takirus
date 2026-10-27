@@ -46,6 +46,7 @@ public class ModuleManager {
 
         modules.add(new delta2.system.wmotiondetector.Module(context));
         modules.add(new delta2.system.ttelegram.Module(context));
+        modules.add(new delta2.system.whardwareinfo.Module(context));
 
         for (IModule m : modules) {
             // Transport modules are opt-in: they open network sessions and a

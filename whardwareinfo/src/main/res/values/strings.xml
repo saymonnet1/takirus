@@ -1,0 +1,26 @@
+<resources>
+
+    <string name="whi_module_name">Hardware info</string>
+
+    <string name="whi_msg_bat_low">the battery is dead</string>
+    <string name="whi_msg_bat_levelprc">the battery level</string>
+    <string name="whi_msg_battery">Battery</string>
+    <string name="whi_msg_power_full">full</string>
+    <string name="whi_msg_power_on">connected to power</string>
+    <string name="whi_msg_power_off">disconnected from power supply</string>
+    <string name="whi_msg_bat_temperature">temperature</string>
+    <string name="whi_msg_bat_haelth">health</string>
+    <string name="whi_msg_bat_level">charge level</string>
+    <string name="whi_msg_bat_voltage">voltage</string>
+
+    <string name="whi_msg_connection_changed">Connection changed</string>
+    <string name="whi_msg_connection_current">Current connection</string>
+
+    <string name="whi_notify_power">Notify on power changed</string>
+    <string name="whi_notify_connection">Notify on connection changed</string>
+    <string name="whi_hc_info">get info about hardware</string>
+    <string name="whi_hc_notify_pwr">notify power connect-disconnect (on - set nodify, off - disable notification)</string>
+    <string name="whi_hc_notify_connection">notify change internet connection (on - set nodify, off - disable notification)</string>
+
+</resources>
+

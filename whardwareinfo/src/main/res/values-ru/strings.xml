@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whi_module_name">Информация об устройстве</string>
+    <string name="whi_msg_bat_low">Батарея разряжена</string>
+    <string name="whi_msg_bat_levelprc">Уровень батареи</string>
+    <string name="whi_msg_battery">Батарея</string>
+    <string name="whi_msg_power_full">Полностью заряжена</string>
+    <string name="whi_msg_power_on">Подключено к питанию</string>
+    <string name="whi_msg_power_off">Отключено от питания</string>
+    <string name="whi_msg_bat_temperature">Температура</string>
+    <string name="whi_msg_bat_haelth">Здоровье</string>
+    <string name="whi_msg_bat_level">Уровень заряда</string>
+    <string name="whi_msg_bat_voltage">Напряжение</string>
+    <string name="whi_msg_connection_changed">Подключение изменено</string>
+    <string name="whi_msg_connection_current">Текущие подключение</string>
+    <string name="whi_notify_power">Уведомлять о питании</string>
+    <string name="whi_notify_connection">Уведомлять о сети</string>
+    <string name="whi_hc_info">получить информацию о устройстве</string>
+    <string name="whi_hc_notify_pwr">уведомления о подключении-отключения питания (on - включить уведомления, off - отключить уведомления)</string>
+    <string name="whi_hc_notify_connection">уведомления оизменении типа интернет подключения(on - включить уведомления, off - отключить уведомления)</string>
+</resources>
