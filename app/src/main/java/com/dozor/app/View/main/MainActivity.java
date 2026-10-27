@@ -123,6 +123,10 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             @Override public void onClick(View v) { toggleDetector(); }
         });
 
+        findViewById(R.id.btDetectorSettings).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openDetectorSettings(); }
+        });
+
         findViewById(R.id.btTelegram).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openTelegram(); }
         });
@@ -173,6 +177,17 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         boolean active = MediatorMD.IsActive();
         com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.SetIsActive(!active);
         updateDashboard();
+    }
+
+    private void openDetectorSettings() {
+        IModule detector = findModule(CODE_DETECTOR);
+        if (detector == null) return;
+
+        if (!PreferencesHelper.getIsActiveModule(detector.GetModuleID())) {
+            // The settings screen needs the module alive to preview the camera.
+            moduleManager.SetModuleEnabled(detector, true);
+        }
+        detector.OpenSettings();
     }
 
     private void openTelegram() {
