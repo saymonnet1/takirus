@@ -211,7 +211,10 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         int threshold = com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.getDelta();
         String camera = "—";
         try {
-            CamearaProps props = MediatorMD.GetCameraProps("camera");
+            // CameraPropHelper works without an open camera, while the mediator only
+            // knows the answer once the detector module has started.
+            CamearaProps props = com.dozor.wmotiondetector.motiondetector.Detector
+                    .CameraPropHelper.getPropsCamera();
             if (props != null && props.values != null && !props.values.isEmpty()) {
                 int current = Math.max(0, Math.min(props.current, props.values.size() - 1));
                 camera = props.values.get(current);

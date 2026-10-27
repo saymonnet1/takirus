@@ -69,7 +69,7 @@ public class MediatorMD {
      * ModuleManager, read by the settings screen so that the on/off control has
      * a single source of truth.
      */
-    private static volatile boolean _active = true;
+    private static volatile boolean _active = false;
     public static void SetActive(boolean active) { _active = active; }
     public static boolean IsActive() { return _active; }
 

@@ -44,7 +44,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         if (initialized) return;
         mSettings = c.getSharedPreferences(APP_PREFERENCES, Context.MODE_PRIVATE);
 
-        _isActive = new PreferenceValue(mSettings, IS_ACTIVE, true);
+        _isActive = new PreferenceValue(mSettings, IS_ACTIVE, false);
         _isVoiceCall = new PreferenceValue(mSettings, VOICE_CALL, false);
         _delta = new PreferenceValue(mSettings, DELTA, 8);
         _deviceName = new PreferenceValue(mSettings, DEVICE_NAME, "");
