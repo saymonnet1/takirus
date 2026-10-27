@@ -119,13 +119,18 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         TdApi.AuthenticationCodeInfo info = codeInfo;
         if (info == null || info.type == null) return null;
 
+        String number = info.phoneNumber;
+        String prefix = (number == null || number.isEmpty())
+                ? ""
+                : context.getString(delta2.system.ttelegram.R.string.ttm_code_for_number, number) + "\n";
+
         switch (info.type.getConstructor()) {
             case TdApi.AuthenticationCodeTypeTelegramMessage.CONSTRUCTOR:
-                return context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_in_app);
+                return prefix + context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_in_app);
             case TdApi.AuthenticationCodeTypeSms.CONSTRUCTOR:
             case TdApi.AuthenticationCodeTypeSmsWord.CONSTRUCTOR:
             case TdApi.AuthenticationCodeTypeSmsPhrase.CONSTRUCTOR:
-                return context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_sms);
+                return prefix + context.getString(delta2.system.ttelegram.R.string.ttm_code_sent_sms);
             case TdApi.AuthenticationCodeTypeCall.CONSTRUCTOR:
                 return "the code will be dictated by an incoming call";
             case TdApi.AuthenticationCodeTypeFlashCall.CONSTRUCTOR:

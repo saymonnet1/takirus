@@ -15,4 +15,5 @@
     <string name="ttm_code_sent_in_app">Код надіслано всередину застосунку Telegram цього акаунта, у службовий чат «Telegram». Це не SMS.</string>
     <string name="ttm_code_sent_sms">Код надіслано через SMS.</string>
     <string name="ttm_resend_unavailable">Telegram поки не дозволяє повторне надсилання. Дочекайтеся коду в застосунку Telegram цього акаунта.</string>
+    <string name="ttm_code_for_number">Код надіслано на номер %1$s</string>
 </resources>
