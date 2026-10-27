@@ -131,6 +131,14 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             @Override public void onClick(View v) { openTelegram(); }
         });
 
+        findViewById(R.id.rowTelephony).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }
+        });
+
+        findViewById(R.id.rowHardware).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openFeatureSettings(CODE_HARDWARE, "whi"); }
+        });
+
         swTelephony.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
                 setModuleEnabled(CODE_TELEPHONY, checked);
@@ -177,6 +185,19 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         boolean active = MediatorMD.IsActive();
         com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.SetIsActive(!active);
         updateDashboard();
+    }
+
+    /** A tap on a feature row opens that module's own settings screen. */
+    private void openFeatureSettings(String code, String tag) {
+        IModule module = findModule(code);
+        if (module == null) {
+            Toast.makeText(this, "Module " + tag + " is not available", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!PreferencesHelper.getIsActiveModule(module.GetModuleID())) {
+            moduleManager.SetModuleEnabled(module, true);
+        }
+        module.OpenSettings();
     }
 
     private void openDetectorSettings() {

@@ -3,49 +3,68 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
     tools:context=".telephony.SettingsActivity">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        style="@style/BoxStyle">
+        android:padding="20dp">
 
         <TextView
-            style="@style/ModuleHeaderStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/tph_module_name" />
+            android:text="@string/tph_module_name"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:paddingBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tph_hint"
+            android:textSize="14sp"
+            android:paddingBottom="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/tph_phone_label"
+            android:textSize="16sp"
+            android:paddingBottom="4dp" />
 
         <EditText
             android:id="@+id/etPhone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/tph_phone"
-            android:inputType="phone" />
+            android:inputType="phone"
+            android:background="@drawable/tph_field"
+            android:padding="12dp" />
 
         <CheckBox
             android:id="@+id/cbForward"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="@string/tph_forward"
-            style="@style/CheckBoxStyle" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/tvProxy"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            style="@style/BoxStyle" />
+            android:layout_marginTop="16dp"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/btClose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="24dp"
             android:text="@string/tph_close"
-            android:onClick="onCloseClick"
-            style="@style/BoxStyle" />
+            android:onClick="onCloseClick" />
 
     </LinearLayout>
 
