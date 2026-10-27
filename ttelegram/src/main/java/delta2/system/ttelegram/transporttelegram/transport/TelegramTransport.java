@@ -12,9 +12,13 @@ import org.drinkless.tdlib.TdApi;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
 
+import delta2.system.common.FileLog;
 import delta2.system.common.commands.CommandBus;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.common.MessageFactory;
@@ -67,6 +71,28 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         // The login screen talks to the transport through preferences and connect().
     }
 
+    /** Written to motion.log, so auth problems are visible without raising the log level. */
+    private void diag(String message) {
+        String line = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date())
+                + " ttm " + message + "\n";
+        FileLog.append("motion.log", line);
+        logger.info("ttelegram: " + message);
+    }
+
+    /** TDLib keeps its own log; it is where server-side auth errors actually appear. */
+    private void configureTdlibLogging() {
+        try {
+            File dir = new File(context.getFilesDir(), "tdlib");
+            if (!dir.exists() && !dir.mkdirs()) return;
+            Client.execute(new TdApi.SetLogVerbosityLevel(3));
+            Client.execute(new TdApi.SetLogStream(new TdApi.LogStreamFile(
+                    new File(dir, "tdlib.log").getAbsolutePath(), 5L * 1024 * 1024, false)));
+            diag("tdlib log file: " + new File(dir, "tdlib.log").getAbsolutePath());
+        } catch (Throwable e) {
+            logger.error(e);
+        }
+    }
+
     public void connect() {
         if (client != null) {
             pump();
@@ -80,9 +106,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             return;
         }
 
+        configureTdlibLogging();
         client = Client.create(this, this, this);
         startPump();
-        logger.info("ttelegram: TDLib client created");
+        diag("TDLib client created, apiId=" + BuildConfig.TELEGRAM_API_ID);
     }
 
     public void destroy() {
@@ -216,7 +243,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private boolean sendPhoneIfKnown() {
         String phone = PreferencesHelper.getPhoneNum();
         if (phone == null) return false;
-        phone = phone.trim();
+        phone = normalizePhone(phone.trim());
         if (phone.isEmpty()) return false;
         if (("phone:" + phone).equals(lastSent)) return true;
 
@@ -225,7 +252,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         request.settings = null;
         lastSent = "phone:" + phone;
         send(request, "setPhoneNumber");
-        logger.info("ttelegram: phone number submitted");
+        diag("submitting phone " + mask(phone));
         return true;
     }
 
@@ -241,7 +268,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         lastSent = "code:" + code;
         send(request, "checkCode");
         PreferencesHelper.code = "";
-        logger.info("ttelegram: login code submitted");
+        diag("submitting login code");
         return true;
     }
 
@@ -257,7 +284,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         lastSent = "pass:" + password;
         send(request, "checkPassword");
         PreferencesHelper.pass = "";
-        logger.info("ttelegram: two-step password submitted");
+        diag("submitting two-step password");
         return true;
     }
 
@@ -272,7 +299,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         request.emailAddress = email;
         lastSent = "email:" + email;
         send(request, "setEmailAddress");
-        logger.info("ttelegram: email address submitted");
+        diag("submitting email " + email);
         return true;
     }
 
@@ -288,8 +315,22 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         lastSent = "emailcode:" + code;
         send(request, "checkEmailCode");
         PreferencesHelper.emailCode = "";
-        logger.info("ttelegram: email code submitted");
+        diag("submitting email code");
         return true;
+    }
+
+    /** Telegram expects E.164: "+" and digits only. */
+    private String normalizePhone(String phone) {
+        String digits = phone.replaceAll("[^0-9+]", "");
+        if (digits.startsWith("+")) return digits;
+        if (digits.isEmpty()) return digits;
+        return "+" + digits;
+    }
+
+    private static String mask(String value) {
+        if (value == null) return "null";
+        if (value.length() <= 4) return "****";
+        return value.substring(0, 2) + "***" + value.substring(value.length() - 2);
     }
 
     private void openLogin(final String mode) {
@@ -328,6 +369,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                         lastSent = "";
                     }
                     authState = state;
+                    diag("auth state: " + (state == null ? "null" : state.getClass().getSimpleName()));
                     pump();
                     break;
                 }
@@ -484,7 +526,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                 @Override
                 public void onResult(TdApi.Object object) {
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
-                        logger.error("ttelegram " + tag + " failed: " + ((TdApi.Error) object).message);
+                        TdApi.Error error = (TdApi.Error) object;
+                        diag(tag + " failed: " + error.code + " " + error.message);
                         // A rejected phone/code/password must be re-enterable.
                         lastSent = "";
                     }
