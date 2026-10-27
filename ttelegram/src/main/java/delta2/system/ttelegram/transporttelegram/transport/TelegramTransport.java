@@ -110,6 +110,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
         configureTdlibLogging();
         client = Client.create(this, this, this);
+        applyProxyFromPreferences();
         startPump();
         diag("TDLib client created, apiId=" + BuildConfig.TELEGRAM_API_ID);
     }
@@ -149,6 +150,91 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public boolean canResendCode() {
         TdApi.AuthenticationCodeInfo info = codeInfo;
         return info != null && info.nextType != null;
+    }
+
+    /** Reports the outcome of a proxy check on the main thread. */
+    public interface ProxyTestCallback {
+        void onResult(boolean ok, String info);
+    }
+
+    private TdApi.Proxy buildProxy(String host, int port, String secret) {
+        return new TdApi.Proxy(host, port, new TdApi.ProxyTypeMtproto(secret == null ? "" : secret.trim()));
+    }
+
+    /**
+     * Applies the saved proxy. Called before authorisation, because Telegram is
+     * unreachable without it in some networks and the code request itself has to
+     * go through the proxy.
+     */
+    public void applyProxyFromPreferences() {
+        if (!PreferencesHelper.getProxyEnabled()) return;
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+        if (host == null || host.trim().isEmpty() || port <= 0) {
+            diag("proxy is enabled, but host/port are empty");
+            return;
+        }
+        applyProxy(host.trim(), port, PreferencesHelper.getProxySecret());
+    }
+
+    public void applyProxy(String host, int port, String secret) {
+        Client c = client;
+        if (c == null) return;
+        try {
+            TdApi.Proxy proxy = buildProxy(host, port, secret);
+            diag("adding MTProto proxy " + host + ":" + port);
+            c.send(new TdApi.AddProxy(proxy, true, "delta2system"), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        diag("addProxy failed: " + ((TdApi.Error) object).message);
+                    } else {
+                        diag("proxy applied");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    /** Pings the proxy through TDLib and reports the round-trip time. */
+    public void testProxy(String host, int port, String secret, final ProxyTestCallback callback) {
+        Client c = client;
+        if (c == null) {
+            postProxyResult(callback, false, "client is not started");
+            return;
+        }
+        try {
+            final TdApi.Proxy proxy = buildProxy(host, port, secret);
+            c.send(new TdApi.PingProxy(proxy), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Seconds.CONSTRUCTOR) {
+                        String info = String.format(Locale.US, "%.2f s", ((TdApi.Seconds) object).seconds);
+                        diag("proxy ping ok: " + info);
+                        postProxyResult(callback, true, info);
+                    } else if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        postProxyResult(callback, false, ((TdApi.Error) object).message);
+                    } else {
+                        postProxyResult(callback, false, "unknown response");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+            postProxyResult(callback, false, String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void postProxyResult(final ProxyTestCallback callback, final boolean ok, final String info) {
+        if (callback == null) return;
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                callback.onResult(ok, info);
+            }
+        });
     }
 
     /**
@@ -628,6 +714,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
                         TdApi.Error error = (TdApi.Error) object;
                         diag(tag + " failed: " + error.code + " " + error.message);
+                        LoginActivity.showError(error.code + " " + error.message);
                         // A rejected phone/code/password must be re-enterable.
                         lastSent = "";
                     }

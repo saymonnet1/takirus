@@ -17,4 +17,12 @@
     <string name="ttm_resend_unavailable">Telegram пока не разрешает повторную отправку. Дождитесь кода в приложении Telegram этого аккаунта.</string>
     <string name="ttm_code_for_number">Код отправлен на номер %1$s</string>
     <string name="ttm_restart_login">Начать заново и запросить новый код</string>
+    <string name="ttm_proxy_enable">Использовать MTProto прокси</string>
+    <string name="ttm_proxy_host">Хост прокси</string>
+    <string name="ttm_proxy_port">Порт</string>
+    <string name="ttm_proxy_secret">Секрет (dd…)</string>
+    <string name="ttm_proxy_check">Проверить прокси</string>
+    <string name="ttm_proxy_ok">Прокси доступен (%1$s)</string>
+    <string name="ttm_proxy_fail">Прокси недоступен: %1$s</string>
+    <string name="ttm_proxy_bad">Заполните хост и порт</string>
 </resources>

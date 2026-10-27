@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -39,6 +40,12 @@ public class LoginActivity extends Activity {
     Button btPass;
     Button btResendCode;
     Button btRestartLogin;
+    Button btProxyCheck;
+    CheckBox cbProxy;
+    EditText etProxyHost;
+    EditText etProxyPort;
+    EditText etProxySecret;
+    LinearLayout llProxy;
 
     LinearLayout llPhone;
     LinearLayout llCode;
@@ -65,6 +72,17 @@ public class LoginActivity extends Activity {
         btNext2 = findViewById(R.id.btNext2);
         btResendCode = findViewById(R.id.btResendCode);
         btRestartLogin = findViewById(R.id.btRestartLogin);
+        btProxyCheck = findViewById(R.id.btProxyCheck);
+        cbProxy = findViewById(R.id.cbProxy);
+        etProxyHost = findViewById(R.id.etProxyHost);
+        etProxyPort = findViewById(R.id.etProxyPort);
+        etProxySecret = findViewById(R.id.etProxySecret);
+        llProxy = findViewById(R.id.llProxy);
+
+        cbProxy.setChecked(PreferencesHelper.getProxyEnabled());
+        etProxyHost.setText(PreferencesHelper.getProxyHost());
+        etProxyPort.setText(String.valueOf(PreferencesHelper.getProxyPort()));
+        etProxySecret.setText(PreferencesHelper.getProxySecret());
 
         edPhone.setText(PreferencesHelper.getPhoneNum());
 
@@ -83,6 +101,7 @@ public class LoginActivity extends Activity {
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
+            llProxy.setVisibility(View.VISIBLE);
 
             ((TextView)findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_phone_need));
         }
@@ -138,7 +157,52 @@ public class LoginActivity extends Activity {
             PreferencesHelper.code = edCode.getText().toString();
         }
 
+        // Proxy has to be in place before the code request leaves the device.
+        if (cbProxy.isChecked()) {
+            saveProxyFromFields();
+            int port = PreferencesHelper.getProxyPort();
+            if (telegramTransport != null && port > 0)
+                telegramTransport.applyProxy(
+                        PreferencesHelper.getProxyHost(), port, PreferencesHelper.getProxySecret());
+        }
+
         if (telegramTransport != null) telegramTransport.connect();
+    }
+
+    private void saveProxyFromFields() {
+        PreferencesHelper.setProxyEnabled(cbProxy.isChecked());
+        PreferencesHelper.setProxyHost(etProxyHost.getText().toString().trim());
+        PreferencesHelper.setProxySecret(etProxySecret.getText().toString().trim());
+        int port = 443;
+        try {
+            port = Integer.parseInt(etProxyPort.getText().toString().trim());
+        } catch (Exception ignored) { }
+        PreferencesHelper.setProxyPort(port);
+    }
+
+    public void ProxyCheckClick(View v) {
+        saveProxyFromFields();
+
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+        if (host.isEmpty() || port <= 0) {
+            Toast.makeText(this, R.string.ttm_proxy_bad, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (telegramTransport == null) return;
+
+        btProxyCheck.setEnabled(false);
+        telegramTransport.applyProxy(host, port, PreferencesHelper.getProxySecret());
+        telegramTransport.testProxy(host, port, PreferencesHelper.getProxySecret(),
+                new delta2.system.ttelegram.transporttelegram.transport.TelegramTransport.ProxyTestCallback() {
+                    @Override
+                    public void onResult(boolean ok, String info) {
+                        btProxyCheck.setEnabled(true);
+                        Toast.makeText(LoginActivity.this,
+                                getString(ok ? R.string.ttm_proxy_ok : R.string.ttm_proxy_fail, info),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     /** Re-reads the code hint, e.g. after Telegram switched the delivery to SMS. */
@@ -151,6 +215,17 @@ public class LoginActivity extends Activity {
         // Only offered when the server has already allowed another delivery attempt.
         boolean canResend = telegramTransport != null && telegramTransport.canResendCode();
         btResendCode.setVisibility(canResend ? View.VISIBLE : View.GONE);
+    }
+
+    /** Called from the transport when a request fails; the reason is worth showing. */
+    public static void showError(final String message) {
+        if (_LoginActivity == null || message == null) return;
+        _LoginActivity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(_LoginActivity, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     /** Called from the transport when a new code description arrives. */
@@ -176,6 +251,15 @@ public class LoginActivity extends Activity {
     public void PasswordClick(View v){
 
         PreferencesHelper.pass = edPass.getText().toString();
+
+        // Proxy has to be in place before the code request leaves the device.
+        if (cbProxy.isChecked()) {
+            saveProxyFromFields();
+            int port = PreferencesHelper.getProxyPort();
+            if (telegramTransport != null && port > 0)
+                telegramTransport.applyProxy(
+                        PreferencesHelper.getProxyHost(), port, PreferencesHelper.getProxySecret());
+        }
 
         if (telegramTransport != null) telegramTransport.connect();
     }

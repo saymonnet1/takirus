@@ -65,6 +65,55 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/llProxy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            style="@style/BoxStyle"
+            >
+
+            <CheckBox
+                android:id="@+id/cbProxy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ttm_proxy_enable" />
+
+            <EditText
+                android:id="@+id/etProxyHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_host"
+                android:inputType="textUri"
+                style="@style/BoxStyle" />
+
+            <EditText
+                android:id="@+id/etProxyPort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_port"
+                android:inputType="number"
+                style="@style/BoxStyle" />
+
+            <EditText
+                android:id="@+id/etProxySecret"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_secret"
+                android:inputType="textVisiblePassword"
+                style="@style/BoxStyle" />
+
+            <Button
+                android:id="@+id/btProxyCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ttm_proxy_check"
+                android:onClick="ProxyCheckClick"
+                style="@style/BoxStyle" />
+
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/llCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

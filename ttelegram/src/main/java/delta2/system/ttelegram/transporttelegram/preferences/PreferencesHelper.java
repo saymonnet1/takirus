@@ -17,6 +17,11 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String NOTIFY_ONLINE = "NOTIFY_ONLINE";
     public static final String EMAIL = "EMAIL";
 
+    public static final String PROXY_ENABLED = "PROXY_ENABLED";
+    public static final String PROXY_HOST = "PROXY_HOST";
+    public static final String PROXY_PORT = "PROXY_PORT";
+    public static final String PROXY_SECRET = "PROXY_SECRET";
+
     public static final String SEND_TEXT = "SEND_TEXT";
     public static final String SEND_FILE = "SEND_FILE";
     public static final String SEND_PHOTO = "SEND_PHOTO";
@@ -29,6 +34,10 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _myId;
     private static PreferenceValue _notifyOnline;
     private static PreferenceValue _email;
+    private static PreferenceValue _proxyEnabled;
+    private static PreferenceValue _proxyHost;
+    private static PreferenceValue _proxyPort;
+    private static PreferenceValue _proxySecret;
 
     private static PreferenceValue _sendText;
     private static PreferenceValue _sendFile;
@@ -43,6 +52,10 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _myId = new PreferenceValue(mSettings, MY_ID, -1);
         _notifyOnline = new PreferenceValue(mSettings, NOTIFY_ONLINE, true);
         _email = new PreferenceValue(mSettings, EMAIL, "");
+        _proxyEnabled = new PreferenceValue(mSettings, PROXY_ENABLED, false);
+        _proxyHost = new PreferenceValue(mSettings, PROXY_HOST, "");
+        _proxyPort = new PreferenceValue(mSettings, PROXY_PORT, 443);
+        _proxySecret = new PreferenceValue(mSettings, PROXY_SECRET, "");
 
         _sendText = new PreferenceValue(mSettings, SEND_TEXT, true);
         _sendFile = new PreferenceValue(mSettings, SEND_FILE, true);
@@ -67,6 +80,20 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //region EMAIL
     public static void SetEmail(String val) { ensure(); _email.setStr(val); }
     public static String getEmail() { ensure(); return _email.getStr(); }
+    //endregion
+
+    //region PROXY
+    public static void setProxyEnabled(boolean val) { ensure(); _proxyEnabled.setBool(val); }
+    public static boolean getProxyEnabled() { ensure(); return _proxyEnabled.getBool(); }
+
+    public static void setProxyHost(String val) { ensure(); _proxyHost.setStr(val); }
+    public static String getProxyHost() { ensure(); return _proxyHost.getStr(); }
+
+    public static void setProxyPort(int val) { ensure(); _proxyPort.setInt(val); }
+    public static int getProxyPort() { ensure(); return _proxyPort.getInt(); }
+
+    public static void setProxySecret(String val) { ensure(); _proxySecret.setStr(val); }
+    public static String getProxySecret() { ensure(); return _proxySecret.getStr(); }
     //endregion
 
     //region CODE / PASSWORD / EMAIL CODE (transient, never persisted)
