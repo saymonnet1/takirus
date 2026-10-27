@@ -1,7 +1,5 @@
 package delta2.system.wmotiondetector.motiondetector.Detector;
 
-import android.graphics.Color;
-
 import delta2.system.common.Helper;
 import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
