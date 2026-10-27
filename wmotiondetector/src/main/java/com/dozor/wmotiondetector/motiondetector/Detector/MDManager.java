@@ -113,7 +113,20 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
             return;
         }
         captureTarget = picture;
-        if (mMDCamera == null) openCamera();
+        if (mMDCamera == null) {
+            openCamera();
+        } else if (!mMDCamera.isStarted()) {
+            // Detection off keeps the wrapper alive with a released camera.
+            mMDCamera.start();
+        }
+        logger.info("one-shot capture requested");
+        oneShotLog("requested");
+    }
+
+    /** Diagnostics for the one-shot path, visible in "get log". */
+    private static void oneShotLog(String stage) {
+        FileLog.append("motion.log", HUMAN_TS.format(new Date())
+                + " one-shot capture: " + stage + "\n");
     }
 
     /** Called from the frame timer: hands the pending capture to the camera. */
@@ -124,6 +137,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
 
         captureTarget = null;
         MediatorMD.GetRawPciture(target, false);
+        oneShotLog("frame requested");
 
         // The surface needs a moment to deliver the frame; release the camera then.
         captureHandler.postDelayed(new Runnable() {
@@ -131,6 +145,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                 if (!detectionActive) {
                     stopCamera();
                     Log.i(TAG, "camera released after a one-shot capture");
+                    oneShotLog("camera released");
                 }
             }
         }, 2000);
