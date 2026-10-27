@@ -144,6 +144,13 @@
                     android:id="@+id/swTelephony"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/btTelephonySettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/feature_settings" />
             </LinearLayout>
 
             <LinearLayout
@@ -164,10 +171,11 @@
                     android:text="@string/feature_hardware"
                     android:textSize="16sp" />
 
-                <Switch
-                    android:id="@+id/swHardware"
+                <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:text="@string/feature_always_on"
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
 

@@ -46,7 +46,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     private TextView tvTelegram;
     private Button btDetector;
     private Switch swTelephony;
-    private Switch swHardware;
+
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private int bindAttempts;
@@ -117,7 +117,9 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         tvTelegram = findViewById(R.id.tvTelegram);
         btDetector = findViewById(R.id.btDetector);
         swTelephony = findViewById(R.id.swTelephony);
-        swHardware = findViewById(R.id.swHardware);
+        findViewById(R.id.btTelephonySettings).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }
+        });
 
         btDetector.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggleDetector(); }
@@ -145,11 +147,6 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             }
         });
 
-        swHardware.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
-                setModuleEnabled(CODE_HARDWARE, checked);
-            }
-        });
 
         updateDashboard();
     }
@@ -247,12 +244,11 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         boolean telephony = isModuleOn(CODE_TELEPHONY);
         if (swTelephony.isChecked() != telephony) swTelephony.setChecked(telephony);
 
-        boolean hardware = isModuleOn(CODE_HARDWARE);
-        if (swHardware.isChecked() != hardware) swHardware.setChecked(hardware);
+        // Hardware info has no switch any more: it is always on.
+        if (!isModuleOn(CODE_HARDWARE)) setModuleEnabled(CODE_HARDWARE, true);
     }
 
     private String detectorDetails() {
-        int threshold = com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper.getDelta();
         String camera = "—";
         try {
             // CameraPropHelper works without an open camera, while the mediator only
@@ -264,7 +260,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
                 camera = props.values.get(current);
             }
         } catch (Exception ignored) { }
-        return getString(R.string.dashboard_details, threshold, camera);
+        return getString(R.string.dashboard_camera, camera);
     }
 
     @Override

@@ -55,7 +55,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
         _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, false);
-        _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 30);
+        _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 2);
 
         initialized = true;
     }

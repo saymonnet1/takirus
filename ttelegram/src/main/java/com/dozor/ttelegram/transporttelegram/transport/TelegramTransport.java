@@ -65,6 +65,25 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private String qrShownLink = "";
     private String pairingCode = "";
 
+    /** Sent once, right after the chat is paired: the whole command surface. */
+    private static final String PAIRING_WELCOME =
+            "Чат привязан. Этот чат — единственный, где принимаются команды.\n"
+            + "\n"
+            + "help — список команд\n"
+            + "info — состояние детектора\n"
+            + "start | stop | turn — детекция\n"
+            + "photo — прислать кадр сейчас\n"
+            + "get threshold | set threshold 8 — порог чувствительности\n"
+            + "get camera | set camera 0 — камера\n"
+            + "get size | set size 2 — размер кадра\n"
+            + "get angle | set angle 90 — поворот\n"
+            + "\n"
+            + "Дополнительно:\n"
+            + "info — батарея, процессор, сеть\n"
+            + "set notify power on|off\n"
+            + "set notify connection on|off\n"
+            + "get proxy | set proxy on|off — прокси\n";
+
     /** Online status heartbeat, the same 5 minute cadence the old build used. */
     private static final long ONLINE_INTERVAL_MS = 5 * 60 * 1000L;
     /** Liveness probe: ask TDLib for the current user once a minute. */
@@ -86,6 +105,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         context = c;
         receiver = r;
         ProxySettings.init(c);
+        purgePhotoCache();
         LoginActivity.SetTransport(this);
     }
 
@@ -172,6 +192,16 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public boolean canResendCode() {
         TdApi.AuthenticationCodeInfo info = codeInfo;
         return info != null && info.nextType != null;
+    }
+
+    /** Photos are deleted after sending, so anything here is a leftover. */
+    private void purgePhotoCache() {
+        try {
+            File dir = new File(context.getCacheDir(), "ttm");
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            for (File file : files) file.delete();
+        } catch (Exception ignored) { }
     }
 
     /** True once TDLib has completed authorisation. */
@@ -819,7 +849,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                 mainHandler.post(new Runnable() {
                     @Override public void run() { LoginActivity.finishCurrent(); }
                 });
-                SendMessage(MessageFactory.GetMessageSendText("paired"));
+                SendMessage(MessageFactory.GetMessageSendText(PAIRING_WELCOME));
             }
             return;
         }
@@ -929,9 +959,38 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             request.chatId = chatId;
             request.options = null;
             request.inputMessageContent = content;
-            send(request, "sendPhoto");
+            sendAndDelete(request, file);
         } catch (Exception e) {
             logger.error(e);
+        }
+    }
+
+    /**
+     * Sends a photo and removes the temporary file in any case: frames live only
+     * until the chat confirms delivery.
+     */
+    private void sendAndDelete(TdApi.Function query, final File file) {
+        Client c = client;
+        if (c == null) {
+            file.delete();
+            return;
+        }
+        try {
+            c.send(query, new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        TdApi.Error error = (TdApi.Error) object;
+                        diag("sendPhoto failed: " + error.code + " " + error.message);
+                    }
+                    if (!file.delete()) {
+                        logger.warn("ttelegram: could not delete " + file.getAbsolutePath());
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+            file.delete();
         }
     }
 

@@ -201,11 +201,8 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
                         byte[] jpg = RawPicture.toJpg(data, w, h, angle);
-                        if (PreferencesHelper.getSavePhoto()) {
-                            SendPhoto.Send(msgId, mContext, jpg, addInfo, h, w);
-                        } else {
-                            logger.info("Photo save disabled, motion event logged only");
-                        }
+                        // Nothing is written to the gallery: the frame goes to the
+                        // chat and is removed from disk after delivery.
                         publishMotionPhoto(jpg, addInfo);
                     }
                     if (++moveCnt > 2) moveCnt = 0;
