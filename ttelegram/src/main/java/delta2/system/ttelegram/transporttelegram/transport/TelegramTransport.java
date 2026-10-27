@@ -424,7 +424,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
         TdApi.SendMessage request = new TdApi.SendMessage();
         request.chatId = chatId;
-        request.options = new TdApi.MessageSendOptions();
+        request.options = null; // default send options
         request.inputMessageContent = content;
         send(request, "sendText");
     }
@@ -453,17 +453,21 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
             TdApi.InputPhoto photo = new TdApi.InputPhoto();
             photo.photo = new TdApi.InputFileLocal(file.getAbsolutePath());
-            photo.width = Math.max(0, bounds.outWidth);
-            photo.height = Math.max(0, bounds.outHeight);
+            // inputPhoto requires positive dimensions; a JPEG we just wrote must
+            // decode, but never send 0x0 if it does not.
+            photo.width = Math.max(1, bounds.outWidth);
+            photo.height = Math.max(1, bounds.outHeight);
 
             TdApi.InputMessagePhoto content = new TdApi.InputMessagePhoto();
             content.photo = photo;
             String caption = msg.GetDescription();
-            content.caption = new TdApi.FormattedText(caption == null ? "" : caption, null);
+            content.caption = (caption == null || caption.isEmpty())
+                    ? null
+                    : new TdApi.FormattedText(caption, null);
 
             TdApi.SendMessage request = new TdApi.SendMessage();
             request.chatId = chatId;
-            request.options = new TdApi.MessageSendOptions();
+            request.options = null;
             request.inputMessageContent = content;
             send(request, "sendPhoto");
         } catch (Exception e) {
