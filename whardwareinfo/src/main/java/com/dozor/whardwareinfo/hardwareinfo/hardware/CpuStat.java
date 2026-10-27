@@ -22,15 +22,32 @@ public class CpuStat {
     public CpuStat() {
     }
 
+    /**
+     * Android 14 ROMs can deny /proc/stat to apps (SELinux). CPU numbers are then
+     * simply unavailable - that must not spam the log with stack traces.
+     */
+    private boolean available = true;
+
+    public boolean isAvailable() { return available; }
+
     public void update() {
+        if (!available) return;
         try {
             createFile();
             parseFile();
             closeFile();
+        } catch (FileNotFoundException e) {
+            available = false;
+            closeQuietly();
         } catch (Exception e) {
-            statFile = null;
+            closeQuietly();
             logger.error(e);
         }
+    }
+
+    private void closeQuietly() {
+        try { closeFile(); } catch (Exception ignored) { }
+        statFile = null;
     }
 
     private void createFile() throws FileNotFoundException {
@@ -118,6 +135,7 @@ public class CpuStat {
 
 
     public String toString() {
+        if (!available) return "";
         update();
         StringBuffer buf = new StringBuffer();
         if (mCpuInfoTotal != null) {
@@ -163,7 +181,6 @@ public class CpuStat {
             return temp;
 
         } catch (Exception e) {
-            e.printStackTrace();
             return 0.0f;
         }
     }

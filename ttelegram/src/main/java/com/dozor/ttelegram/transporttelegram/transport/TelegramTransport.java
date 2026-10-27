@@ -54,6 +54,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private final Context context;
     private final IMessageReceiver receiver;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** Temporary photo files, removed once TDLib confirms the message was sent. */
+    private final java.util.Map<Long, File> pendingPhotoFiles =
+            java.util.Collections.synchronizedMap(new java.util.HashMap<Long, File>());
 
     private volatile Client client;
     private volatile TdApi.AuthorizationState authState;
@@ -204,6 +207,25 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             if (files == null) return;
             for (File file : files) file.delete();
         } catch (Exception ignored) { }
+    }
+
+    /** Asks TDLib for the current user; the answer proves the session is alive. */
+    private void ping() {
+        Client c = client;
+        if (c == null) return;
+        try {
+            c.send(new TdApi.GetMe(), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    lastPongAt = System.currentTimeMillis();
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        diag("getMe failed: " + ((TdApi.Error) object).message);
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
     }
 
     /** True once TDLib has completed authorisation. */
@@ -529,7 +551,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             // GetMe is cheap and its answer proves the session still works.
             if (now - lastPingAt > PING_INTERVAL_MS) {
                 lastPingAt = now;
-                send(new TdApi.GetMe(), null);
+                ping();
             }
             if (now - lastPongAt > PONG_TIMEOUT_MS) {
                 diag("no answer from TDLib for " + ((now - lastPongAt) / 60000) + " min, recreating the client");
@@ -808,6 +830,30 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     lastPongAt = System.currentTimeMillis();
                     break;
 
+                case TdApi.UpdateMessageSendSucceeded.CONSTRUCTOR:
+                case TdApi.UpdateMessageSendFailed.CONSTRUCTOR: {
+                    boolean succeeded =
+                            object.getConstructor() == TdApi.UpdateMessageSendSucceeded.CONSTRUCTOR;
+                    TdApi.Message message = succeeded
+                            ? ((TdApi.UpdateMessageSendSucceeded) object).message
+                            : ((TdApi.UpdateMessageSendFailed) object).message;
+                    long temporaryId = succeeded
+                            ? ((TdApi.UpdateMessageSendSucceeded) object).oldMessageId
+                            : ((TdApi.UpdateMessageSendFailed) object).oldMessageId;
+
+                    // sendMessage returns a temporary id; the update carries the
+                    // final one in message.id and the temporary in oldMessageId.
+                    File sent = pendingPhotoFiles.remove(temporaryId);
+                    if (sent == null && message != null) sent = pendingPhotoFiles.remove(message.id);
+                    if (sent != null) {
+                        diag("photo " + (succeeded ? "delivered" : "failed") + " id=" + temporaryId);
+                    }
+                    if (sent != null && !sent.delete()) {
+                        logger.warn("ttelegram: could not delete " + sent.getAbsolutePath());
+                    }
+                    break;
+                }
+
                 case TdApi.UpdateConnectionState.CONSTRUCTOR: {
                     TdApi.ConnectionState s = ((TdApi.UpdateConnectionState) object).state;
                     lastUpdateAt = System.currentTimeMillis();
@@ -988,12 +1034,17 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             c.send(query, new Client.ResultHandler() {
                 @Override
                 public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Message.CONSTRUCTOR) {
+                        // The message exists, but the file is still being uploaded:
+                        // deleting it here would abort the upload.
+                        pendingPhotoFiles.put(((TdApi.Message) object).id, file);
+                        diag("photo queued id=" + ((TdApi.Message) object).id);
+                        return;
+                    }
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
                         TdApi.Error error = (TdApi.Error) object;
                         diag("sendPhoto failed: " + error.code + " " + error.message);
-                    }
-                    if (!file.delete()) {
-                        logger.warn("ttelegram: could not delete " + file.getAbsolutePath());
+                        file.delete();
                     }
                 }
             });
