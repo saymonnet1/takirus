@@ -151,6 +151,39 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         return info != null && info.nextType != null;
     }
 
+    /**
+     * Drops the local TDLib database and starts the login from scratch, so a new
+     * code is requested. Needed because the code request (and its hash) survives
+     * app restarts, and an old code can never match a new request.
+     */
+    public void resetAuth() {
+        diag("auth reset requested: dropping the local TDLib database");
+
+        Client c = client;
+        client = null;
+        ready = false;
+        authState = null;
+        codeInfo = null;
+        parametersSent = false;
+        loginShownFor = "";
+        lastSent = "";
+        stopPump();
+
+        if (c != null) {
+            try { c.send(new TdApi.Close(), null); } catch (Exception ignored) { }
+        }
+
+        deleteRecursively(new File(context.getFilesDir(), "tdlib"));
+        connect();
+    }
+
+    private static void deleteRecursively(File file) {
+        if (file == null || !file.exists()) return;
+        File[] children = file.listFiles();
+        if (children != null) for (File child : children) deleteRecursively(child);
+        file.delete();
+    }
+
     /** @return false when Telegram has not allowed a resend yet. */
     public boolean resendCode() {
         if (!canResendCode()) {

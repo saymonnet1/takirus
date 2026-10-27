@@ -107,6 +107,15 @@
             android:onClick="ResendCodeClick"
             style="@style/BoxStyle" />
 
+        <Button
+            android:id="@+id/btRestartLogin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/ttm_restart_login"
+            android:onClick="RestartLoginClick"
+            style="@style/BoxStyle" />
+
         <LinearLayout
             android:id="@+id/llCodeUser"
             android:layout_width="match_parent"

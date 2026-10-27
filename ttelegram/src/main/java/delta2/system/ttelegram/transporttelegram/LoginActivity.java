@@ -38,6 +38,7 @@ public class LoginActivity extends Activity {
     Button btNext2;
     Button btPass;
     Button btResendCode;
+    Button btRestartLogin;
 
     LinearLayout llPhone;
     LinearLayout llCode;
@@ -63,6 +64,7 @@ public class LoginActivity extends Activity {
         btNext1 = findViewById(R.id.btNext1);
         btNext2 = findViewById(R.id.btNext2);
         btResendCode = findViewById(R.id.btResendCode);
+        btRestartLogin = findViewById(R.id.btRestartLogin);
 
         edPhone.setText(PreferencesHelper.getPhoneNum());
 
@@ -88,6 +90,7 @@ public class LoginActivity extends Activity {
             llPhone.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
+            btRestartLogin.setVisibility(View.VISIBLE);
 
             updateCodeHint();
         }
@@ -154,6 +157,12 @@ public class LoginActivity extends Activity {
     public static void refreshHint() {
         if (_LoginActivity != null && _PARAM_TCODE.equals(_LoginActivity.currentMode))
             _LoginActivity.updateCodeHint();
+    }
+
+    public void RestartLoginClick(View v){
+        if (telegramTransport == null) return;
+        telegramTransport.resetAuth();
+        Toast.makeText(this, R.string.ttm_resend_requested, Toast.LENGTH_LONG).show();
     }
 
     public void ResendCodeClick(View v){

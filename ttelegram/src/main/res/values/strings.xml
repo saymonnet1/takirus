@@ -22,4 +22,5 @@
     <string name="ttm_code_sent_sms">The code was sent by SMS.</string>
     <string name="ttm_resend_unavailable">Telegram has not allowed a resend yet. Wait for the code in the Telegram app of this account.</string>
     <string name="ttm_code_for_number">Code was sent to %1$s</string>
+    <string name="ttm_restart_login">Start over and request a new code</string>
 </resources>
