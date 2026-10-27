@@ -22,6 +22,9 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String PROXY_HOST = "PROXY_HOST";
     public static final String PROXY_PORT = "PROXY_PORT";
     public static final String PROXY_SECRET = "PROXY_SECRET";
+    public static final String PROXY_TYPE = "PROXY_TYPE";
+    public static final String PROXY_USER = "PROXY_USER";
+    public static final String PROXY_PASS = "PROXY_PASS";
 
     public static final String SEND_TEXT = "SEND_TEXT";
     public static final String SEND_FILE = "SEND_FILE";
@@ -40,6 +43,9 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _proxyHost;
     private static PreferenceValue _proxyPort;
     private static PreferenceValue _proxySecret;
+    private static PreferenceValue _proxyType;
+    private static PreferenceValue _proxyUser;
+    private static PreferenceValue _proxyPass;
 
     private static PreferenceValue _sendText;
     private static PreferenceValue _sendFile;
@@ -59,6 +65,9 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _proxyHost = new PreferenceValue(mSettings, PROXY_HOST, "");
         _proxyPort = new PreferenceValue(mSettings, PROXY_PORT, 443);
         _proxySecret = new PreferenceValue(mSettings, PROXY_SECRET, "");
+        _proxyType = new PreferenceValue(mSettings, PROXY_TYPE, "mtproto");
+        _proxyUser = new PreferenceValue(mSettings, PROXY_USER, "");
+        _proxyPass = new PreferenceValue(mSettings, PROXY_PASS, "");
 
         _sendText = new PreferenceValue(mSettings, SEND_TEXT, true);
         _sendFile = new PreferenceValue(mSettings, SEND_FILE, true);
@@ -97,6 +106,16 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
     public static void setProxySecret(String val) { ensure(); _proxySecret.setStr(val); }
     public static String getProxySecret() { ensure(); return _proxySecret.getStr(); }
+
+    /** "mtproto" or "socks5". */
+    public static void setProxyType(String val) { ensure(); _proxyType.setStr(val); }
+    public static String getProxyType() { ensure(); return _proxyType.getStr(); }
+
+    public static void setProxyUser(String val) { ensure(); _proxyUser.setStr(val); }
+    public static String getProxyUser() { ensure(); return _proxyUser.getStr(); }
+
+    public static void setProxyPass(String val) { ensure(); _proxyPass.setStr(val); }
+    public static String getProxyPass() { ensure(); return _proxyPass.getStr(); }
     //endregion
 
     //region CODE / PASSWORD / EMAIL CODE (transient, never persisted)

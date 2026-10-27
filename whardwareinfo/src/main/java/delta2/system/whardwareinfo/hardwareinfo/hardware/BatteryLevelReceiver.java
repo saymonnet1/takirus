@@ -29,7 +29,7 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
 
     static int mBatStatus = _NO_VALUE;
 
-    static float mVoltage = _NO_VALUE;
+    static int mVoltageMillivolts = _NO_VALUE;
 
     static int mHealth = _NO_VALUE;
 
@@ -74,9 +74,7 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
         val = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE,_NO_VALUE);
 
         if(val != _NO_VALUE)
-            mVoltage = val;
-         if(mVoltage > 1000)
-                mVoltage /=1000f;
+            mVoltageMillivolts = val;
 
         val = intent.getIntExtra(BatteryManager.EXTRA_HEALTH, _NO_VALUE);
         if(val != _NO_VALUE)
@@ -153,8 +151,9 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
         if(mLevel != _NO_VALUE)
             sb.append(startStr + mContext.getString(R.string.whi_msg_bat_level) + " : " + mLevel);
 
-        if(mVoltage != _NO_VALUE)
-            sb.append(startStr + mContext.getString(R.string.whi_msg_bat_voltage) + " : " + mVoltage + " V");
+        if(mVoltageMillivolts != _NO_VALUE)
+            sb.append(startStr + mContext.getString(R.string.whi_msg_bat_voltage) + " : "
+                    + String.format(java.util.Locale.US, "%.3f", mVoltageMillivolts / 1000.0) + " V");
 
         try {
             String cc = getBatteryCapacity(mContext);
@@ -196,10 +195,15 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
             Long chargeCounter = mBatteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
             Long capacity = mBatteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
 
-            if (chargeCounter != null && capacity != null && chargeCounter != Long.MIN_VALUE ) {
-                long value = (long) (((float) chargeCounter / (float) capacity) * 100f);
+            if (chargeCounter != null && chargeCounter > 0) {
+                long chargeMah = chargeCounter / 1000;          // uAh -> mAh
+                long percent = capacity == null ? -1 : capacity;
 
-                return chargeCounter + " mah / " + value + " mah (" + capacity + "%)";
+                if (percent > 0) {
+                    long fullMah = Math.round(chargeMah * 100.0 / percent);
+                    return chargeMah + " mAh / " + fullMah + " mAh (" + percent + "%)";
+                }
+                return chargeMah + " mAh";
             }
         }
 

@@ -14,7 +14,7 @@ import delta2.system.common.interfaces.module.IModule;
 import delta2.system.delta2system.ModuleManager;
 import delta2.system.delta2system.PreferencesHelper;
 import delta2.system.delta2system.R;
-import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
+
 
 /**
  * Module registry.
@@ -56,9 +56,9 @@ public class ModuleAllAdapter extends ArrayAdapter<IModule> {
         viewHolder.nameView.setText(module.GetDescription());
         viewHolder.codeView.setText(module.GetShortName());
         viewHolder.cbActive.setChecked(moduleOn);
-        viewHolder.stateView.setText(moduleOn
-                ? (MediatorMD.IsActive() ? R.string.detection_on : R.string.detection_off)
-                : R.string.module_disabled);
+        // This list switches modules themselves; whether detection is running is
+        // the detector's own business and is shown on its screen and in info.
+        viewHolder.stateView.setText(moduleOn ? R.string.module_enabled : R.string.module_disabled);
 
         viewHolder.cbActive.setEnabled(moduleManager != null);
         viewHolder.cbActive.setOnClickListener(new View.OnClickListener() {

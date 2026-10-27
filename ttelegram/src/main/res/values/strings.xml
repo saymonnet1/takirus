@@ -23,7 +23,7 @@
     <string name="ttm_resend_unavailable">Telegram has not allowed a resend yet. Wait for the code in the Telegram app of this account.</string>
     <string name="ttm_code_for_number">Code was sent to %1$s</string>
     <string name="ttm_restart_login">Start over and request a new code</string>
-    <string name="ttm_proxy_enable">Use MTProto proxy</string>
+    <string name="ttm_proxy_enable">Use proxy</string>
     <string name="ttm_proxy_host">Proxy host</string>
     <string name="ttm_proxy_port">Port</string>
     <string name="ttm_proxy_secret">Secret (dd…)</string>
@@ -36,4 +36,10 @@
     <string name="ttm_qr_refresh">Refresh QR code</string>
     <string name="ttm_unpair">Unpair chat</string>
     <string name="ttm_pairing_wait">Waiting for this code in a chat</string>
+    <string name="ttm_proxy_settings">Proxy</string>
+    <string name="ttm_proxy_enable2">Use proxy</string>
+    <string name="ttm_proxy_mtproto">MTProto</string>
+    <string name="ttm_proxy_socks5">SOCKS5</string>
+    <string name="ttm_proxy_user">Username</string>
+    <string name="ttm_proxy_pass">Password</string>
 </resources>

@@ -234,8 +234,13 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         void onResult(boolean ok, String info);
     }
 
-    private TdApi.Proxy buildProxy(String host, int port, String secret) {
-        return new TdApi.Proxy(host, port, new TdApi.ProxyTypeMtproto(secret == null ? "" : secret.trim()));
+    private TdApi.Proxy buildProxy(String host, int port) {
+        if ("socks5".equalsIgnoreCase(PreferencesHelper.getProxyType())) {
+            return new TdApi.Proxy(host, port, new TdApi.ProxyTypeSocks5(
+                    PreferencesHelper.getProxyUser(), PreferencesHelper.getProxyPass()));
+        }
+        return new TdApi.Proxy(host, port,
+                new TdApi.ProxyTypeMtproto(PreferencesHelper.getProxySecret()));
     }
 
     /**
@@ -251,15 +256,15 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             diag("proxy is enabled, but host/port are empty");
             return;
         }
-        applyProxy(host.trim(), port, PreferencesHelper.getProxySecret());
+        applyProxy(host.trim(), port);
     }
 
-    public void applyProxy(String host, int port, String secret) {
+    public void applyProxy(String host, int port) {
         Client c = client;
         if (c == null) return;
         try {
-            TdApi.Proxy proxy = buildProxy(host, port, secret);
-            diag("adding MTProto proxy " + host + ":" + port);
+            TdApi.Proxy proxy = buildProxy(host, port);
+            diag("adding " + PreferencesHelper.getProxyType() + " proxy " + host + ":" + port);
             c.send(new TdApi.AddProxy(proxy, true, "delta2system"), new Client.ResultHandler() {
                 @Override
                 public void onResult(TdApi.Object object) {
@@ -275,15 +280,21 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         }
     }
 
-    /** Pings the proxy through TDLib and reports the round-trip time. */
-    public void testProxy(String host, int port, String secret, final ProxyTestCallback callback) {
+    /** Pings the configured proxy through TDLib and reports the round-trip time. */
+    public void testProxy(final ProxyTestCallback callback) {
         Client c = client;
         if (c == null) {
             postProxyResult(callback, false, "client is not started");
             return;
         }
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+        if (host == null || host.trim().isEmpty() || port <= 0) {
+            postProxyResult(callback, false, "host and port are required");
+            return;
+        }
         try {
-            final TdApi.Proxy proxy = buildProxy(host, port, secret);
+            final TdApi.Proxy proxy = buildProxy(host.trim(), port);
             c.send(new TdApi.PingProxy(proxy), new Client.ResultHandler() {
                 @Override
                 public void onResult(TdApi.Object object) {

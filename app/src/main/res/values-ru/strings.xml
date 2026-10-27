@@ -19,4 +19,5 @@
     <string name="detection_on">Детекция: включена</string>
     <string name="detection_off">Детекция: выключена</string>
     <string name="module_disabled">Модуль выключен</string>
+    <string name="module_enabled">Модуль включен</string>
 </resources>

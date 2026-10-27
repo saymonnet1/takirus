@@ -25,4 +25,5 @@
     <string name="detection_on">Detection: on</string>
     <string name="detection_off">Detection: off</string>
     <string name="module_disabled">Module off</string>
+    <string name="module_enabled">Module on</string>
 </resources>

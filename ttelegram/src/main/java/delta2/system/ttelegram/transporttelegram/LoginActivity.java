@@ -188,8 +188,7 @@ public class LoginActivity extends Activity {
             saveProxyFromFields();
             int port = PreferencesHelper.getProxyPort();
             if (telegramTransport != null && port > 0)
-                telegramTransport.applyProxy(
-                        PreferencesHelper.getProxyHost(), port, PreferencesHelper.getProxySecret());
+                telegramTransport.applyProxy(PreferencesHelper.getProxyHost(), port);
         }
 
         if (telegramTransport != null) telegramTransport.connect();
@@ -197,6 +196,7 @@ public class LoginActivity extends Activity {
 
     private void saveProxyFromFields() {
         PreferencesHelper.setProxyEnabled(cbProxy.isChecked());
+        // The type (MTProto / SOCKS5) is chosen in the module settings.
         PreferencesHelper.setProxyHost(etProxyHost.getText().toString().trim());
         PreferencesHelper.setProxySecret(etProxySecret.getText().toString().trim());
         int port = 443;
@@ -227,8 +227,8 @@ public class LoginActivity extends Activity {
         if (telegramTransport == null) return;
 
         btProxyCheck.setEnabled(false);
-        telegramTransport.applyProxy(host, port, PreferencesHelper.getProxySecret());
-        telegramTransport.testProxy(host, port, PreferencesHelper.getProxySecret(),
+        telegramTransport.applyProxy(host, port);
+        telegramTransport.testProxy(
                 new delta2.system.ttelegram.transporttelegram.transport.TelegramTransport.ProxyTestCallback() {
                     @Override
                     public void onResult(boolean ok, String info) {
@@ -292,8 +292,7 @@ public class LoginActivity extends Activity {
             saveProxyFromFields();
             int port = PreferencesHelper.getProxyPort();
             if (telegramTransport != null && port > 0)
-                telegramTransport.applyProxy(
-                        PreferencesHelper.getProxyHost(), port, PreferencesHelper.getProxySecret());
+                telegramTransport.applyProxy(PreferencesHelper.getProxyHost(), port);
         }
 
         if (telegramTransport != null) telegramTransport.connect();

@@ -17,7 +17,7 @@
     <string name="ttm_resend_unavailable">Telegram поки не дозволяє повторне надсилання. Дочекайтеся коду в застосунку Telegram цього акаунта.</string>
     <string name="ttm_code_for_number">Код надіслано на номер %1$s</string>
     <string name="ttm_restart_login">Почати заново й запросити новий код</string>
-    <string name="ttm_proxy_enable">Використовувати MTProto проксі</string>
+    <string name="ttm_proxy_enable">Використовувати проксі</string>
     <string name="ttm_proxy_host">Хост проксі</string>
     <string name="ttm_proxy_port">Порт</string>
     <string name="ttm_proxy_secret">Секрет (dd…)</string>
@@ -30,4 +30,10 @@
     <string name="ttm_qr_refresh">Оновити QR-код</string>
     <string name="ttm_unpair">Відв\'язати чат</string>
     <string name="ttm_pairing_wait">Очікування цього коду в чаті</string>
+    <string name="ttm_proxy_settings">Проксі</string>
+    <string name="ttm_proxy_enable2">Використовувати проксі</string>
+    <string name="ttm_proxy_mtproto">MTProto</string>
+    <string name="ttm_proxy_socks5">SOCKS5</string>
+    <string name="ttm_proxy_user">Логін</string>
+    <string name="ttm_proxy_pass">Пароль</string>
 </resources>

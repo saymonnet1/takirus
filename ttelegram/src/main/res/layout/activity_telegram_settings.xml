@@ -90,6 +90,92 @@
         </LinearLayout>
 
         <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/border"
+            style="@style/BoxStyle">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ttm_proxy_settings"
+                style="@style/BoxStyle" />
+
+            <CheckBox
+                android:id="@+id/cbProxyEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ttm_proxy_enable"
+                android:onClick="onProxyChanged"
+                style="@style/CheckBoxStyle" />
+
+            <RadioGroup
+                android:id="@+id/rgProxyType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/rbMtproto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ttm_proxy_mtproto"
+                    android:onClick="onProxyChanged" />
+
+                <RadioButton
+                    android:id="@+id/rbSocks5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:text="@string/ttm_proxy_socks5"
+                    android:onClick="onProxyChanged" />
+            </RadioGroup>
+
+            <EditText
+                android:id="@+id/etProxyHost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_host"
+                android:inputType="textUri" />
+
+            <EditText
+                android:id="@+id/etProxyPort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_port"
+                android:inputType="number" />
+
+            <EditText
+                android:id="@+id/etProxySecret"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_secret"
+                android:inputType="textVisiblePassword" />
+
+            <EditText
+                android:id="@+id/etProxyUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_user"
+                android:inputType="text" />
+
+            <EditText
+                android:id="@+id/etProxyPass"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/ttm_proxy_pass"
+                android:inputType="textPassword" />
+
+            <Button
+                android:id="@+id/btProxyTest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ttm_proxy_check"
+                android:onClick="onProxyTestClick" />
+
+        </LinearLayout>
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="0dp"
             android:layout_weight="1"
