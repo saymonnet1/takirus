@@ -11,6 +11,9 @@
             android:launchMode="singleTop"
             android:exported="false" />
         <activity
+            android:name=".transporttelegram.ConnectActivity"
+            android:exported="false" />
+        <activity
             android:name=".transporttelegram.QrLoginActivity"
             android:launchMode="singleTop"
             android:exported="false" />

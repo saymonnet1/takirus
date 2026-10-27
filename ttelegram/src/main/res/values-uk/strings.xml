@@ -36,4 +36,17 @@
     <string name="ttm_proxy_socks5">SOCKS5</string>
     <string name="ttm_proxy_user">Логін</string>
     <string name="ttm_proxy_pass">Пароль</string>
+    <string name="ttm_connect_title">Підключення Telegram</string>
+    <string name="ttm_connect_account_on">Акаунт: підключено</string>
+    <string name="ttm_connect_account_off">Акаунт: не підключено</string>
+    <string name="ttm_connect_chat_paired">Чат: прив’язано, команди приймаються</string>
+    <string name="ttm_connect_chat_code">Чат: не прив’язано. Надішліть код %1$s на цей акаунт зі свого Telegram</string>
+    <string name="ttm_connect_chat_none">Чат: не прив’язано</string>
+    <string name="ttm_connect_proxy">Проксі: %1$s</string>
+    <string name="ttm_connect_qr">Увійти за QR-кодом</string>
+    <string name="ttm_connect_code">Увійти за кодом із телефона</string>
+    <string name="ttm_connect_settings">Налаштування надсилання та проксі</string>
+    <string name="ttm_connect_unpair">Відв’язати чат</string>
+    <string name="ttm_connect_close">Назад</string>
+    <string name="ttm_connect_not_ready">Клієнт Telegram ще запускається, повторіть за мить</string>
 </resources>

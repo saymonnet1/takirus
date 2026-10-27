@@ -57,11 +57,11 @@ public class ModuleManager {
         }
 
         for (IModule m : modules) {
-            // Transport modules are opt-in: they open network sessions and a
-            // broken TDLib must not break startup. The user enables them from
-            // the module list.
-            if (m.GetModuleType() == IModule.ModuleType.worker
-                    && PreferencesHelper.getIsActiveModule(m.GetModuleID())) {
+            // Every enabled module starts, transports included: they are still
+            // opt-in (the default is off), but once the user has switched one on
+            // it must come back after a restart, otherwise Telegram stops working
+            // while the dashboard claims it is connected.
+            if (PreferencesHelper.getIsActiveModule(m.GetModuleID())) {
                 running.add(m);
             }
         }

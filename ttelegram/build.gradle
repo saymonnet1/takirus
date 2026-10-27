@@ -43,7 +43,7 @@ android {
 dependencies {
     implementation project(':common')
     implementation project(':framework')
-    implementation project(':libtd')
+    api project(':libtd')
 
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.zxing:core:3.5.3'

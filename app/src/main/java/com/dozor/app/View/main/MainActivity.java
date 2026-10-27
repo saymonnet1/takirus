@@ -197,7 +197,8 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         if (!PreferencesHelper.getIsActiveModule(telegram.GetModuleID())) {
             moduleManager.SetModuleEnabled(telegram, true);
         }
-        telegram.OpenSettings();
+        startActivity(new android.content.Intent(this,
+                com.dozor.ttelegram.transporttelegram.ConnectActivity.class));
     }
 
     /** Refreshes every card; called on resume, on module events and on a 0.5 s tick. */
@@ -210,8 +211,15 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         tvDetectorDetails.setText(detectorDetails());
 
         boolean telegramOn = isModuleOn(CODE_TELEGRAM);
+        boolean authorized = false;
+        try {
+            com.dozor.ttelegram.transporttelegram.transport.TelegramTransport transport =
+                    com.dozor.ttelegram.transporttelegram.LoginActivity.GetTransport();
+            authorized = transport != null && transport.isAuthorized();
+        } catch (Throwable ignored) { }
+
         boolean paired = com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper.existsChatId();
-        if (!telegramOn) tvTelegram.setText(R.string.dashboard_telegram_off);
+        if (!telegramOn || !authorized) tvTelegram.setText(R.string.dashboard_telegram_off);
         else if (paired) tvTelegram.setText(R.string.dashboard_telegram_paired);
         else tvTelegram.setText(R.string.dashboard_telegram_enabled);
 

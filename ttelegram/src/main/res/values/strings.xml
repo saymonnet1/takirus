@@ -42,4 +42,17 @@
     <string name="ttm_proxy_socks5">SOCKS5</string>
     <string name="ttm_proxy_user">Username</string>
     <string name="ttm_proxy_pass">Password</string>
+    <string name="ttm_connect_title">Telegram connection</string>
+    <string name="ttm_connect_account_on">Account: connected</string>
+    <string name="ttm_connect_account_off">Account: not connected</string>
+    <string name="ttm_connect_chat_paired">Chat: paired, commands are accepted</string>
+    <string name="ttm_connect_chat_code">Chat: not paired. Send the code %1$s to this account from your own Telegram</string>
+    <string name="ttm_connect_chat_none">Chat: not paired</string>
+    <string name="ttm_connect_proxy">Proxy: %1$s</string>
+    <string name="ttm_connect_qr">Sign in with a QR code</string>
+    <string name="ttm_connect_code">Sign in with a phone code</string>
+    <string name="ttm_connect_settings">Sending and proxy settings</string>
+    <string name="ttm_connect_unpair">Unpair the chat</string>
+    <string name="ttm_connect_close">Back</string>
+    <string name="ttm_connect_not_ready">The Telegram client is still starting, try again in a moment</string>
 </resources>

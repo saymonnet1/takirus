@@ -77,6 +77,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private volatile long lastPongAt = System.currentTimeMillis();
     private long lastOnlineAt = 0;
     private boolean restarting;
+    /** The login screen is opened on request, not on every app start. */
+    private volatile boolean loginRequested;
     private long lastRestartAt = 0;
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
@@ -172,8 +174,20 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         return info != null && info.nextType != null;
     }
 
+    /** True once TDLib has completed authorisation. */
+    public boolean isAuthorized() {
+        return ready;
+    }
+
+    /** Opens the phone-number screen now; called from the Telegram hub. */
+    public void startLogin() {
+        loginRequested = true;
+        openLogin(LoginActivity._PARAM_PHONE);
+    }
+
     /** Starts the QR login flow; TDLib answers with a link to render as a QR code. */
     public void requestQrCode() {
+        loginRequested = true;
         diag("QR login requested");
         send(new TdApi.RequestQrCodeAuthentication(new long[0]), "requestQrCode");
     }
@@ -502,7 +516,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     break;
 
                 case TdApi.AuthorizationStateWaitPhoneNumber.CONSTRUCTOR:
-                    if (!sendPhoneIfKnown()) openLogin(LoginActivity._PARAM_PHONE);
+                    if (!sendPhoneIfKnown() && loginRequested) openLogin(LoginActivity._PARAM_PHONE);
                     break;
 
                 case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
@@ -550,6 +564,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     closeQr();
                     if (!ready) {
                         ready = true;
+                        loginRequested = false;
                         diag("authorised, ready to send");
                         if (PreferencesHelper.existsChatId()) {
                             mainHandler.post(new Runnable() {
