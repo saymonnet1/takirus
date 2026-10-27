@@ -8,7 +8,6 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -16,8 +15,6 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -26,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import delta2.system.common.FileLog;
 import delta2.system.common.FileStructure;
 import delta2.system.common.Helper;
 import delta2.system.framework.interfaces.ILogger;
@@ -41,11 +39,17 @@ public class MainService extends Service {
     public static final String CHANNEL_ID = "d2s_foreground";
     private static final long HEARTBEAT_SEC = 30L;
 
+    /**
+     * The detector needs a wake lock while it runs, but an unbounded one outlives
+     * a crashed process and drains the battery. Acquire with a timeout and renew
+     * it from the heartbeat instead.
+     */
+    private static final long WAKE_LOCK_TIMEOUT_MS = 10L * 60L * 1000L;
+
     ModuleManager moduleManager;
     static MainService instance;
 
     PowerManager.WakeLock wakeLock;
-    WifiManager.WifiLock wifiLock;
 
     private ScheduledExecutorService heartbeat;
 
@@ -64,14 +68,6 @@ public class MainService extends Service {
         startTime = Calendar.getInstance().getTimeInMillis();
 
         acquireWakeLock();
-
-        try {
-            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            if (wm != null) {
-                wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "d2s::MainService");
-                wifiLock.acquire();
-            }
-        } catch (Exception ignored) { }
 
         createNotificationChannel();
         if (!startForegroundSafely()) return;
@@ -118,7 +114,6 @@ public class MainService extends Service {
         stopHeartbeat();
         MainActivity.destroy();
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-        if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
         if (moduleManager != null) moduleManager.destroy();
         instance = null;
     }
@@ -129,7 +124,7 @@ public class MainService extends Service {
             if (pm != null) {
                 wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "d2s::MainService");
                 wakeLock.setReferenceCounted(false);
-                wakeLock.acquire();
+                wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
             }
         } catch (Exception e) {
             logger.error(e);
@@ -143,9 +138,7 @@ public class MainService extends Service {
                 @Override
                 public void run() {
                     try {
-                        File logDir = new File(FileStructure.GetLogPathDir());
-                        if (!logDir.exists()) logDir.mkdirs();
-                        File logFile = new File(logDir, "motion.log");
+                        renewWakeLockIfNeeded();
 
                         String line = HUMAN_TS.format(new Date())
                                 + " service alive, uptime=" + getWorkingTime()
@@ -153,10 +146,7 @@ public class MainService extends Service {
                                 + ", active=" + MediatorMD.IsActive()
                                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath()
                                 + "\n";
-                        try (FileWriter fw = new FileWriter(logFile, true)) {
-                            fw.write(line);
-                            fw.flush();
-                        }
+                        FileLog.append("motion.log", line);
                     } catch (Exception ignored) { }
                 }
             }, HEARTBEAT_SEC, HEARTBEAT_SEC, TimeUnit.SECONDS);
@@ -169,6 +159,17 @@ public class MainService extends Service {
         if (heartbeat != null) {
             heartbeat.shutdownNow();
             heartbeat = null;
+        }
+    }
+
+    /** The wake lock is acquired with a timeout, so the heartbeat keeps it alive. */
+    private void renewWakeLockIfNeeded() {
+        if (wakeLock == null || wakeLock.isHeld()) return;
+        try {
+            wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+            logger.info("wake lock renewed");
+        } catch (Exception e) {
+            logger.error(e);
         }
     }
 

@@ -1,9 +1,6 @@
 package delta2.system.common;
 
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
-import android.view.WindowManager;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -57,23 +54,6 @@ public class Helper {
             return res.toString();
         } catch (Exception ex) {
             return "";
-        }
-    }
-
-    public static void showDialog(Context c, String capt, String msg) {
-        try {
-            AlertDialog.Builder b = new AlertDialog.Builder(c)
-                    .setTitle(capt)
-                    .setMessage(msg)
-                    .setPositiveButton(android.R.string.yes, new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int which) { }
-                    })
-                    .setIcon(android.R.drawable.ic_dialog_alert);
-            AlertDialog dialog = b.create();
-            dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-            dialog.show();
-        } catch (Exception e) {
-            Helper.Ex2Log(e);
         }
     }
 }

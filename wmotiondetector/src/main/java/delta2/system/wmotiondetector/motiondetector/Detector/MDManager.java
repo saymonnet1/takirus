@@ -6,8 +6,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.util.Log;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -19,7 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import delta2.system.common.FileStructure;
+import delta2.system.common.FileLog;
 import delta2.system.common.Helper;
 import delta2.system.framework.interfaces.ILogger;
 import delta2.system.wmotiondetector.motiondetector.Common.RawPicture;
@@ -43,6 +41,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
 
     private Timer mTimer;
     private MDManagerTimerTask mTimerTask;
+    private long timerInterval = 0;
 
     /**
      * Frame analysis and JPEG encoding must not run on the camera callback
@@ -112,6 +111,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         mTimer = new Timer("d2s-md-tick", true);
         mTimerTask = new MDManagerTimerTask(this);
         long interval = Math.max(50, PreferencesHelper.getFrameInterval());
+        timerInterval = interval;
         mTimer.schedule(mTimerTask, 1000, interval);
         Log.i(TAG, "MD timer started, interval=" + interval + " ms");
     }
@@ -178,11 +178,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                         + ", delta=" + PreferencesHelper.getDelta()
                         + ", cameraAlive=" + (mMDCamera != null)
                         + "\n";
-                try (FileWriter fw = new FileWriter(
-                        new File(FileStructure.getLogDir(), "motion.log"), true)) {
-                    fw.write(line);
-                    fw.flush();
-                } catch (Exception ignored) { }
+                FileLog.append("motion.log", line);
                 Log.i(TAG, "MD frames processed: " + frameCounter);
             }
 
@@ -250,6 +246,14 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     private void applyDetectionState() {
         boolean active = PreferencesHelper.GetIsActive();
         MediatorMD.SetActive(active);
+
+        // Settings can change while the detector runs: pick the new interval up
+        // without waiting for a restart.
+        long wantedInterval = Math.max(50, PreferencesHelper.getFrameInterval());
+        if (wantedInterval != timerInterval) {
+            Log.i(TAG, "frame interval changed to " + wantedInterval + " ms");
+            timerStart();
+        }
 
         if (active != detectionActive) {
             detectionActive = active;

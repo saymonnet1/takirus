@@ -27,6 +27,8 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
      */
     private static final long BIND_RETRY_MS = 200L;
     private static final int BIND_RETRY_LIMIT = 25; // ~5 s
+    /** The status line shows live counters, so refresh it while visible. */
+    private static final long STATUS_TICK_MS = 500L;
 
     private static ModuleManager moduleManager;
     ListView modulesList;
@@ -35,6 +37,13 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private int bindAttempts;
+
+    private final Runnable statusTick = new Runnable() {
+        @Override public void run() {
+            updateState();
+            uiHandler.postDelayed(this, STATUS_TICK_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +56,14 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     protected void onResume() {
         super.onResume();
         tryBind();
+        uiHandler.removeCallbacks(statusTick);
+        uiHandler.post(statusTick);
+    }
+
+    @Override
+    protected void onPause() {
+        uiHandler.removeCallbacks(statusTick);
+        super.onPause();
     }
 
     @Override

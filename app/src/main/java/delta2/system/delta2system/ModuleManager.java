@@ -1,14 +1,9 @@
 package delta2.system.delta2system;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 
 import java.util.ArrayList;
-import java.util.Timer;
-import java.util.TimerTask;
 
-import delta2.system.common.Helper;
 import delta2.system.common.interfaces.module.IModule;
 import delta2.system.framework.common.Log;
 import delta2.system.framework.interfaces.ILogger;
@@ -36,9 +31,8 @@ public class ModuleManager {
     /** Modules with a live runtime; this is what the main screen lists. */
     private final ArrayList<IModule> running = new ArrayList<>();
 
-    /** All UI work happens on the main thread; the timer only nudges it. */
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
+    /** Module list events are raised on state changes only; the UI polls its own
+     *  status line while it is visible. */
     private INotifyChanged notifyChanged;
     public void SetNotifyChanged(INotifyChanged n){ notifyChanged = n; }
 
@@ -66,8 +60,6 @@ public class ModuleManager {
 
     public boolean CheckExistsActiveModule(){ return !running.isEmpty(); }
 
-    Timer timer;
-
     public void init() {
         for (IModule m : running) {
             try {
@@ -76,15 +68,10 @@ public class ModuleManager {
                 logger.error(e);
             }
         }
-        initTimerCheckState();
+        NotifyChanged();
     }
 
     public void destroy() {
-        if (timer != null) {
-            timer.cancel();
-            timer = null;
-        }
-
         for (IModule m : running) {
             try { m.destroy(); }
             catch (Exception e){ logger.error(e); }
@@ -113,25 +100,5 @@ public class ModuleManager {
             }
         }
         NotifyChanged();
-    }
-
-    private void initTimerCheckState(){
-        TimerTask timerTask = new TimerTask() {
-            @Override
-            public void run() {
-                mainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            NotifyChanged();
-                        } catch (Exception ex) {
-                            Helper.Ex2Log(ex);
-                        }
-                    }
-                });
-            }
-        };
-        timer = new Timer();
-        timer.schedule(timerTask, 0, 400);
     }
 }
