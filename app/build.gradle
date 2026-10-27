@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Release signing: the keystore and its password live in keystore.properties,
+// which is git-ignored. Without that file the release build stays unsigned
+// (useful for CI checks), debug builds are unaffected.
+def keystoreFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystoreFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystoreFile))
+}
+
 android {
     namespace 'com.dozor.app'
     compileSdkVersion 34
@@ -18,9 +27,26 @@ android {
         versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // No shrinking yet: TDLib is reached through JNI, so minification is a
+            // separate step that needs its own testing round.
             minifyEnabled false
+            shrinkResources false
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
