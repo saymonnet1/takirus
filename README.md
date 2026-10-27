@@ -107,11 +107,11 @@ Activity не запускает (с Android 10 это запрещено).
 |---|---|---|---|
 | `wmotiondetector` | `wmd` | детектор движения, фото в галерею | `info`, `start`, `stop`, `turn`, `get/set delta`, `get/set camera`, `get/set size`, `get/set angle`, `photo` |
 | `ttelegram` | `ttm` | транспорт Telegram (userbot на TDLib) | — (доставляет команды и ответы) |
-| `whardwareinfo` | `whi` | батарея, CPU, сеть | `info` (общая), `whi set notify power on|off`, `whi set notify connection on|off` |
+| `whardwareinfo` | `whi` | батарея, CPU, сеть | `info` (общая), `set notify power on|off`, `set notify connection on|off` |
 
-Команды приходят из чата Telegram текстом. `info` — общая: на неё по очереди
-отвечают все модули (детектор, затем hardware), поэтому ответ приходит несколькими
-сообщениями. Остальные команды адресные: у hardware — с префиксом `whi`.
+Команды приходят из чата Telegram текстом и не имеют префиксов модулей. `info` —
+общая: на неё по очереди отвечают все модули, у которых она есть (детектор, затем
+hardware), поэтому ответ приходит несколькими сообщениями. `help` показывает список.
 
 ## Модули
 ## Настройки

@@ -706,7 +706,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         boolean handled = CommandBus.dispatch(text, responder);
         if (!handled) {
             SendMessage(MessageFactory.GetMessageSendText(
-                    "unknown command. try: info, start, stop, turn, get/set delta|camera|size|angle, photo"));
+                    "unknown command. send help for the full list"));
         }
         if (receiver != null) {
             receiver.OnReceiveMessage(MessageFactory.GetMessageSendText(text));

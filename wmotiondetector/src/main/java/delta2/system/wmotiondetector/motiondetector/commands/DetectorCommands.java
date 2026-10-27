@@ -48,10 +48,10 @@ public class DetectorCommands implements CommandBus.Handler {
             + "get camera | set camera <n>\n"
             + "get size | set size <n>\n"
             + "get angle | set angle <n>\n"
-            + "\nhardware module:\n"
-            + "whi info\n"
-            + "whi set notify power on|off\n"
-            + "whi set notify connection on|off";
+            + "\nhardware module (also global):\n"
+            + "info — battery, cpu, network\n"
+            + "set notify power on|off\n"
+            + "set notify connection on|off";
 
     private final Context context;
 

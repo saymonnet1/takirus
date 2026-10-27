@@ -16,13 +16,13 @@ import delta2.system.whardwareinfo.hardwareinfo.preferences.PreferencesHelper;
  * generation used:
  *
  *   info                          (answered by every module, in order)
- *   whi set notify power on|off
- *   whi set notify connection on|off
+ *   set notify power on|off
+ *   set notify connection on|off
  */
 public class HardwareCommands implements CommandBus.Handler {
 
-    /** Every hardware command is addressed as "whi <command>". */
-    public static final String MODULE_PREFIX = "whi ";
+    /** Kept only so an old "whi info" does not become an unknown command. */
+    private static final String LEGACY_PREFIX = "whi ";
 
     private final Context context;
 
@@ -40,10 +40,8 @@ public class HardwareCommands implements CommandBus.Handler {
         command = command.replaceAll("\\s+", " ").toLowerCase(java.util.Locale.US);
         if (command.isEmpty()) return false;
 
-        // "info" is a shared command: every module answers it, one after another.
-        // The "whi " prefix stays supported for explicitness and still selects
-        // this module only.
-        if (command.startsWith(MODULE_PREFIX)) command = command.substring(MODULE_PREFIX.length()).trim();
+        // Commands are global now: "info" is answered by every module that has it.
+        if (command.startsWith(LEGACY_PREFIX)) command = command.substring(LEGACY_PREFIX.length()).trim();
         if (command.isEmpty()) return false;
 
         if ("info".equals(command)) {
