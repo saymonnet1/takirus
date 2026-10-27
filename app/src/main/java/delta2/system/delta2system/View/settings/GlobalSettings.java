@@ -76,7 +76,7 @@ public class GlobalSettings extends AppCompatActivity {
     }
 
     private void connectToAdapter(){
-        adapter = new ModuleAllAdapter(this, R.layout.list_item_select, moduleManager.GetAllModules());
+        adapter = new ModuleAllAdapter(this, R.layout.list_item_select, moduleManager.GetAllModules(), moduleManager);
         modulesList = findViewById(R.id.modulsList);
         modulesList.setAdapter(adapter);
     }

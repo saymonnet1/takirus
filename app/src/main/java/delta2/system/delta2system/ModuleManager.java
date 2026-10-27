@@ -16,11 +16,11 @@ import delta2.system.framework.interfaces.ILogger;
 /**
  * Owns module lifetime.
  *
- * Modules are created and initialised once, when the service starts, and live
- * until it stops. They are never switched off from the UI: a module keeps its
- * settings (camera, size, rotation, delta) and must stay controllable even
- * while its work is paused — a transport module will later drive it remotely
- * regardless of the running state.
+ * Modules are created once when the service starts and stay in the registry
+ * forever; switching a module off only destroys its runtime (camera released,
+ * timers stopped) and keeps the entry, so the module can be switched back on
+ * and its settings stay reachable. A future transport module will drive the
+ * same entries remotely.
  *
  * Turning detection on and off is a runtime flag inside the module, not a
  * lifecycle operation.
@@ -31,7 +31,10 @@ public class ModuleManager {
 
     protected ILogger logger = Log.Instance();
 
+    /** Every known module, enabled or not: this is the registry. */
     private final ArrayList<IModule> modules = new ArrayList<>();
+    /** Modules with a live runtime; this is what the main screen lists. */
+    private final ArrayList<IModule> running = new ArrayList<>();
 
     /** All UI work happens on the main thread; the timer only nudges it. */
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -49,19 +52,24 @@ public class ModuleManager {
 
         // Only the motion detector module is wired in this build.
         modules.add(new delta2.system.wmotiondetector.Module(context));
+
+        for (IModule m : modules) {
+            if (PreferencesHelper.getIsActiveModule(m.GetModuleID()))
+                running.add(m);
+        }
     }
 
     public ArrayList<IModule> GetAllModules(){ return modules; }
 
-    /** The module list is the module registry: modules are always present. */
-    public ArrayList<IModule> GetModules(){ return modules; }
+    /** Modules that are switched on; the main screen lists these. */
+    public ArrayList<IModule> GetModules(){ return running; }
 
-    public boolean CheckExistsActiveModule(){ return !modules.isEmpty(); }
+    public boolean CheckExistsActiveModule(){ return !running.isEmpty(); }
 
     Timer timer;
 
     public void init() {
-        for (IModule m : modules) {
+        for (IModule m : running) {
             try {
                 m.init();
             } catch (Exception e) {
@@ -77,10 +85,34 @@ public class ModuleManager {
             timer = null;
         }
 
-        for (IModule m : modules) {
+        for (IModule m : running) {
             try { m.destroy(); }
             catch (Exception e){ logger.error(e); }
         }
+    }
+
+    /**
+     * Switches a module on or off. The entry stays in the registry; only the
+     * module runtime is created or destroyed.
+     */
+    public void SetModuleEnabled(IModule m, boolean enabled) {
+        if (m == null) return;
+
+        PreferencesHelper.setIsActiveModule(m.GetModuleID(), enabled);
+
+        if (enabled) {
+            if (!running.contains(m)) {
+                running.add(m);
+                logger.info("module " + m.GetShortName() + " enabled");
+                try { m.init(); } catch (Exception e) { logger.error(e); }
+            }
+        } else {
+            if (running.remove(m)) {
+                logger.info("module " + m.GetShortName() + " disabled");
+                try { m.destroy(); } catch (Exception e) { logger.error(e); }
+            }
+        }
+        NotifyChanged();
     }
 
     private void initTimerCheckState(){
