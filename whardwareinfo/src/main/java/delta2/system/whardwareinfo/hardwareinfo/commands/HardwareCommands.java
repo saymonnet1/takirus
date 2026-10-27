@@ -15,7 +15,7 @@ import delta2.system.whardwareinfo.hardwareinfo.preferences.PreferencesHelper;
  * Remote commands of the hardware module, with the same texts the previous
  * generation used:
  *
- *   whi info
+ *   info                          (answered by every module, in order)
  *   whi set notify power on|off
  *   whi set notify connection on|off
  */
@@ -38,10 +38,10 @@ public class HardwareCommands implements CommandBus.Handler {
         if (command.startsWith("/")) command = command.substring(1).trim();
         if (command.isEmpty()) return false;
 
-        // Both this module and the detector know "info": the module prefix keeps
-        // the answers unambiguous ("whi info" vs plain "info" for the detector).
-        if (!command.startsWith(MODULE_PREFIX)) return false;
-        command = command.substring(MODULE_PREFIX.length()).trim();
+        // "info" is a shared command: every module answers it, one after another.
+        // The "whi " prefix stays supported for explicitness and still selects
+        // this module only.
+        if (command.startsWith(MODULE_PREFIX)) command = command.substring(MODULE_PREFIX.length()).trim();
         if (command.isEmpty()) return false;
 
         if ("info".equals(command)) {

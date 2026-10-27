@@ -1,15 +1,19 @@
 package delta2.system.common.commands;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Minimal command bus between transports and worker modules.
  *
  * The previous generation routed commands through IBus + ICommandManager +
  * ExeCmdManager. That whole stack is gone, so this keeps the same idea with a
- * fraction of the code: a transport dispatches a text command, the module that
- * registered for it executes it and answers through the responder.
+ * fraction of the code: a transport dispatches a text command, every module
+ * that recognises it executes it and answers through the responder.
+ *
+ * Handlers are kept in registration order, so a command shared by several
+ * modules (for example "info") produces one answer per module, in a stable
+ * order: detector first, then the hardware module.
  *
  * Command texts are kept compatible with the old detector ("start", "stop",
  * "info", "set delta 12", "get camera", ...), so nothing has to be relearned.
@@ -28,28 +32,55 @@ public final class CommandBus {
         boolean onCommand(String command, Responder responder);
     }
 
-    private static final Map<String, Handler> HANDLERS = new ConcurrentHashMap<>();
+    private static final class Entry {
+        final String moduleCode;
+        final Handler handler;
+
+        Entry(String moduleCode, Handler handler) {
+            this.moduleCode = moduleCode;
+            this.handler = handler;
+        }
+    }
+
+    private static final List<Entry> HANDLERS = new CopyOnWriteArrayList<>();
 
     private CommandBus() { }
 
+    /** Registration order is preserved: it defines the answer order. */
     public static void register(String moduleCode, Handler handler) {
-        if (moduleCode != null && handler != null) HANDLERS.put(moduleCode, handler);
+        if (moduleCode == null || handler == null) return;
+        for (Entry entry : HANDLERS) {
+            if (moduleCode.equals(entry.moduleCode)) {
+                HANDLERS.remove(entry);
+                break;
+            }
+        }
+        HANDLERS.add(new Entry(moduleCode, handler));
     }
 
     public static void unregister(String moduleCode) {
-        if (moduleCode != null) HANDLERS.remove(moduleCode);
+        if (moduleCode == null) return;
+        for (Entry entry : HANDLERS) {
+            if (moduleCode.equals(entry.moduleCode)) {
+                HANDLERS.remove(entry);
+                return;
+            }
+        }
     }
 
     /**
-     * Offers the command to every registered module. Returns true when at least
-     * one of them handled it.
+     * Offers the command to every registered module, in registration order.
+     * A shared command, such as "info", is answered by each module that
+     * recognises it.
+     *
+     * @return true when at least one module handled the command.
      */
     public static boolean dispatch(String command, Responder responder) {
         if (command == null) return false;
         boolean handled = false;
-        for (Handler handler : HANDLERS.values()) {
+        for (Entry entry : HANDLERS) {
             try {
-                if (handler.onCommand(command, responder)) handled = true;
+                if (entry.handler.onCommand(command, responder)) handled = true;
             } catch (Exception ignored) {
                 // One broken module must not swallow commands for the others.
             }
