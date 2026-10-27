@@ -7,7 +7,7 @@
     <string name="ttm_send_code">Отправьте это число со своего аккаунта Telegram на аккаунт детектора. Первый чат, приславший его, станет единственным, куда детектор отвечает.</string>
     <string name="ttm_phone_need">Введите номер в интернациональном формате. Используейте номер телефона который не используется в основном телеграме.</string>
     <string name="ttm_code_need">" Введите код для телеграмм. Он придет в смс или другой детектор дельта (или телеграмма) на регистрационный номер"</string>
-    <string name="ttm_notify_online">Поддерживать статус онлдайн</string>
+    <string name="ttm_notify_online">Показывать аккаунт онлайн (статус отправляется каждые 5 минут)</string>
     <string name="ttm_del_register_data">Удалить данные регистрации</string>
     <string name="use_to_send">использовать для отправки</string>
     <string name="ttm_resend_code">Отправить код ещё раз</string>

@@ -7,7 +7,7 @@
     <string name="ttm_send_code">Надішліть це число зі свого акаунта Telegram на акаунт детектора. Перший чат, що надішле його, стане єдиним, куди детектор відповідає.</string>
     <string name="ttm_phone_need">Введдіть номер телефону в інтернаціональному форматі. Використовуйте номер який не використовується в основному аккаунті телеграм.</string>
     <string name="ttm_code_need">Введіть код телеграм. Він прийде в реєстраційний номер sms або іншої дельти детектора (або телеграми).</string>
-    <string name="ttm_notify_online">Підтримувати статус онлайн</string>
+    <string name="ttm_notify_online">Показувати акаунт онлайн (статус надсилається кожні 5 хвилин)</string>
     <string name="ttm_del_register_data">Delete registration</string>
     <string name="use_to_send">використовувати для надсилання</string>
     <string name="ttm_resend_code">Надіслати код ще раз</string>

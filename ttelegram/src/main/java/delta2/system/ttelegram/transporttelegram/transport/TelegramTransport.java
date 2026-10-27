@@ -63,6 +63,20 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private String lastSent = "";
     private String qrShownLink = "";
     private String pairingCode = "";
+
+    /** Online status heartbeat, the same 5 minute cadence the old build used. */
+    private static final long ONLINE_INTERVAL_MS = 5 * 60 * 1000L;
+    /** Liveness probe: ask TDLib for the current user once a minute. */
+    private static final long PING_INTERVAL_MS = 60 * 1000L;
+    /** No answer for this long means the session is dead and must be recreated. */
+    private static final long PONG_TIMEOUT_MS = 5 * 60 * 1000L;
+
+    private volatile long lastUpdateAt = System.currentTimeMillis();
+    private long lastPingAt = 0;
+    private volatile long lastPongAt = System.currentTimeMillis();
+    private long lastOnlineAt = 0;
+    private boolean restarting;
+    private long lastRestartAt = 0;
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
     public TelegramTransport(Context c, IMessageReceiver r) {
@@ -398,6 +412,36 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         }, 1000, 1000);
     }
 
+    /** Recreates the client without touching the local session: commands flow again. */
+    private void restartClient() {
+        if (restarting) return;
+        // Guard against a restart loop: closing a client can wobble its state a bit.
+        long now = System.currentTimeMillis();
+        if (now - lastRestartAt < 30_000L) return;
+        lastRestartAt = now;
+        restarting = true;
+        try {
+            Client old = client;
+            client = null;
+            if (old != null) {
+                try { old.send(new TdApi.Close(), null); } catch (Exception ignored) { }
+            }
+            ready = false;
+            authState = null;
+            parametersSent = false;
+            loginShownFor = "";
+            stopPump();
+            connect();
+            lastUpdateAt = System.currentTimeMillis();
+            lastPongAt = System.currentTimeMillis();
+            lastPingAt = 0;
+        } catch (Throwable e) {
+            logger.error(e);
+        } finally {
+            restarting = false;
+        }
+    }
+
     private void stopPump() {
         if (pumpTimer != null) pumpTimer.cancel();
         pumpTimer = null;
@@ -406,6 +450,28 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private synchronized void pump() {
         TdApi.AuthorizationState state = authState;
         if (state == null || client == null) return;
+
+        long now = System.currentTimeMillis();
+
+        if (ready) {
+            // Keep the account online only when the user asked for it.
+            if (PreferencesHelper.GetNotifyOnline() && now - lastOnlineAt > ONLINE_INTERVAL_MS) {
+                lastOnlineAt = now;
+                send(new TdApi.SetOption("online", new TdApi.OptionValueBoolean(true)), null);
+            }
+
+            // A dead session does not report anything, so it is probed actively:
+            // GetMe is cheap and its answer proves the session still works.
+            if (now - lastPingAt > PING_INTERVAL_MS) {
+                lastPingAt = now;
+                send(new TdApi.GetMe(), null);
+            }
+            if (now - lastPongAt > PONG_TIMEOUT_MS) {
+                diag("no answer from TDLib for " + ((now - lastPongAt) / 60000) + " min, recreating the client");
+                restartClient();
+                return;
+            }
+        }
 
         try {
             switch (state.getConstructor()) {
@@ -455,7 +521,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
                 case TdApi.AuthorizationStateClosed.CONSTRUCTOR:
                     ready = false;
-                    logger.warn("ttelegram: TDLib client closed");
+                    if (client != null) {
+                        diag("TDLib client closed, recreating it");
+                        restartClient();
+                    }
                     break;
 
                 case TdApi.AuthorizationStateReady.CONSTRUCTOR:
@@ -659,6 +728,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                 }
 
                 case TdApi.UpdateNewMessage.CONSTRUCTOR: {
+                    lastUpdateAt = System.currentTimeMillis();
                     TdApi.Message message = ((TdApi.UpdateNewMessage) object).message;
                     if (message != null) onNewMessage(message);
                     break;
@@ -667,6 +737,17 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                 case TdApi.Error.CONSTRUCTOR:
                     logger.error("ttelegram: " + ((TdApi.Error) object).message);
                     break;
+
+                case TdApi.User.CONSTRUCTOR:
+                    lastPongAt = System.currentTimeMillis();
+                    break;
+
+                case TdApi.UpdateConnectionState.CONSTRUCTOR: {
+                    TdApi.ConnectionState s = ((TdApi.UpdateConnectionState) object).state;
+                    lastUpdateAt = System.currentTimeMillis();
+                    diag("connection: " + (s == null ? "null" : s.getClass().getSimpleName()));
+                    break;
+                }
 
                 default:
                     break;
