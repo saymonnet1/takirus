@@ -24,3 +24,6 @@ Thumbs.db
 *.hprof
 *.log
 !time.log
+
+# Prebuilt TDLib natives are produced by tools/build-tdlib-android.ps1, not committed
+libtd/src/main/libs/

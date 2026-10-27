@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Transport module (Telegram userbot) needs the network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Camera frames are read in a foreground service, hence the camera FGS type.
          No network permission: this build has no transport, everything stays on device. -->
     <uses-permission android:name="android.permission.CAMERA" />

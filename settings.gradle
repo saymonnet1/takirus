@@ -1,6 +1,7 @@
 include ':app'
 include ':common'
 include ':framework'
+include ':libtd'
+include ':ttelegram'
 include ':wmotiondetector'
 rootProject.name = 'delta2system'
-

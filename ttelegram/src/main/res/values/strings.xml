@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ttm_module_name">Telegram transport</string>
+
+    <string name="ttm_phone">Phone</string>
+
+    <string name="ttm_code">Telegram code</string>
+
+    <string name="ttm_send_code">Send this code from your main device  from telegram to the registration number of the detector</string>
+
+    <string name="ttm_phone_need">Enter the phone number in the international format.\nUse the wrong phone number to which telegrams are registered!</string>
+
+    <string name="ttm_password">Password</string>
+    <string name="ttm_code_need">Enter the code for the telegrams.\\nHe will come in sms or another detector delta (or telegram) to the registration number</string>
+    <string name="ttm_notify_online">keep online status</string>
+    <string name="use_to_send">use to send</string>
+    <string name="ttm_del_register_data">Delete registration data</string>
+
+</resources>

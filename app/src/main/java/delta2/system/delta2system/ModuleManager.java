@@ -44,12 +44,17 @@ public class ModuleManager {
     public ModuleManager(Context c){
         context = c != null ? c.getApplicationContext() : null;
 
-        // Only the motion detector module is wired in this build.
         modules.add(new delta2.system.wmotiondetector.Module(context));
+        modules.add(new delta2.system.ttelegram.Module(context));
 
         for (IModule m : modules) {
-            if (PreferencesHelper.getIsActiveModule(m.GetModuleID()))
+            // Transport modules are opt-in: they open network sessions and a
+            // broken TDLib must not break startup. The user enables them from
+            // the module list.
+            if (m.GetModuleType() == IModule.ModuleType.worker
+                    && PreferencesHelper.getIsActiveModule(m.GetModuleID())) {
                 running.add(m);
+            }
         }
     }
 
