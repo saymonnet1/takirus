@@ -81,6 +81,10 @@ public class GlobalSettings extends AppCompatActivity {
         modulesList.setAdapter(adapter);
     }
 
+    public void onAboutClick(View v) {
+        startActivity(new android.content.Intent(this, com.dozor.app.View.AboutActivity.class));
+    }
+
     public void OnExitAndRun(View v){
         StarterApp.StartApp(this);
         finish();

@@ -16,9 +16,11 @@ import java.util.ArrayList;
 
 import com.dozor.common.Helper;
 import com.dozor.app.MainService;
+import com.dozor.app.PreferencesHelper;
 import com.dozor.app.R;
 import com.dozor.app.View.main.MainActivity;
 import com.dozor.app.View.settings.GlobalSettings;
+import com.dozor.app.View.onboarding.OnboardingActivity;
 
 public class StarterApp extends Activity {
 
@@ -44,6 +46,12 @@ public class StarterApp extends Activity {
         setContentView(R.layout.activity_starter_app);
 
         Helper.setWorkDir(this.getFilesDir());
+
+        if (!PreferencesHelper.isOnboardingAccepted()) {
+            startActivity(new Intent(this, OnboardingActivity.class));
+            finish();
+            return;
+        }
 
         if (getIntent().getBooleanExtra(_SHOW_SETTINGS, false)) {
             startActivity(new Intent(this, GlobalSettings.class));

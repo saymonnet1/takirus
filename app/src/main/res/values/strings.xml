@@ -26,4 +26,14 @@
     <string name="detection_off">Detection: off</string>
     <string name="module_disabled">Module off</string>
     <string name="module_enabled">Module on</string>
+    <string name="onboarding_title">Dozor — camera motion detector</string>
+    <string name="onboarding_what">The app watches the camera and reports motion. When something moves it saves a frame and, if Telegram is connected, sends the photo with the time and the motion level to your chat. You can also ask for a photo, switch detection on or off and change settings from the chat.</string>
+    <string name="onboarding_camera_warning">The camera works in the background while detection is enabled. Android always shows a permanent notification about it, and detection can be stopped at any time from the notification or from the app. Do not point the camera at people without their consent — in many countries that is illegal.</string>
+    <string name="onboarding_accept">I have read and accept the terms</string>
+    <string name="onboarding_details">Read the disclaimer and licenses</string>
+    <string name="about_title">About, disclaimer, licenses</string>
+    <string name="about_disclaimer">This app observes a room and sends frames through Telegram. Responsibility for how it is used lies with the user: recording people without their consent may be illegal where you live. The app stores photos only in the chat it sends them to and in the folder you choose; the developers do not collect, receive or store your images, messages or account data. The software is provided "as is", without any warranty, and the developers are not liable for any damage caused by its use or by its inability to work.</string>
+    <string name="about_licenses_intro">This build includes third-party components distributed under the following licenses:</string>
+    <string name="about_tdlib_text">TDLib is used under the Boost Software License 1.0. The full text follows:</string>
+    <string name="about_close">Close</string>
 </resources>

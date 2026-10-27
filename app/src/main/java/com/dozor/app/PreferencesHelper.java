@@ -66,6 +66,17 @@ public class PreferencesHelper extends PreferencesHelperBase {
         new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).setBool(true);
     }
 
+    /** The start screen is accepted once; changing the terms can reset this flag. */
+    public static boolean isOnboardingAccepted() {
+        ensureInit();
+        return new PreferenceValue(mSettings, "ONBOARDING_ACCEPTED", false).getBool();
+    }
+
+    public static void setOnboardingAccepted(boolean accepted) {
+        ensureInit();
+        new PreferenceValue(mSettings, "ONBOARDING_ACCEPTED", false).setBool(accepted);
+    }
+
     public static boolean getIsActiveModule(String moduleId) {
         ensureInit();
         PreferenceValue p = new PreferenceValue(mSettings, moduleId, false);

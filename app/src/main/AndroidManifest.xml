@@ -45,6 +45,13 @@
             android:exported="false"
             android:foregroundServiceType="camera" />
 
+        <activity
+            android:name=".View.onboarding.OnboardingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".View.AboutActivity"
+            android:exported="false" />
+
         <activity android:name=".View.StarterApp"
             android:label="@string/app_name"
             android:exported="true">
