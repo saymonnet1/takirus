@@ -64,6 +64,15 @@ public class MediatorMD {
     public static void SetInfo(String i) { _info = i; }
     public static String GetInfo() { return _info; }
 
+    /**
+     * Whether the detector module is actually running. Owned by the app-level
+     * ModuleManager, read by the settings screen so that the on/off control has
+     * a single source of truth.
+     */
+    private static volatile boolean _active = true;
+    public static void SetActive(boolean active) { _active = active; }
+    public static boolean IsActive() { return _active; }
+
     private static IGetWorkingTime _GetWorkingTime;
     public static void setGetWorkingTime(IGetWorkingTime m) { _GetWorkingTime = m; }
     public static long GetWorkingTime() {

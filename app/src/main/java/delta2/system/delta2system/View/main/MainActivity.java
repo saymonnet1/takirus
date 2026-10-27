@@ -15,6 +15,7 @@ import delta2.system.delta2system.MainService;
 import delta2.system.delta2system.ModuleManager;
 import delta2.system.delta2system.R;
 import delta2.system.delta2system.View.StarterApp;
+import delta2.system.delta2system.View.settings.GlobalSettings;
 import delta2.system.wmotiondetector.motiondetector.Mediator.MediatorMD;
 
 public class MainActivity extends AppCompatActivity implements INotifyChanged {
@@ -120,6 +121,9 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     }
 
     public void OnSettingsClick(View v){
+        // The settings screen lists all modules, including the stopped ones, so
+        // the detector can be switched back on from there.
+        GlobalSettings.init(moduleManager);
         StarterApp.StartSettings(this);
         finish();
     }

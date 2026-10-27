@@ -11,7 +11,6 @@ import android.widget.ListView;
 import android.widget.Spinner;
 
 import delta2.system.common.Log.L;
-import delta2.system.delta2system.MainService;
 import delta2.system.delta2system.ModuleManager;
 import delta2.system.delta2system.PreferencesHelper;
 import delta2.system.delta2system.R;
@@ -30,8 +29,8 @@ public class GlobalSettings extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_global_settings);
 
-        MainService.stopApp();
-
+        // Opening settings must not kill the running detector: the module list
+        // here is how the detector is switched back on after being stopped.
         L.log.debug("open");
 
         if (moduleManager != null) connectToAdapter();

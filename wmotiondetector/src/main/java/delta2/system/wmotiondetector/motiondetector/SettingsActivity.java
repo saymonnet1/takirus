@@ -147,7 +147,7 @@ public class SettingsActivity extends AppCompatActivity
         // The button is an action, so it names what a tap will do; the state is
         // shown separately above it, so the screen never reads as "Стоп" while
         // the detector is actually running.
-        boolean running = PreferencesHelper.GetIsActive();
+        boolean running = MediatorMD.IsActive();
         btStartStop.setText(running ? R.string.wmd_stop : R.string.wmd_start);
         tvDetectorState.setText(getString(R.string.wmd_state_label,
                 getString(running ? R.string.wmd_state_running : R.string.wmd_state_stopped)));
@@ -194,9 +194,13 @@ public class SettingsActivity extends AppCompatActivity
     }
 
     public void onStartStopClick(View view) {
-        PreferencesHelper.SetIsActive(!PreferencesHelper.GetIsActive());
+        // The app-level ModuleManager owns module lifecycle, so it is asked to
+        // start/stop the detector for real (camera released), not just to flip
+        // a local flag.
+        MediatorMD.OnCommandExcecuted("toggle-active");
+        boolean running = MediatorMD.IsActive();
         setStartStop();
-        if (!PreferencesHelper.GetIsActive()) start_stop_preview(false);
+        if (!running) start_stop_preview(false);
     }
 
     public void onSaveDeltaClick(View view) {
