@@ -73,7 +73,11 @@
     <string name="exit_confirm_cancel">Cancel</string>
     <string name="dashboard_telegram_revoked">Session terminated — sign in again</string>
     <string name="settings_background">Background</string>
-    <string name="settings_background_hint">For the detector to come back after a reboot, allow the app to run in the background. On ColorOS, Realme and OPPO also enable auto-start in the phone manager.</string>
+    <string name="settings_background_hint">For the detector to come back after a reboot: turn off battery optimisation, choose the unrestricted power mode (on ColorOS: Settings > Battery > Dozor) and enable auto-start (Phone manager > Auto-start > Dozor). The auto-start list is protected by the system, so it has to be opened manually.</string>
     <string name="settings_allow_background">Allow background work</string>
     <string name="settings_system_app">App settings in the system</string>
+    <string name="settings_autostart_vendor">Allow auto-start in the system</string>
+    <string name="settings_autostart_vendor_fail">The phone manager protects its auto-start list from apps. Open Phone manager > Auto-start and allow Dozor there.</string>
+    <string name="settings_autostart_vendor_hint">On ColorOS, Realme and OPPO auto-start is off by default. Open the auto-start list and allow Dozor, otherwise the app may not come back after a reboot.</string>
+    <string name="settings_battery_settings">Battery settings</string>
 </resources>

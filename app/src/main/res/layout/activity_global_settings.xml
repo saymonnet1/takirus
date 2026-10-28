@@ -260,12 +260,28 @@
                 android:textSize="13sp" />
 
             <Button
+                android:id="@+id/btBatterySettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_battery_settings"
+                android:onClick="onBatterySettingsClick" />
+
+            <Button
                 android:id="@+id/btBatteryOptimization"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/settings_allow_background"
                 android:onClick="onBatteryOptimizationClick" />
+
+            <Button
+                android:id="@+id/btAutoStartVendor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_autostart_vendor"
+                android:onClick="onVendorAutostartClick" />
 
             <Button
                 android:id="@+id/btAppSystemSettings"

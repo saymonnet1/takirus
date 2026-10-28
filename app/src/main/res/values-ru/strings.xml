@@ -67,7 +67,11 @@
     <string name="exit_confirm_cancel">Отмена</string>
     <string name="dashboard_telegram_revoked">Сессия завершена — войдите заново</string>
     <string name="settings_background">Работа в фоне</string>
-    <string name="settings_background_hint">Чтобы детектор запускался после перезагрузки, разрешите приложению работу в фоне. На ColorOS, Realme и OPPO дополнительно включите автозапуск в диспетчере телефона.</string>
+    <string name="settings_background_hint">Чтобы детектор запускался после перезагрузки: отключите оптимизацию батареи, выберите режим без ограничений (на ColorOS: Настройки > Батарея > Дозор) и включите автозапуск (Диспетчер телефона > Автозапуск > Дозор). Список автозапуска защищён системой, поэтому открыть его может только пользователь.</string>
     <string name="settings_allow_background">Разрешить работу в фоне</string>
     <string name="settings_system_app">Настройки приложения в системе</string>
+    <string name="settings_autostart_vendor">Разрешить автозапуск в системе</string>
+    <string name="settings_autostart_vendor_fail">Диспетчер телефона не открывает список автозапуска для приложений. Откройте Диспетчер телефона > Автозапуск и разрешите Дозор вручную.</string>
+    <string name="settings_autostart_vendor_hint">На ColorOS, Realme и OPPO автозапуск по умолчанию выключен. Откройте список автозапуска и разрешите Дозор, иначе после перезагрузки приложение может не запуститься.</string>
+    <string name="settings_battery_settings">Настройки батареи</string>
 </resources>

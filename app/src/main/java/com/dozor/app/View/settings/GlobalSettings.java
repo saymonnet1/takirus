@@ -159,6 +159,18 @@ public class GlobalSettings extends AppCompatActivity {
         }
     }
 
+    /** The system list where the app can be marked as not optimised. */
+    public void onBatterySettingsClick(View v) {
+        com.dozor.app.VendorAutostart.openBatterySettings(this);
+    }
+
+    /** ColorOS/MIUI/EMUI keep their auto-start switches in their own screens. */
+    public void onVendorAutostartClick(View v) {
+        if (com.dozor.app.VendorAutostart.open(this)) return;
+        android.widget.Toast.makeText(this, R.string.settings_autostart_vendor_fail,
+                android.widget.Toast.LENGTH_LONG).show();
+    }
+
     /** App details, where vendor skins keep their own background switches. */
     public void onSystemSettingsClick(View v) {
         startSystemSettings();

@@ -44,6 +44,16 @@ public class PreferencesHelper extends PreferencesHelperBase {
         new PreferenceValue(mSettings, "BATTERY_OPT_ASKED", false).setBool(true);
     }
 
+    public static boolean isVendorAutostartAsked() {
+        ensureInit();
+        return new PreferenceValue(mSettings, "VENDOR_AUTOSTART_ASKED", false).getBool();
+    }
+
+    public static void setVendorAutostartAsked() {
+        ensureInit();
+        new PreferenceValue(mSettings, "VENDOR_AUTOSTART_ASKED", false).setBool(true);
+    }
+
     public static boolean getAutoStart() {
         ensureInit();
         return _autoStart.getBool();

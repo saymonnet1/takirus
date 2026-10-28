@@ -17,6 +17,7 @@ import com.dozor.app.MainService;
 import com.dozor.app.ModuleManager;
 import com.dozor.app.PreferencesHelper;
 import com.dozor.app.R;
+import com.dozor.app.VendorAutostart;
 import com.dozor.app.View.StarterApp;
 import com.dozor.app.View.settings.GlobalSettings;
 import com.dozor.common.interfaces.module.IModule;
@@ -70,6 +71,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     protected void onResume() {
         super.onResume();
         askBatteryOptimization();
+        askVendorAutostart();
         tryBind();
         uiHandler.removeCallbacks(statusTick);
         uiHandler.post(statusTick);
@@ -134,6 +136,30 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             intent.setData(android.net.Uri.parse("package:" + getPackageName()));
             startActivity(intent);
         } catch (Exception ignored) { }
+    }
+
+    /**
+     * Vendor skins ship auto-start switched off. Android offers no API to read or
+     * change it, so the app asks once and opens the right screen.
+     */
+    private void askVendorAutostart() {
+        if (PreferencesHelper.isVendorAutostartAsked()) return;
+        if (!PreferencesHelper.getAutoStart()) return;
+        if (!VendorAutostart.isIgnoringBatteryOptimizations(this)) return;
+
+        PreferencesHelper.setVendorAutostartAsked();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.settings_autostart_vendor)
+                .setMessage(R.string.settings_autostart_vendor_hint)
+                .setPositiveButton(R.string.settings_autostart_vendor,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                VendorAutostart.open(MainActivity.this);
+                            }
+                        })
+                .setNegativeButton(R.string.exit_confirm_cancel, null)
+                .show();
     }
 
     private void connect() {
