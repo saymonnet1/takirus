@@ -410,6 +410,43 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         }
     }
 
+    /**
+     * Checks whether Telegram can be reached at all: with a proxy configured the
+     * proxy is tested (which pings Telegram through it), otherwise a plain TCP
+     * connection to a production data centre is tried. Without this the user
+     * would only learn about a blocked network after the login silently stalls.
+     */
+    public void checkTelegramReachable(final ProxyTestCallback callback) {
+        String host = PreferencesHelper.getProxyHost();
+        int port = PreferencesHelper.getProxyPort();
+
+        if (PreferencesHelper.getProxyEnabled() && host != null && !host.trim().isEmpty() && port > 0) {
+            testProxy(callback);
+            return;
+        }
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                // Two production data centres: whichever answers first proves the
+                // network path to Telegram exists.
+                String[] endpoints = { "149.154.167.50", "149.154.175.50" };
+                for (String endpoint : endpoints) {
+                    long started = System.currentTimeMillis();
+                    try (java.net.Socket socket = new java.net.Socket()) {
+                        socket.connect(new java.net.InetSocketAddress(endpoint, 443), 4_000);
+                        long spent = System.currentTimeMillis() - started;
+                        postProxyResult(callback, true, String.format(Locale.US, "%.2f s", spent / 1000.0));
+                        return;
+                    } catch (Exception ignored) {
+                        // try the next address
+                    }
+                }
+                postProxyResult(callback, false, "no route to Telegram");
+            }
+        }, "ttm-reachability").start();
+    }
+
     private void postProxyResult(final ProxyTestCallback callback, final boolean ok, final String info) {
         if (callback == null) return;
         mainHandler.post(new Runnable() {

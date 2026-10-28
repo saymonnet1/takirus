@@ -46,12 +46,19 @@ public class ConnectActivity extends AppCompatActivity {
         tvChat = findViewById(R.id.tvConnectChat);
         tvProxy = findViewById(R.id.tvConnectProxy);
 
+        // A blocked network must be visible before the user starts a login.
+        checkServer();
+
         findViewById(R.id.btConnectQr).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startQr(); }
         });
 
         findViewById(R.id.btConnectCode).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startCode(); }
+        });
+
+        findViewById(R.id.btServerCheck).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { checkServer(); }
         });
 
         findViewById(R.id.btConnectSettings).setOnClickListener(new View.OnClickListener() {
@@ -106,6 +113,32 @@ public class ConnectActivity extends AppCompatActivity {
         TelegramTransport transport = LoginActivity.GetTransport();
         if (transport != null) transport.resetPairing();
         refresh();
+    }
+
+    /** Reports whether Telegram is reachable, so a blocked network is visible before login. */
+    private void checkServer() {
+        final android.widget.TextView status = findViewById(R.id.tvServerStatus);
+        final TelegramTransport transport = LoginActivity.GetTransport();
+        if (status == null) return;
+
+        status.setText(R.string.ttm_server_checking);
+        if (transport == null) {
+            status.setText(R.string.ttm_connect_not_ready);
+            return;
+        }
+
+        transport.checkTelegramReachable(new TelegramTransport.ProxyTestCallback() {
+            @Override
+            public void onResult(final boolean ok, final String info) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        status.setText(ok
+                                ? getString(R.string.ttm_server_ok, info)
+                                : getString(R.string.ttm_server_fail));
+                    }
+                });
+            }
+        });
     }
 
     private void refresh() {

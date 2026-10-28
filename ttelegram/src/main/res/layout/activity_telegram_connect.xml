@@ -41,6 +41,22 @@
             android:paddingTop="4dp"
             android:paddingBottom="16dp" />
 
+        <TextView
+            android:id="@+id/tvServerStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:text="@string/ttm_server_checking"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btServerCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/ttm_server_check" />
+
         <Button
             android:id="@+id/btConnectQr"
             android:layout_width="match_parent"

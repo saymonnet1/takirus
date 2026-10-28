@@ -50,4 +50,8 @@
     <string name="ttm_connect_close">Назад</string>
     <string name="ttm_connect_not_ready">Клієнт Telegram ще запускається, повторіть за мить</string>
     <string name="ttm_qr_waiting">Очікування підтвердження в Telegram. Код оновлюється сам — тримайте цей екран відкритим.</string>
+    <string name="ttm_server_checking">Сервер Telegram: перевіряємо доступ…</string>
+    <string name="ttm_server_check">Перевірити доступ до Telegram</string>
+    <string name="ttm_server_ok">Сервер Telegram доступний (%1$s)</string>
+    <string name="ttm_server_fail">Сервер Telegram недоступний. Увімкніть проксі в «Налаштуваннях надсилання та проксі», інакше вхід не пройде.</string>
 </resources>
