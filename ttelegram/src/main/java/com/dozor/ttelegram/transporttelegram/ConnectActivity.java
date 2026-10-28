@@ -31,6 +31,13 @@ public class ConnectActivity extends AppCompatActivity {
      */
     private static final boolean PHONE_LOGIN_ENABLED = true;
 
+    /**
+     * The user-account mode (QR and phone login) stays in the project but is not
+     * offered: the bot mode is the supported way. Flip to true to bring the mode
+     * switch and the account buttons back.
+     */
+    private static final boolean USER_MODE_ENABLED = false;
+
     /** Last reachability result, so the login buttons can warn instantly. */
     private Boolean serverOk;
     private long serverCheckedAt;
@@ -250,6 +257,15 @@ public class ConnectActivity extends AppCompatActivity {
         boolean needsLogin = !authorized;
         boolean botMode = transport != null && transport.isBotMode();
 
+        if (!USER_MODE_ENABLED && !botMode && transport != null) {
+            // Only the bot mode is offered, so a client authorised as a user (or
+            // not authorised at all) is moved to the bot flow.
+            if (!authorized) {
+                transport.setBotMode(true);
+                botMode = true;
+            }
+        }
+
         android.widget.TextView mode = findViewById(R.id.tvLoginMode);
         android.widget.Button modeButton = findViewById(R.id.btModeToggle);
         if (mode != null) {
@@ -259,10 +275,12 @@ public class ConnectActivity extends AppCompatActivity {
             modeButton.setText(botMode ? R.string.ttm_switch_to_user : R.string.ttm_switch_to_bot);
         }
 
-        showIf(R.id.btConnectQr, needsLogin && !botMode);
-        showIf(R.id.btConnectCode, needsLogin && !botMode && PHONE_LOGIN_ENABLED);
+        showIf(R.id.btConnectQr, USER_MODE_ENABLED && needsLogin && !botMode);
+        showIf(R.id.btConnectCode, USER_MODE_ENABLED && needsLogin && !botMode && PHONE_LOGIN_ENABLED);
         showIf(R.id.btBotToken, needsLogin && botMode);
-        showIf(R.id.tvLoginHint, !botMode);
+        showIf(R.id.tvLoginHint, USER_MODE_ENABLED && !botMode);
+        showIf(R.id.tvLoginMode, USER_MODE_ENABLED);
+        showIf(R.id.btModeToggle, USER_MODE_ENABLED);
 
         if (!authorized) {
             // A binding of a logged-out account is not a working chat.

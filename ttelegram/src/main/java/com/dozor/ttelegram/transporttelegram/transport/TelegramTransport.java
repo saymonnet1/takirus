@@ -251,6 +251,20 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (object == null || object.getConstructor() != TdApi.User.CONSTRUCTOR) return;
 
                     TdApi.User me = (TdApi.User) object;
+
+                    // A stored session may belong to the other mode (a user session
+                    // while the bot mode is selected). TDLib then refuses the bot
+                    // token with "checkAuthenticationBotToken unexpected", so the
+                    // mismatched account is logged out by starting from a clean
+                    // database.
+                    boolean isBotAccount = me.type != null
+                            && me.type.getConstructor() == TdApi.UserTypeBot.CONSTRUCTOR;
+                    if (PreferencesHelper.getBotMode() != isBotAccount) {
+                        diag("account type does not match the selected mode: restarting clean");
+                        beginRestart(true);
+                        return;
+                    }
+
                     long stored = PreferencesHelper.getTelegramUserId();
                     if (stored != 0 && stored != me.id) {
                         PreferencesHelper.SetChatId(0);
@@ -352,15 +366,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         lastSent = "";
         diag("bot token accepted from the user");
 
-        Client c = client;
-        if (c == null) {
-            connect();
-            return;
-        }
-        TdApi.CheckAuthenticationBotToken request = new TdApi.CheckAuthenticationBotToken();
-        request.token = token;
-        send(request, "checkBotToken");
-        lastSent = "bot:" + token;
+        // checkAuthenticationBotToken is only accepted in the "wait phone number"
+        // state, so a session that is already authorised must be dropped first.
+        // The pump sends the token as soon as the fresh client asks for a phone.
+        beginRestart(true);
     }
 
     /** Opens the token screen; used by the hub when the bot mode is chosen. */
@@ -930,13 +939,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                         PreferencesHelper.setFloodUntil(0);
                         loginRequested = false;
                         diag("authorised, ready to send");
-                        if (PreferencesHelper.existsChatId()) {
-                            mainHandler.post(new Runnable() {
-                                @Override public void run() { LoginActivity.close(); }
-                            });
-                        } else {
-                            startPairing();
-                        }
+                        // Verify which account this is, drop a binding that belongs
+                        // to another account, and wait for a pairing code or /start.
+                        bindChatToAccount();
                     }
                     break;
 
