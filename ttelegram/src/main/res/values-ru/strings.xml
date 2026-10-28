@@ -57,11 +57,11 @@
     <string name="ttm_login_qr_hint">Вход по QR-коду: отсканируйте код в Telegram на устройстве, где аккаунт уже авторизован.</string>
     <string name="ttm_session_revoked">Сессия завершена с другого устройства. Войдите заново по QR-коду.</string>
     <string name="ttm_connect_account_revoked">Аккаунт: сессия завершена</string>
-    <string name="ttm_flood_wait">Telegram ограничил попытки входа для этого номера: повторите примерно через %1$d мин.</string>
+    <string name="ttm_flood_wait">Telegram ограничил попытки входа для этого номера: повторите примерно через %1$d мин. Войдите по QR-коду — он работает уже сейчас.</string>
     <string name="ttm_unreachable_title">Серверы Telegram недоступны</string>
     <string name="ttm_unreachable_message">Соединение с Telegram не проходит. Включите прокси в настройках отправки и прокси, иначе вход не завершится.</string>
     <string name="ttm_configure_proxy">Настроить прокси</string>
     <string name="ttm_continue_anyway">Всё равно продолжить</string>
     <string name="cancel">Отмена</string>
-    <string name="ttm_flood_status">Ограничение Telegram: повтор через %1$s</string>
+    <string name="ttm_flood_status">Ограничение Telegram: повтор через %1$s. Войдите по QR-коду — на него ограничение не действует.</string>
 </resources>

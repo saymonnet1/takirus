@@ -245,7 +245,8 @@ public class ConnectActivity extends AppCompatActivity {
         // Telegram flood control: show the countdown instead of silent failures.
         TextView flood = findViewById(R.id.tvFloodStatus);
         if (flood != null) {
-            long seconds = transport == null ? 0 : transport.getFloodWaitSeconds();
+            // The limit only matters while there is nothing to log into.
+            long seconds = (transport == null || authorized) ? 0 : transport.getFloodWaitSeconds();
             if (seconds > 0) {
                 flood.setVisibility(View.VISIBLE);
                 flood.setTextColor(0xFFE53935);

@@ -851,6 +851,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                         sessionRevoked = false;
                         qrPending = false;
                         PreferencesHelper.setSessionRevoked(false);
+                        // A working session means the code limit is irrelevant now.
+                        PreferencesHelper.setFloodUntil(0);
                         loginRequested = false;
                         diag("authorised, ready to send");
                         if (PreferencesHelper.existsChatId()) {
