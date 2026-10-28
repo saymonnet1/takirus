@@ -51,7 +51,7 @@ public class HardwareCommands implements CommandBus.Handler {
 
         if (command.startsWith("set notify power ")) {
             Boolean on = parseOnOff(command.substring("set notify power ".length()));
-            if (on == null) return replyUsage(responder, "set notify power on|off");
+            if (on == null) return replyUsage(responder, "/set notify power on|off");
             PreferencesHelper.setNotifyPower(on);
             reply(responder, "notify power = " + (on ? "on" : "off"));
             return true;
@@ -59,7 +59,7 @@ public class HardwareCommands implements CommandBus.Handler {
 
         if (command.startsWith("set notify connection ")) {
             Boolean on = parseOnOff(command.substring("set notify connection ".length()));
-            if (on == null) return replyUsage(responder, "set notify connection on|off");
+            if (on == null) return replyUsage(responder, "/set notify connection on|off");
             PreferencesHelper.setNotifyConnection(on);
             reply(responder, "notify connection = " + (on ? "on" : "off"));
             return true;

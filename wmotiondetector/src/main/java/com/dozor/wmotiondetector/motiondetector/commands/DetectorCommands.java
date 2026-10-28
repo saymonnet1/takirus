@@ -44,22 +44,22 @@ public class DetectorCommands implements CommandBus.Handler {
 
     private static final String HELP =
             "commands:\n"
-            + "help — this list\n"
-            + "info — current state\n"
-            + "start | stop | turn — detection on/off\n"
-            + "photo — capture and send a frame now\n"
-            + "get log — log files as attachments\n"
-            + "get threshold | set threshold <n>   (delta is an alias)\n"
-            + "get camera | set camera <n>\n"
-            + "get size | set size <n>\n"
-            + "get angle | set angle <n>\n"
+            + "/help — this list\n"
+            + "/info — current state\n"
+            + "/start | /stop | /turn — detection on/off\n"
+            + "/photo — capture and send a frame now\n"
+            + "/get log — log files as attachments\n"
+            + "/get threshold | /set threshold <n>   (delta is an alias)\n"
+            + "/get camera | /set camera <n>\n"
+            + "/get size | /set size <n>\n"
+            + "/get angle | /set angle <n>\n"
             + "\nhardware module (also global):\n"
-            + "info — battery, cpu, network\n"
-            + "set notify power on|off\n"
-            + "set notify connection on|off\n"
+            + "/info — battery, cpu, network\n"
+            + "/set notify power on|off\n"
+            + "/set notify connection on|off\n"
             + "\ntelephony module (also global):\n"
-            + "get proxy — proxy state\n"
-            + "set proxy on|off — switch the proxy\n"
+            + "/get proxy — proxy state\n"
+            + "/set proxy on|off — switch the proxy\n"
             + "(an SMS with a proxy link configures and enables it)";
 
     private final Context context;
@@ -110,7 +110,7 @@ public class DetectorCommands implements CommandBus.Handler {
                     ? command.substring("set delta ".length())
                     : command.substring("set threshold ".length());
             Integer value = parseInt(valueText);
-            if (value == null) return replyInvalid(responder, "set threshold <number>");
+            if (value == null) return replyInvalid(responder, "/set threshold <number>");
             PreferencesHelper.setDelta(value);
             reply(responder, "threshold = " + PreferencesHelper.getDelta());
             return true;
@@ -122,7 +122,7 @@ public class DetectorCommands implements CommandBus.Handler {
         }
         if (command.startsWith("set camera ")) {
             Integer value = parseInt(command.substring("set camera ".length()));
-            if (value == null) return replyInvalid(responder, "set camera <index>");
+            if (value == null) return replyInvalid(responder, "/set camera <index>");
             PreferencesHelper.setCameraIdx(Math.max(0, value));
             MediatorMD.OnCommandExcecuted("set camera");
             reply(responder, cameraList());
@@ -135,7 +135,7 @@ public class DetectorCommands implements CommandBus.Handler {
         }
         if (command.startsWith("set size ")) {
             Integer value = parseInt(command.substring("set size ".length()));
-            if (value == null) return replyInvalid(responder, "set size <index>");
+            if (value == null) return replyInvalid(responder, "/set size <index>");
             PreferencesHelper.setCameraSizeIdx(Math.max(0, value));
             MediatorMD.OnCommandExcecuted("set size");
             reply(responder, sizeList());
@@ -148,7 +148,7 @@ public class DetectorCommands implements CommandBus.Handler {
         }
         if (command.startsWith("set angle ")) {
             Integer value = parseInt(command.substring("set angle ".length()));
-            if (value == null) return replyInvalid(responder, "set angle <0|1|2|3>");
+            if (value == null) return replyInvalid(responder, "/set angle <0|1|2|3>");
             PreferencesHelper.setCameraAngleIdx(angleIndex(value));
             reply(responder, angleList());
             return true;

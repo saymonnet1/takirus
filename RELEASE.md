@@ -40,25 +40,25 @@
 ## Команды в чате
 
 ```
-help                          — список команд
-info                          — состояние детектора и параметры
-start | stop | turn           — детекция
-photo                         — прислать кадр сейчас (камера включается на один кадр и отпускается, детекция для этого не нужна)
-get log                       — файлы журналов (motion.log и d2s.log.txt) вложением
-get threshold | set threshold 8
-get camera | set camera 0
-get size | set size 2         — доступные размеры с текущим
-get angle | set angle 90      — или индекс 0..3
+/help                          — список команд
+/info                          — состояние детектора и параметры
+/start | /stop | /turn         — детекция
+/photo                         — прислать кадр сейчас (камера включается на один кадр и отпускается, детекция для этого не нужна)
+/get log                       — файлы журналов (motion.log и d2s.log.txt) вложением
+/get threshold | /set threshold 8
+/get camera | /set camera 0
+/get size | /set size 2        — доступные размеры с текущим
+/get angle | /set angle 90     — или индекс 0..3
 ```
 
-Дополнительно (информация об устройстве включена всегда, телефонные команды — по желанию):
+Команды можно писать со слэшем или без — `/info` и `info` равнозначны. Дополнительно:
 
 ```
-info                          — батарея, процессор, сеть (модуль whi)
-set notify power on|off
-set notify connection on|off
-get proxy                     — состояние прокси (модуль tph)
-set proxy on|off              — включить/выключить прокси
+/info                         — батарея, процессор, сеть
+/set notify power on|off
+/set notify connection on|off
+/get proxy                    — состояние прокси (модуль tph)
+/set proxy on|off             — включить/выключить прокси
 ```
 
 SMS-канал (включается переключателем «SMS-команды и прокси по SMS»): команды можно отправлять SMS с указанного номера,

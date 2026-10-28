@@ -1,6 +1,7 @@
 package com.dozor.common.commands;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -78,8 +79,11 @@ public final class CommandBus {
      *
      * @return true when at least one module handled the command.
      */
-    public static boolean dispatch(String command, Responder responder) {
-        if (command == null) return false;
+    public static boolean dispatch(String raw, Responder responder) {
+        if (raw == null) return false;
+        String command = normalize(raw);
+        if (command.isEmpty()) return false;
+
         boolean handled = false;
         for (Entry entry : HANDLERS) {
             try {
@@ -89,5 +93,17 @@ public final class CommandBus {
             }
         }
         return handled;
+    }
+
+    /**
+     * Telegram-style commands: "/info", "info" and "  /INFO " all mean the same
+     * thing, so the trailing text is trimmed, the leading slash dropped and
+     * inner whitespace collapsed.
+     */
+    private static String normalize(String raw) {
+        String command = raw.trim();
+        while (command.startsWith("/")) command = command.substring(1).trim();
+        command = command.replaceAll("\\s+", " ");
+        return command.toLowerCase(Locale.ROOT);
     }
 }

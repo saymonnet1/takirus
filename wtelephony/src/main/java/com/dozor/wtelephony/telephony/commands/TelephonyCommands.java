@@ -54,7 +54,7 @@ public class TelephonyCommands implements CommandBus.Handler {
                 reply(responder, "proxy = " + ProxySettings.describe());
                 return true;
             }
-            reply(responder, "usage: set proxy on|off");
+            reply(responder, "usage: /set proxy on|off");
             return true;
         }
 

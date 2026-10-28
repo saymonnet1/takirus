@@ -73,22 +73,23 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private static final String PAIRING_WELCOME =
             "Чат привязан. Этот чат — единственный, где принимаются команды.\n"
             + "\n"
-            + "help — список команд\n"
-            + "info — состояние детектора\n"
-            + "start | stop | turn — детекция\n"
-            + "photo — прислать кадр сейчас\n"
-            + "get log — файлы журналов\n"
-            + "get threshold | set threshold 8 — порог чувствительности\n"
-            + "get camera | set camera 0 — камера\n"
-            + "get size | set size 2 — размер кадра\n"
-            + "get angle | set angle 90 — поворот\n"
+            + "/help — список команд\n"
+            + "/info — состояние детектора\n"
+            + "/start | /stop | /turn — детекция\n"
+            + "/photo — прислать кадр сейчас (камера включается на один кадр)\n"
+            + "/get log — файлы журналов\n"
+            + "/get threshold | /set threshold 8 — порог чувствительности\n"
+            + "/get camera | /set camera 0 — камера\n"
+            + "/get size | /set size 2 — размер кадра\n"
+            + "/get angle | /set angle 90 — поворот\n"
             + "\n"
             + "Дополнительно:\n"
-            + "info — батарея, процессор, сеть\n"
-            + "set notify power on|off\n"
-            + "set notify connection on|off\n"
-            + "get proxy | set proxy on|off — прокси\n";
-
+            + "/info — батарея, процессор, сеть\n"
+            + "/set notify power on|off\n"
+            + "/set notify connection on|off\n"
+            + "/get proxy | /set proxy on|off — прокси\n"
+            + "\n"
+            + "Команды работают и без слэша.";
     /** Online status heartbeat, the same 5 minute cadence the old build used. */
     private static final long ONLINE_INTERVAL_MS = 5 * 60 * 1000L;
     /** Liveness probe: ask TDLib for the current user once a minute. */
