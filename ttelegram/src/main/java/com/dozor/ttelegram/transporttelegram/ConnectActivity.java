@@ -31,6 +31,10 @@ public class ConnectActivity extends AppCompatActivity {
      */
     private static final boolean PHONE_LOGIN_ENABLED = true;
 
+    /** Last reachability result, so the login buttons can warn instantly. */
+    private Boolean serverOk;
+    private long serverCheckedAt;
+
     private TextView tvAccount;
     private TextView tvChat;
     private TextView tvProxy;
@@ -104,8 +108,12 @@ public class ConnectActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.ttm_connect_not_ready, Toast.LENGTH_LONG).show();
             return;
         }
-        transport.requestQrCode();
-        finish();
+        ensureReachable(new Runnable() {
+            @Override public void run() {
+                transport.requestQrCode();
+                finish();
+            }
+        });
     }
 
     private void startCode() {
@@ -113,8 +121,13 @@ public class ConnectActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.ttm_connect_not_ready, Toast.LENGTH_LONG).show();
             return;
         }
-        LoginActivity.GetTransport().startLogin();
-        finish();
+        final TelegramTransport transport = LoginActivity.GetTransport();
+        ensureReachable(new Runnable() {
+            @Override public void run() {
+                transport.startLogin();
+                finish();
+            }
+        });
     }
 
     private void unpair() {
@@ -123,15 +136,23 @@ public class ConnectActivity extends AppCompatActivity {
         refresh();
     }
 
-    /** Reports whether Telegram is reachable, so a blocked network is visible before login. */
+    /**
+     * Telegram reachability decides whether a login can work at all: a blocked
+     * network needs a proxy first, otherwise the user just waits for a code that
+     * can never arrive.
+     */
     private void checkServer() {
-        final android.widget.TextView status = findViewById(R.id.tvServerStatus);
-        final TelegramTransport transport = LoginActivity.GetTransport();
-        if (status == null) return;
+        checkServer(null);
+    }
 
-        status.setText(R.string.ttm_server_checking);
+    private void checkServer(final java.util.function.Consumer<Boolean> callback) {
+        final TextView status = findViewById(R.id.tvServerStatus);
+        final TelegramTransport transport = LoginActivity.GetTransport();
+
+        if (status != null) status.setText(R.string.ttm_server_checking);
         if (transport == null) {
-            status.setText(R.string.ttm_connect_not_ready);
+            if (status != null) status.setText(R.string.ttm_connect_not_ready);
+            if (callback != null) callback.accept(false);
             return;
         }
 
@@ -140,15 +161,57 @@ public class ConnectActivity extends AppCompatActivity {
             public void onResult(final boolean ok, final String info) {
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        status.setText(ok
-                                ? getString(R.string.ttm_server_ok, info)
-                                : getString(R.string.ttm_server_fail));
+                        serverOk = ok;
+                        serverCheckedAt = System.currentTimeMillis();
+                        if (status != null) {
+                            status.setText(ok
+                                    ? getString(R.string.ttm_server_ok, info)
+                                    : getString(R.string.ttm_server_fail));
+                            status.setTextColor(ok ? 0xFF00BFA5 : 0xFFE53935);
+                        }
+                        if (callback != null) callback.accept(ok);
                     }
                 });
             }
         });
     }
 
+    /** Runs the login action only after a fresh reachability check. */
+    private void ensureReachable(final Runnable action) {
+        boolean fresh = serverOk != null && System.currentTimeMillis() - serverCheckedAt < 60_000L;
+        if (fresh && serverOk) {
+            action.run();
+            return;
+        }
+        if (fresh) {
+            warnUnreachable(action);
+            return;
+        }
+        checkServer(new java.util.function.Consumer<Boolean>() {
+            @Override public void accept(Boolean ok) {
+                if (ok) action.run();
+                else warnUnreachable(action);
+            }
+        });
+    }
+
+    private void warnUnreachable(final Runnable retry) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.ttm_unreachable_title)
+                .setMessage(R.string.ttm_unreachable_message)
+                .setPositiveButton(R.string.ttm_configure_proxy, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        startActivity(new Intent(ConnectActivity.this, SettingsActivity.class));
+                    }
+                })
+                .setNeutralButton(R.string.ttm_continue_anyway, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface dialog, int which) {
+                        retry.run();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
     private void refresh() {
         TelegramTransport transport = LoginActivity.GetTransport();
         boolean authorized = transport != null && transport.isAuthorized();
@@ -178,6 +241,19 @@ public class ConnectActivity extends AppCompatActivity {
         }
 
         tvProxy.setText(getString(R.string.ttm_connect_proxy, ProxySettings.describe()));
+
+        // Telegram flood control: show the countdown instead of silent failures.
+        TextView flood = findViewById(R.id.tvFloodStatus);
+        if (flood != null) {
+            long seconds = transport == null ? 0 : transport.getFloodWaitSeconds();
+            if (seconds > 0) {
+                flood.setVisibility(View.VISIBLE);
+                flood.setTextColor(0xFFE53935);
+                flood.setText(getString(R.string.ttm_flood_status, humanDuration(seconds)));
+            } else {
+                flood.setVisibility(View.GONE);
+            }
+        }
     }
     /** Shows or hides a view by id without failing on a missing one. */
     private void showIf(int id, boolean visible) {
@@ -185,5 +261,12 @@ public class ConnectActivity extends AppCompatActivity {
         if (view != null) {
             view.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
         }
+    }
+    /** "5 ч 12 мин" — long enough to be honest, short enough for one line. */
+    private String humanDuration(long seconds) {
+        long hours = seconds / 3600;
+        long minutes = (seconds % 3600 + 59) / 60;
+        if (hours > 0) return hours + " ч " + minutes + " мин";
+        return Math.max(1, minutes) + " мин";
     }
 }

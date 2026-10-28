@@ -87,7 +87,7 @@ t.me/socks…) настраивает и включает прокси авто�
 ## Контрольная сумма
 
 ```
-SHA-256  E8DD50E9EDED90FEF29908A24607E4BD06D602FB88EC9B15AEE338EDD3D8F470
+SHA-256  5CA798307B3C2290BB7E631DD33D98BFB9C624A27492B5F3075F5DB9C95DC173
 ```
 
 Файл `app-release.apk.sha256` лежит рядом с APK. Проверка в Windows:

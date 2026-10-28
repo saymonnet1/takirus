@@ -74,6 +74,8 @@ public class LoginActivity extends Activity {
         btNext1 = findViewById(R.id.btNext1);
         btNext2 = findViewById(R.id.btNext2);
         btResendCode = findViewById(R.id.btResendCode);
+
+        updateStatusLine();
         btRestartLogin = findViewById(R.id.btRestartLogin);
         btProxyCheck = findViewById(R.id.btProxyCheck);
         btQrLogin = findViewById(R.id.btQrLogin);
@@ -335,4 +337,41 @@ public class LoginActivity extends Activity {
         telegramTransport = t;
     }
 
+    /**
+     * One line above the form: either the Telegram flood countdown or whether the
+     * servers are reachable at all. Both decide whether asking for a code makes
+     * sense, so they are shown before the user types anything.
+     */
+    private void updateStatusLine() {
+        final TextView status = findViewById(R.id.tvLoginStatus);
+        if (status == null || telegramTransport == null) return;
+
+        long flood = telegramTransport.getFloodWaitSeconds();
+        if (flood > 0) {
+            status.setTextColor(0xFFE53935);
+            status.setText(getString(R.string.ttm_flood_status, humanDuration(flood)));
+            return;
+        }
+
+        telegramTransport.checkTelegramReachable(new TelegramTransport.ProxyTestCallback() {
+            @Override
+            public void onResult(final boolean ok, final String info) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        status.setTextColor(ok ? 0xFF00BFA5 : 0xFFE53935);
+                        status.setText(ok
+                                ? getString(R.string.ttm_server_ok, info)
+                                : getString(R.string.ttm_unreachable_message));
+                    }
+                });
+            }
+        });
+    }
+
+    private String humanDuration(long seconds) {
+        long hours = seconds / 3600;
+        long minutes = (seconds % 3600 + 59) / 60;
+        if (hours > 0) return hours + " ч " + minutes + " мин";
+        return Math.max(1, minutes) + " мин";
+    }
 }

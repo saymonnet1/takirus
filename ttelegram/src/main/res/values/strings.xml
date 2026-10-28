@@ -64,4 +64,10 @@
     <string name="ttm_session_revoked">The session was terminated from another device. Sign in again with a QR code.</string>
     <string name="ttm_connect_account_revoked">Account: session terminated</string>
     <string name="ttm_flood_wait">Telegram has limited login attempts for this number: try again in about %1$d min.</string>
+    <string name="ttm_unreachable_title">Telegram is unreachable</string>
+    <string name="ttm_unreachable_message">The connection to Telegram does not go through. Turn on a proxy in the sending and proxy settings, otherwise the login cannot finish.</string>
+    <string name="ttm_configure_proxy">Set up a proxy</string>
+    <string name="ttm_continue_anyway">Continue anyway</string>
+    <string name="cancel">Cancel</string>
+    <string name="ttm_flood_status">Telegram limit: next attempt in %1$s</string>
 </resources>
