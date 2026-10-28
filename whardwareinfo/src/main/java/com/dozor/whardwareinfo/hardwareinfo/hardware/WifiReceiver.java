@@ -25,6 +25,9 @@ public class WifiReceiver extends BroadcastReceiver {
     static int prevType = ConnectivityManager.TYPE_DUMMY;
 
     static long startWIFI = 0;
+
+    /** Network changes come through a callback: CONNECTIVITY_ACTION is deprecated. */
+    private static ConnectivityManager.NetworkCallback netCallback;
     static long startMOBILE = 0;
 
     private static ILogger logger = Log.Instance();
@@ -44,7 +47,75 @@ public class WifiReceiver extends BroadcastReceiver {
     }
 
     public static void destroy(){
+        stop();
         mContext = null;
+    }
+
+    /** Starts listening for network changes (Wi-Fi, mobile, VPN, offline). */
+    public static void start(Context context) {
+        mContext = context;
+        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null || netCallback != null) return;
+
+        netCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(android.net.Network network) { reportChange(); }
+            @Override public void onLost(android.net.Network network) { reportChange(); }
+            @Override public void onCapabilitiesChanged(android.net.Network network,
+                                                       android.net.NetworkCapabilities caps) {
+                reportChange();
+            }
+        };
+        try {
+            cm.registerDefaultNetworkCallback(netCallback);
+        } catch (Exception e) {
+            logger.error(e);
+            netCallback = null;
+        }
+    }
+
+    public static void stop() {
+        if (mContext == null || netCallback == null) return;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) cm.unregisterNetworkCallback(netCallback);
+        } catch (Exception ignored) { }
+        netCallback = null;
+    }
+
+    /** Publishes a message only when the connection type actually changed. */
+    private static void reportChange() {
+        if (mContext == null || !PreferencesHelper.getNotifyConnection()) return;
+
+        ConnectivityManager cm = (ConnectivityManager) mContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return;
+
+        int type = ConnectivityManager.TYPE_DUMMY;
+        try {
+            android.net.Network network = cm.getActiveNetwork();
+            if (network != null) {
+                android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+                if (caps != null) {
+                    if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) type = ConnectivityManager.TYPE_WIFI;
+                    else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) type = ConnectivityManager.TYPE_MOBILE;
+                    else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)) type = ConnectivityManager.TYPE_VPN;
+                    else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) type = ConnectivityManager.TYPE_ETHERNET;
+                    else if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_BLUETOOTH)) type = ConnectivityManager.TYPE_BLUETOOTH;
+                }
+            }
+        } catch (Exception e) {
+            logger.error(e);
+        }
+
+        if (prevType == ConnectivityManager.TYPE_DUMMY) {
+            prevType = type;   // first reading is the baseline
+            return;
+        }
+        if (prevType == type) return;
+
+        prevType = type;
+        String info = type == ConnectivityManager.TYPE_DUMMY ? "none" : getConInfo(type);
+        MessageBus.publish(MessageFactory.GetMessageSendText(
+                mContext.getString(R.string.whi_msg_connection_changed) + "\n" + info));
     }
 
 

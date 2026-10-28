@@ -36,6 +36,7 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
     static long _lastPowerMinPrw = _MIN_INTERVAL;
 
     static float lastLevel = 100;
+    static boolean levelInitialized = false;
 
     
     private static ILogger logger = Log.Instance();
@@ -101,12 +102,21 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
             _lastPowerMinPrw = Calendar.getInstance().getTimeInMillis();
         }
 
-        if(mLevel != _NO_VALUE &&
-                mLevel >= 0 && mLevel%10 == 0
-                    && mLevel <= 15//PreferencesHelper.GetPwrBatMin()
-                    && lastLevel > mLevel) {
-            sendPowerProc(mLevel);
-            lastLevel = mLevel;
+        // Every ten percent on the way down: 90, 80, 70 ... The threshold is the
+        // rounded-down level, so a device that reports 89 still reports "80%".
+        if(mLevel != _NO_VALUE && mLevel >= 0 && PreferencesHelper.getNotifyPower()) {
+            int bucket = ((int) mLevel) / 10 * 10;
+            if (!levelInitialized) {
+                // First reading after a start is the baseline, not a drop.
+                lastLevel = bucket;
+                levelInitialized = true;
+            }
+            if (bucket >= 10 && bucket <= 90 && bucket < lastLevel) {
+                sendPowerProc(bucket);
+                lastLevel = bucket;
+            } else if (bucket > lastLevel) {
+                lastLevel = bucket;   // charging: remember the new level
+            }
         }
 
     }
@@ -121,7 +131,7 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
     }
 
     private void sendPowerProc(float level){
-        String msg = mContext.getString(R.string.whi_msg_bat_levelprc) + " = " +  level;
+        String msg = mContext.getString(R.string.whi_msg_bat_pct, (int) level);
         MessageBus.publish(MessageFactory.GetMessageSendText(msg));
     }
 

@@ -81,15 +81,18 @@ public class Module implements IModule {
 
             BatteryLevelReceiver.init(context);
             batteryReceiver = new BatteryLevelReceiver();
-            ContextCompat.registerReceiver(context, batteryReceiver,
-                    new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            // Power connect/disconnect arrives as its own broadcast; listening to
+            // BATTERY_CHANGED alone was why no power message ever appeared.
+            IntentFilter batteryFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+            batteryFilter.addAction(Intent.ACTION_POWER_CONNECTED);
+            batteryFilter.addAction(Intent.ACTION_POWER_DISCONNECTED);
+            batteryFilter.addAction(Intent.ACTION_BATTERY_LOW);
+            batteryFilter.addAction(Intent.ACTION_BATTERY_OKAY);
+            ContextCompat.registerReceiver(context, batteryReceiver, batteryFilter,
                     ContextCompat.RECEIVER_NOT_EXPORTED);
 
             WifiReceiver.init(context);
-            wifiReceiver = new WifiReceiver();
-            ContextCompat.registerReceiver(context, wifiReceiver,
-                    new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION),
-                    ContextCompat.RECEIVER_NOT_EXPORTED);
+            WifiReceiver.start(context);
 
             setModuleState(ModuleState.initFinish);
             setModuleState(ModuleState.work);
@@ -107,9 +110,7 @@ public class Module implements IModule {
         try {
             if (batteryReceiver != null) context.unregisterReceiver(batteryReceiver);
         } catch (Exception ignored) { }
-        try {
-            if (wifiReceiver != null) context.unregisterReceiver(wifiReceiver);
-        } catch (Exception ignored) { }
+
 
         BatteryLevelReceiver.destroy();
         WifiReceiver.destroy();

@@ -22,5 +22,6 @@
     <string name="whi_hc_notify_pwr">notify power connect-disconnect (on - set nodify, off - disable notification)</string>
     <string name="whi_hc_notify_connection">notify change internet connection (on - set nodify, off - disable notification)</string>
 
+    <string name="whi_msg_bat_pct">Battery %1$d%%</string>
 </resources>
 
