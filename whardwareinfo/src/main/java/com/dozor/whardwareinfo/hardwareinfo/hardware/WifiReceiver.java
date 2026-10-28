@@ -113,7 +113,12 @@ public class WifiReceiver extends BroadcastReceiver {
         if (prevType == type) return;
 
         prevType = type;
-        String info = type == ConnectivityManager.TYPE_DUMMY ? "none" : getConInfo(type);
+        String info = type == ConnectivityManager.TYPE_DUMMY
+                ? mContext.getString(R.string.whi_msg_connection_none)
+                : getConInfo(type);
+        com.dozor.common.FileLog.append("motion.log", new java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date())
+                + " whi connection notify: " + info.replace("\n", " ") + "\n");
         MessageBus.publish(MessageFactory.GetMessageSendText(
                 mContext.getString(R.string.whi_msg_connection_changed) + "\n" + info));
     }

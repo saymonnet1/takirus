@@ -55,6 +55,9 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
         mContext = context;
 
         String action = intent.getAction();
+        com.dozor.common.FileLog.append("motion.log", new java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date())
+                + " whi battery event: " + action + "\n");
 
         int val = intent.getIntExtra(BatteryManager.EXTRA_STATUS, _NO_VALUE);
         if(val != _NO_VALUE)
@@ -102,20 +105,26 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
             _lastPowerMinPrw = Calendar.getInstance().getTimeInMillis();
         }
 
-        // Every ten percent on the way down: 90, 80, 70 ... The threshold is the
-        // rounded-down level, so a device that reports 89 still reports "80%".
+        // Every ten percent on the way down; the stepping rule lives in
+        // BatteryLevels so it is covered by unit tests.
         if(mLevel != _NO_VALUE && mLevel >= 0 && PreferencesHelper.getNotifyPower()) {
-            int bucket = ((int) mLevel) / 10 * 10;
+            int level = (int) mLevel;
             if (!levelInitialized) {
                 // First reading after a start is the baseline, not a drop.
-                lastLevel = bucket;
+                lastLevel = level / 10 * 10;
                 levelInitialized = true;
             }
-            if (bucket >= 10 && bucket <= 90 && bucket < lastLevel) {
-                sendPowerProc(bucket);
-                lastLevel = bucket;
-            } else if (bucket > lastLevel) {
-                lastLevel = bucket;   // charging: remember the new level
+
+            if (mBatStatus == BatteryManager.BATTERY_STATUS_CHARGING
+                    || mBatStatus == BatteryManager.BATTERY_STATUS_FULL) {
+                // Charging up: remember the newest level, do not report drops.
+                if (level / 10 * 10 > lastLevel) lastLevel = level / 10 * 10;
+            } else {
+                int next = com.dozor.common.BatteryLevels.nextReportedPercent(level, (int) lastLevel);
+                if (next > 0) {
+                    sendPowerProc(next);
+                    lastLevel = next;
+                }
             }
         }
 
@@ -126,11 +135,34 @@ public class BatteryLevelReceiver extends BroadcastReceiver {
         MessageBus.publish(MessageFactory.GetMessageSendText(msg));
     }
 
+    /**
+     * Two short lines are enough for a power event: the level and the new state.
+     * The full battery report stays available through the info command.
+     */
     private static void sendPowerState(){
-        MessageBus.publish(MessageFactory.GetMessageSendText(getBatInfo()));
+        String state;
+        if (mBatStatus == BatteryManager.BATTERY_STATUS_FULL)
+            state = mContext.getString(R.string.whi_msg_power_full);
+        else if (mBatStatus == BatteryManager.BATTERY_STATUS_CHARGING)
+            state = mContext.getString(R.string.whi_msg_power_on);
+        else
+            state = mContext.getString(R.string.whi_msg_power_off);
+
+        String level = mLevel == _NO_VALUE
+                ? mContext.getString(R.string.whi_msg_battery)
+                : mContext.getString(R.string.whi_msg_bat_pct, (int) mLevel);
+        String msg = level + "\n  " + state;
+
+        com.dozor.common.FileLog.append("motion.log", new java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date())
+                + " whi power notify: " + level.replace("\n", " ") + " / " + state + "\n");
+        MessageBus.publish(MessageFactory.GetMessageSendText(msg));
     }
 
     private void sendPowerProc(float level){
+        com.dozor.common.FileLog.append("motion.log", new java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(new java.util.Date())
+                + " whi level notify: " + (int) level + "%\n");
         String msg = mContext.getString(R.string.whi_msg_bat_pct, (int) level);
         MessageBus.publish(MessageFactory.GetMessageSendText(msg));
     }
