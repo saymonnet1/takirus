@@ -331,6 +331,15 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         return context.getString(com.dozor.ttelegram.R.string.ttm_flood_wait, minutes);
     }
 
+    /**
+     * The user left the login screen: stop re-opening it on every pump tick.
+     */
+    public void cancelLoginRequest() {
+        loginRequested = false;
+        qrPending = false;
+        loginShownFor = "";
+    }
+
     /** Called by the login screen: the number is sent exactly once, on request. */
     public void submitPhone(String raw) {
         if (getFloodWaitSeconds() > 0) {
@@ -354,6 +363,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
     public void startLogin() {
         loginRequested = true;
+        qrPending = false;
+        // An explicit tap always opens the screen, even if it was shown before.
+        loginShownFor = "";
+        diag("phone login requested by the user");
         openLogin(LoginActivity._PARAM_PHONE);
     }
 
@@ -978,6 +991,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private void openLogin(final String mode) {
         if (mode.equals(loginShownFor)) return;
         loginShownFor = mode;
+        diag("opening login screen " + mode);
 
         mainHandler.post(new Runnable() {
             @Override

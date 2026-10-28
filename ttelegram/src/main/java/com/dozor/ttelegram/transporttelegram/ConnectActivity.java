@@ -111,7 +111,7 @@ public class ConnectActivity extends AppCompatActivity {
         ensureReachable(new Runnable() {
             @Override public void run() {
                 transport.requestQrCode();
-                finish();
+                // The hub stays behind the login screen: back returns here.
             }
         });
     }
@@ -125,7 +125,7 @@ public class ConnectActivity extends AppCompatActivity {
         ensureReachable(new Runnable() {
             @Override public void run() {
                 transport.startLogin();
-                finish();
+                // The hub stays behind the login screen: back returns here.
             }
         });
     }

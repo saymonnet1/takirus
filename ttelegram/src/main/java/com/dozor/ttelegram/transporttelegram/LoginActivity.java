@@ -374,4 +374,12 @@ public class LoginActivity extends Activity {
         if (hours > 0) return hours + " ч " + minutes + " мин";
         return Math.max(1, minutes) + " мин";
     }
+    @Override
+    protected void onDestroy() {
+        // Leaving the screen by back must not be undone by the pump loop.
+        if (telegramTransport != null && !isChangingConfigurations()) {
+            telegramTransport.cancelLoginRequest();
+        }
+        super.onDestroy();
+    }
 }
