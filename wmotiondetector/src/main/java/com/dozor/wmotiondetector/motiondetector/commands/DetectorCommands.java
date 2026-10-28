@@ -83,8 +83,8 @@ public class DetectorCommands implements CommandBus.Handler {
         }
 
         if ("get delta".equals(command) || "get threshold".equals(command)) {
-            reply(responder, "threshold = " + PreferencesHelper.getDelta()
-                    + "\nuse: set threshold <0..100>");
+            reply(responder, "delta = " + PreferencesHelper.getDelta()
+                    + "\nuse: /set delta <0..100>");
             return true;
         }
         if (command.startsWith("set delta ") || command.startsWith("set threshold ")) {
@@ -92,9 +92,9 @@ public class DetectorCommands implements CommandBus.Handler {
                     ? command.substring("set delta ".length())
                     : command.substring("set threshold ".length());
             Integer value = parseInt(valueText);
-            if (value == null) return replyInvalid(responder, "/set threshold <number>");
+            if (value == null) return replyInvalid(responder, "/set delta <number>");
             PreferencesHelper.setDelta(value);
-            reply(responder, "threshold = " + PreferencesHelper.getDelta());
+            reply(responder, "delta = " + PreferencesHelper.getDelta());
             return true;
         }
 
@@ -176,7 +176,7 @@ public class DetectorCommands implements CommandBus.Handler {
         StringBuilder sb = new StringBuilder();
         sb.append(Helper.GetMessageHeader(context.getString(R.string.wmd_module_name), Module._MODULE_CODE));
         sb.append("\n\n").append(stateText());
-        sb.append("\nthreshold = ").append(PreferencesHelper.getDelta());
+        sb.append("\ndelta = ").append(PreferencesHelper.getDelta());
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());
         sb.append("\nangle = ").append(angleValue());

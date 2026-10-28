@@ -107,7 +107,7 @@ Activity не запускает (с Android 10 это запрещено).
 
 | Модуль | Код | Что делает | Команды |
 |---|---|---|---|
-| `wmotiondetector` | `wmd` | детектор движения, фото в чат | `/info`, `/start`, `/stop`, `/turn`, `/get|set threshold`, `/get|set camera`, `/get|set size`, `/get|set angle`, `/photo`, `/get log`, `/help` |
+| `wmotiondetector` | `wmd` | детектор движения, фото в чат | `/info`, `/start`, `/stop`, `/turn`, `/get|set delta`, `/get|set camera`, `/get|set size`, `/get|set angle`, `/photo`, `/get log`, `/help` |
 | `ttelegram` | `ttm` | транспорт Telegram (userbot на TDLib) | — (доставляет команды и ответы) |
 | `whardwareinfo` | `whi` | батарея, CPU, сеть | `/info` (общая), `/set notify power on|off`, `/set notify connection on|off` |
 | `wtelephony` | `tph` | SMS-команды, пересылка SMS, прокси по SMS | `/get proxy`, `/set proxy on|off`, `/info` |

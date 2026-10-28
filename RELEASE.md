@@ -49,7 +49,7 @@
 /start | /stop | /turn         — детекция
 /photo                         — прислать кадр сейчас (камера включается на один кадр и отпускается, детекция для этого не нужна)
 /get log                       — файлы журналов (motion.log и d2s.log.txt) вложением
-/get threshold | /set threshold 8
+/get delta | /set delta 8
 /get camera | /set camera 0
 /get size | /set size 2        — доступные размеры с текущим
 /get angle | /set angle 90     — или индекс 0..3
@@ -85,7 +85,7 @@ t.me/socks…) настраивает и включает прокси авто�
 ## Контрольная сумма
 
 ```
-SHA-256  002DFEF206E2D81469F72B5E6F715E168E84844B839A14DDC9ADD9C050BE72C6
+SHA-256  BDEE655BEB740DB334682C3014A54A53CCDE954DB0D60DAB438F53C37F44F565
 ```
 
 Файл `app-release.apk.sha256` лежит рядом с APK. Проверка в Windows:
