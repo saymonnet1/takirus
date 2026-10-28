@@ -84,6 +84,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private volatile long lastPongAt = System.currentTimeMillis();
     private long lastOnlineAt = 0;
     private boolean restarting;
+    /** A restart is in flight: the old client is closing, the new one waits. */
+    private volatile boolean restartPending;
+    /** The local TDLib database must be dropped once the old client is gone. */
+    private volatile boolean dbResetPending;
     /** The login screen is opened on request, not on every app start. */
     private volatile boolean loginRequested;
     private long lastRestartAt = 0;
@@ -417,23 +421,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     public void resetAuth() {
         diag("auth reset requested: dropping the local TDLib database");
 
-        Client c = client;
-        client = null;
-        ready = false;
-        authState = null;
         codeInfo = null;
-        parametersSent = false;
-        loginShownFor = "";
         qrShownLink = "";
-        lastSent = "";
-        stopPump();
-
-        if (c != null) {
-            try { c.send(new TdApi.Close(), null); } catch (Exception ignored) { }
-        }
-
-        deleteRecursively(new File(context.getFilesDir(), "tdlib"));
-        connect();
+        beginRestart(true);
     }
 
     private static void deleteRecursively(File file) {
@@ -484,34 +474,55 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
     /** Recreates the client without touching the local session: commands flow again. */
     private void restartClient() {
-        if (restarting) return;
+        if (restartPending) return;
         // Guard against a restart loop: closing a client can wobble its state a bit.
         long now = System.currentTimeMillis();
-        if (now - lastRestartAt < 30_000L) return;
+        if (now - lastRestartAt < 5_000L) return;
         lastRestartAt = now;
-        restarting = true;
-        try {
-            Client old = client;
-            client = null;
-            if (old != null) {
-                try { old.send(new TdApi.Close(), null); } catch (Exception ignored) { }
-            }
-            ready = false;
-            authState = null;
-            parametersSent = false;
-            loginShownFor = "";
-            stopPump();
-            connect();
-            lastUpdateAt = System.currentTimeMillis();
-            lastPongAt = System.currentTimeMillis();
-            lastPingAt = 0;
-        } catch (Throwable e) {
-            logger.error(e);
-        } finally {
-            restarting = false;
-        }
+        beginRestart(false);
     }
 
+    /**
+     * Closing and reopening TDLib must not overlap: the new client cannot lock
+     * td.binlog while the old one still holds it. So the old client is closed
+     * first and the new one is created after a short pause, by which time TDLib
+     * has released the database.
+     */
+    private void beginRestart(final boolean dropDatabase) {
+        restartPending = true;
+        restarting = true;
+        dbResetPending = dropDatabase;
+
+        Client old = client;
+        client = null;
+        ready = false;
+        authState = null;
+        parametersSent = false;
+        loginShownFor = "";
+        lastSent = "";
+        stopPump();
+
+        if (old != null) {
+            try { old.send(new TdApi.Close(), null); } catch (Exception ignored) { }
+        }
+
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (dbResetPending) {
+                        deleteRecursively(new File(context.getFilesDir(), "tdlib"));
+                        dbResetPending = false;
+                    }
+                    restartPending = false;
+                    restarting = false;
+                    connect();
+                } catch (Throwable e) {
+                    logger.error(e);
+                }
+            }
+        }, 2_000L);
+    }
     private void stopPump() {
         if (pumpTimer != null) pumpTimer.cancel();
         pumpTimer = null;
@@ -591,8 +602,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
                 case TdApi.AuthorizationStateClosed.CONSTRUCTOR:
                     ready = false;
-                    if (client != null) {
-                        diag("TDLib client closed, recreating it");
+                    // After a requested restart the client is already null and the
+                    // new one is on its way; only an unexpected close needs work.
+                    if (client != null && !restartPending) {
+                        diag("TDLib closed unexpectedly, restarting the client");
                         restartClient();
                     }
                     break;
