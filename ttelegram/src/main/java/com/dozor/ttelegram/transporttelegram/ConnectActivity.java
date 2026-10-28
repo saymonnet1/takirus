@@ -23,6 +23,14 @@ import com.dozor.ttelegram.transporttelegram.transport.TelegramTransport;
  */
 public class ConnectActivity extends AppCompatActivity {
 
+    /**
+     * Phone login is hidden by default: Telegram delivers the code inside the
+     * Telegram app of that account ("AuthenticationCodeTypeTelegramMessage"),
+     * not by SMS, so users wait for an SMS that never arrives. Flip the switch
+     * to bring the button back.
+     */
+    private static final boolean PHONE_LOGIN_ENABLED = false;
+
     private TextView tvAccount;
     private TextView tvChat;
     private TextView tvProxy;
@@ -152,7 +160,7 @@ public class ConnectActivity extends AppCompatActivity {
         // the buttons only produces "requestQrCodeAuthentication unexpected".
         boolean needsLogin = !authorized;
         showIf(R.id.btConnectQr, needsLogin);
-        showIf(R.id.btConnectCode, needsLogin);
+        showIf(R.id.btConnectCode, needsLogin && PHONE_LOGIN_ENABLED);
 
         if (PreferencesHelper.existsChatId()) {
             tvChat.setText(R.string.ttm_connect_chat_paired);

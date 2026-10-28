@@ -54,4 +54,5 @@
     <string name="ttm_server_check">Проверить доступ к Telegram</string>
     <string name="ttm_server_ok">Сервер Telegram доступен (%1$s)</string>
     <string name="ttm_server_fail">Сервер Telegram недоступен. Включите прокси в «Настройках отправки и прокси», иначе вход не пройдёт.</string>
+    <string name="ttm_login_qr_hint">Вход по QR-коду: отсканируйте код в Telegram на устройстве, где аккаунт уже авторизован.</string>
 </resources>
