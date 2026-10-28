@@ -20,10 +20,16 @@ public class PhoneNumbersTest {
     }
 
     @Test
-    public void bracketsAndDashesAreDropped() {
-        // No national-to-international conversion: whatever digits were typed
-        // (without the plus) are sent.
-        assertEquals("89521234567", PhoneNumbers.normalize("8 (952) 123-45-67"));
+    public void russianTrunkPrefixBecomesSeven() {
+        assertEquals("79521234567", PhoneNumbers.normalize("8 (952) 123-45-67"));
+        assertEquals("79521234567", PhoneNumbers.normalize("8 952 123 45 67"));
+        assertEquals("79521234567", PhoneNumbers.normalize("89521234567"));
+    }
+
+    @Test
+    public void otherLengthsAreNotRewritten() {
+        assertEquals("8952123456", PhoneNumbers.normalize("8 952 123 456"));
+        assertEquals("12345678", PhoneNumbers.normalize("12345678"));
     }
 
     @Test
