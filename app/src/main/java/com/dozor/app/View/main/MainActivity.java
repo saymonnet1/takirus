@@ -116,6 +116,9 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         tvDetectorDetails = findViewById(R.id.tvDetectorDetails);
         tvTelegram = findViewById(R.id.tvTelegram);
         btDetector = findViewById(R.id.btDetector);
+
+        android.widget.TextView version = findViewById(R.id.tvVersion);
+        if (version != null) version.setText(com.dozor.app.BuildConfig.VERSION_NAME);
         swTelephony = findViewById(R.id.swTelephony);
         findViewById(R.id.btTelephonySettings).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }

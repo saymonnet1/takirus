@@ -25,6 +25,13 @@
                 android:text="@string/app_name"
                 android:textSize="26sp"
                 android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvVersion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:textSize="12sp" />
+
 
             <ImageButton
                 android:layout_width="48dp"

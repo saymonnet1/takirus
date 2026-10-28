@@ -48,4 +48,19 @@
     <string name="feature_settings">Настроить</string>
     <string name="feature_always_on">включено</string>
     <string name="dashboard_camera">Камера: %1$s</string>
+    <string name="settings_title">Настройки</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_startup">Запуск</string>
+    <string name="settings_autostart">Запускать автоматически</string>
+    <string name="settings_autostart_hint">Запуск службы после перезагрузки телефона</string>
+    <string name="settings_logging">Журнал</string>
+    <string name="settings_modules">Модули</string>
+    <string name="settings_modules_hint">Служебные модули. Обычно здесь ничего менять не нужно.</string>
+    <string name="feature_detector">Детектор движения</string>
+    <string name="feature_detector_hint">Камера, кадры и обнаружение движения</string>
+    <string name="feature_telegram">Telegram</string>
+    <string name="feature_telegram_hint">Связь с чатом, команды и фотографии</string>
+    <string name="feature_telephony_hint">SMS-команды, пересылка и прокси по SMS</string>
+    <string name="feature_device">Информация об устройстве</string>
+    <string name="feature_device_hint">Батарея, процессор и сеть в ответе info</string>
 </resources>
