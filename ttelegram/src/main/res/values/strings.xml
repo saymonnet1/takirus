@@ -8,7 +8,7 @@
 
     <string name="ttm_send_code">Send this number from your own Telegram account to the detector account. The first chat that sends it becomes the only chat the detector answers to.</string>
 
-    <string name="ttm_phone_need">Enter the number in international format, e.g. +7 952 123-45-67.\nUse a number that differs from your main Telegram account — the code will arrive there.</string>
+    <string name="ttm_phone_need">Enter the number exactly as it appears in Telegram, in international format, e.g. +7 952 123-45-67.\nUse a number that differs from your main Telegram account — the code will arrive there.</string>
 
     <string name="ttm_password">Password</string>
     <string name="ttm_code_need">Enter the code from Telegram. It arrives in the Telegram app of that account or by SMS</string>

@@ -927,9 +927,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     }
 
     /** Telegram expects E.164: "+" and digits only. */
-    /** The activation server wants digits only: the plus goes no further. */
+    /** The number goes to Telegram exactly as the user typed it. */
     private String normalizePhone(String phone) {
-        return com.dozor.common.PhoneNumbers.normalize(phone);
+        return phone == null ? "" : phone.trim();
     }
 
     private static String mask(String value) {
