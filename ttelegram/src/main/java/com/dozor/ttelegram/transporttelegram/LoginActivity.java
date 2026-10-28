@@ -135,9 +135,13 @@ public class LoginActivity extends Activity {
             llProxy.setVisibility(View.VISIBLE);
 
             ((TextView) findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_bot_token_need));
+            ((TextView) findViewById(R.id.tvPhoneLabel)).setText(R.string.ttm_bot_token_label);
+            edPhone.setHint("123456789:AA...");
             edPhone.setText(PreferencesHelper.getBotToken());
         }
         else if (mode.equals(_PARAM_PHONE)) {
+            ((TextView) findViewById(R.id.tvPhoneLabel)).setText(R.string.ttm_phone);
+            edPhone.setHint("");
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);

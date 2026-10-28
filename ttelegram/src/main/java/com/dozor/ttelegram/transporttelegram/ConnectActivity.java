@@ -262,6 +262,7 @@ public class ConnectActivity extends AppCompatActivity {
         showIf(R.id.btConnectQr, needsLogin && !botMode);
         showIf(R.id.btConnectCode, needsLogin && !botMode && PHONE_LOGIN_ENABLED);
         showIf(R.id.btBotToken, needsLogin && botMode);
+        showIf(R.id.tvLoginHint, !botMode);
 
         if (!authorized) {
             // A binding of a logged-out account is not a working chat.

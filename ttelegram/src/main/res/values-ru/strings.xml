@@ -71,4 +71,5 @@
     <string name="ttm_switch_to_user">Переключить на аккаунт</string>
     <string name="ttm_bot_token">Ввести токен бота</string>
     <string name="ttm_connect_chat_bot_wait">Чат: ждём первый /start в чате с ботом</string>
+    <string name="ttm_bot_token_label">Токен бота</string>
 </resources>
