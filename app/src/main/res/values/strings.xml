@@ -71,4 +71,5 @@
     <string name="exit_confirm_message">Detection will stop, the camera will be released and the connection to Telegram will be closed. The service will not run in the background.</string>
     <string name="exit_confirm_ok">Close</string>
     <string name="exit_confirm_cancel">Cancel</string>
+    <string name="dashboard_telegram_revoked">Session terminated — sign in again</string>
 </resources>

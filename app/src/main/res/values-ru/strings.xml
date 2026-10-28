@@ -65,4 +65,5 @@
     <string name="exit_confirm_message">Детекция остановится, камера освободится, связь с Telegram прервётся. Служба не будет работать в фоне.</string>
     <string name="exit_confirm_ok">Закрыть</string>
     <string name="exit_confirm_cancel">Отмена</string>
+    <string name="dashboard_telegram_revoked">Сессия завершена — войдите заново</string>
 </resources>

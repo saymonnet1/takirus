@@ -237,7 +237,16 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         } catch (Throwable ignored) { }
 
         boolean paired = com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper.existsChatId();
-        if (!telegramOn || !authorized) tvTelegram.setText(R.string.dashboard_telegram_off);
+        boolean revoked = false;
+        try {
+            com.dozor.ttelegram.transporttelegram.transport.TelegramTransport t2 =
+                    com.dozor.ttelegram.transporttelegram.LoginActivity.GetTransport();
+            revoked = t2 != null && t2.isSessionRevoked();
+        } catch (Throwable ignored) { }
+
+        if (!telegramOn) tvTelegram.setText(R.string.dashboard_telegram_off);
+        else if (revoked) tvTelegram.setText(R.string.dashboard_telegram_revoked);
+        else if (!authorized) tvTelegram.setText(R.string.dashboard_telegram_off);
         else if (paired) tvTelegram.setText(R.string.dashboard_telegram_paired);
         else tvTelegram.setText(R.string.dashboard_telegram_enabled);
 

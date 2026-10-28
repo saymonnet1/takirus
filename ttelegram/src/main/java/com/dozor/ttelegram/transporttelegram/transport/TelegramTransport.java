@@ -90,6 +90,12 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private volatile boolean dbResetPending;
     /** The login screen is opened on request, not on every app start. */
     private volatile boolean loginRequested;
+    /** True after a session that used to work was logged out from another device. */
+    private volatile boolean sessionRevoked;
+    /** A QR login is in flight: do not fall back to the phone step. */
+    private volatile boolean qrPending;
+    /** The account has been authorised at least once in this process. */
+    private volatile boolean wasAuthorized;
     private long lastRestartAt = 0;
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
@@ -196,6 +202,35 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         } catch (Exception ignored) { }
     }
 
+    /**
+     * The session was terminated from another device (Telegram → Devices →
+     * terminate). The chat binding belongs to that session, so it is dropped and
+     * the user is asked to log in again instead of staring at a stale "connected".
+     */
+    private void onSessionLost() {
+        sessionRevoked = true;
+        ready = false;
+        PreferencesHelper.SetChatId(0);
+        PreferencesHelper.setPairingCode(0);
+        PreferencesHelper.setSessionRevoked(true);
+        diag("session revoked from another device: chat binding cleared, QR login required");
+
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                // A toast, not the login screen: the user may be anywhere in the app.
+                android.widget.Toast.makeText(context,
+                        com.dozor.ttelegram.R.string.ttm_session_revoked,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /** True when the account was logged out from another device (survives restarts). */
+    public boolean isSessionRevoked() {
+        return sessionRevoked || PreferencesHelper.isSessionRevoked();
+    }
+
     /** Asks TDLib for the current user; the answer proves the session is alive. */
     private void ping() {
         Client c = client;
@@ -229,7 +264,31 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     /** Starts the QR login flow; TDLib answers with a link to render as a QR code. */
     public void requestQrCode() {
         loginRequested = true;
+        qrPending = true;
         diag("QR login requested");
+
+        TdApi.AuthorizationState state = authState;
+        boolean waitingForCode = state != null && (
+                state.getConstructor() == TdApi.AuthorizationStateWaitCode.CONSTRUCTOR
+                || state.getConstructor() == TdApi.AuthorizationStateWaitPassword.CONSTRUCTOR
+                || state.getConstructor() == TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR
+                || state.getConstructor() == TdApi.AuthorizationStateWaitEmailCode.CONSTRUCTOR);
+
+        if (waitingForCode) {
+            // A leftover code step from an earlier attempt would reject the QR
+            // request ("requestQrCodeAuthentication unexpected"), so start clean.
+            diag("QR requested while waiting for a code: resetting the login");
+            beginRestart(true);
+            mainHandler.postDelayed(new Runnable() {
+                @Override public void run() { requestQrCodeNow(); }
+            }, 3_000L);
+            return;
+        }
+
+        requestQrCodeNow();
+    }
+
+    private void requestQrCodeNow() {
         send(new TdApi.RequestQrCodeAuthentication(new long[0]), "requestQrCode");
     }
 
@@ -607,13 +666,24 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     }
                     break;
 
-                case TdApi.AuthorizationStateWaitPhoneNumber.CONSTRUCTOR:
-                    if (!sendPhoneIfKnown() && loginRequested) openLogin(LoginActivity._PARAM_PHONE);
+                case TdApi.AuthorizationStateWaitPhoneNumber.CONSTRUCTOR: {
+                    boolean lostSession = wasAuthorized && !sessionRevoked;
+                    ready = false;
+                    if (lostSession) {
+                        onSessionLost();
+                    } else if (!sessionRevoked && loginRequested && !qrPending) {
+                        openLogin(LoginActivity._PARAM_PHONE);
+                    }
                     break;
+                }
 
                 case TdApi.AuthorizationStateWaitCode.CONSTRUCTOR:
                     closeQr();
-                    if (!sendCodeIfKnown()) openLogin(LoginActivity._PARAM_TCODE);
+                    // A revoked session must not drag the user into a code screen
+                    // they never asked for; the QR flow is the way back.
+                    if (!sessionRevoked && loginRequested && !sendCodeIfKnown()) {
+                        openLogin(LoginActivity._PARAM_TCODE);
+                    }
                     break;
 
                 case TdApi.AuthorizationStateWaitEmailAddress.CONSTRUCTOR:
@@ -626,7 +696,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
                 case TdApi.AuthorizationStateWaitPassword.CONSTRUCTOR:
                     closeQr();
-                    if (!sendPasswordIfKnown()) openLogin(LoginActivity._PARAM_PASSWORD);
+                    if (!sessionRevoked && loginRequested && !sendPasswordIfKnown()) {
+                        openLogin(LoginActivity._PARAM_PASSWORD);
+                    }
                     break;
 
                 case TdApi.AuthorizationStateWaitRegistration.CONSTRUCTOR:
@@ -634,6 +706,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     break;
 
                 case TdApi.AuthorizationStateWaitOtherDeviceConfirmation.CONSTRUCTOR: {
+                    qrPending = true;
                     String link = ((TdApi.AuthorizationStateWaitOtherDeviceConfirmation) state).link;
                     openQr(link);
                     break;
@@ -658,6 +731,10 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     closeQr();
                     if (!ready) {
                         ready = true;
+                        wasAuthorized = true;
+                        sessionRevoked = false;
+                        qrPending = false;
+                        PreferencesHelper.setSessionRevoked(false);
                         loginRequested = false;
                         diag("authorised, ready to send");
                         if (PreferencesHelper.existsChatId()) {

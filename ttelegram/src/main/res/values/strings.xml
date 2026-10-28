@@ -61,4 +61,6 @@
     <string name="ttm_server_ok">Telegram is reachable (%1$s)</string>
     <string name="ttm_server_fail">Telegram is not reachable. Turn on a proxy in "Sending and proxy settings", otherwise the login will not go through.</string>
     <string name="ttm_login_qr_hint">Sign in with a QR code: scan it in Telegram on a device where the account is already signed in.</string>
+    <string name="ttm_session_revoked">The session was terminated from another device. Sign in again with a QR code.</string>
+    <string name="ttm_connect_account_revoked">Account: session terminated</string>
 </resources>

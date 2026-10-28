@@ -152,9 +152,10 @@ public class ConnectActivity extends AppCompatActivity {
     private void refresh() {
         TelegramTransport transport = LoginActivity.GetTransport();
         boolean authorized = transport != null && transport.isAuthorized();
-        tvAccount.setText(authorized
-                ? R.string.ttm_connect_account_on
-                : R.string.ttm_connect_account_off);
+        boolean revoked = transport != null && transport.isSessionRevoked();
+        tvAccount.setText(revoked
+                ? R.string.ttm_connect_account_revoked
+                : (authorized ? R.string.ttm_connect_account_on : R.string.ttm_connect_account_off));
 
         // Once the account is authorised there is nothing to log into: offering
         // the buttons only produces "requestQrCodeAuthentication unexpected".
