@@ -72,4 +72,5 @@
     <string name="ttm_bot_token">Ввести токен бота</string>
     <string name="ttm_connect_chat_bot_wait">Чат: ждём первый /start в чате с ботом</string>
     <string name="ttm_bot_token_label">Токен бота</string>
+    <string name="ttm_bot_token_invalid">Telegram не принял токен. Скопируйте строку из @BotFather целиком, например 123456789:AA...</string>
 </resources>

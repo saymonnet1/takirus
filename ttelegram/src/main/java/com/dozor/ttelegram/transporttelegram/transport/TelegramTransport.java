@@ -92,6 +92,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private volatile boolean loginRequested;
     /** True after a session that used to work was logged out from another device. */
     private volatile boolean sessionRevoked;
+    /** Telegram rejected the bot token: never resend it automatically. */
+    private volatile boolean botTokenRejected;
     /** A QR login is in flight: do not fall back to the phone step. */
     private volatile boolean qrPending;
     /** The user just asked for a code: send the stored number on the next tick. */
@@ -344,6 +346,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
 
         PreferencesHelper.setBotToken(token);
         PreferencesHelper.setBotMode(true);
+        botTokenRejected = false;
         loginRequested = true;
         qrPending = false;
         lastSent = "";
@@ -840,7 +843,7 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     } else if (PreferencesHelper.getBotMode()) {
                         // Bot authorisation: @BotFather token instead of a phone.
                         String token = PreferencesHelper.getBotToken();
-                        if (token != null && !token.isEmpty()) {
+                        if (token != null && !token.isEmpty() && !botTokenRejected) {
                             if (!("bot:" + token).equals(lastSent)) {
                                 TdApi.CheckAuthenticationBotToken request =
                                         new TdApi.CheckAuthenticationBotToken();
@@ -1414,6 +1417,23 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
                         TdApi.Error error = (TdApi.Error) object;
                         diag(tag + " failed: " + error.code + " " + error.message);
+
+                        if ("checkBotToken".equals(tag)) {
+                            // Telegram answered: the token is wrong. Keep it out of
+                            // the retry loop and let the user paste another one.
+                            botTokenRejected = true;
+                            PreferencesHelper.setBotToken("");
+                            diag("bot token rejected: " + error.code + " " + error.message);
+                            mainHandler.post(new Runnable() {
+                                @Override public void run() {
+                                    android.widget.Toast.makeText(context,
+                                            com.dozor.ttelegram.R.string.ttm_bot_token_invalid,
+                                            android.widget.Toast.LENGTH_LONG).show();
+                                }
+                            });
+                            return;
+                        }
+
                         if (error.code == 429) {
                             rememberFloodWait(error.message);
                             LoginActivity.showError(floodMessage());

@@ -103,7 +103,7 @@ t.me/socks…) настраивает и включает прокси авто�
 ## Контрольная сумма
 
 ```
-SHA-256  0E890FC704B0F8093ABF93F7BE2E2AA8931250C80DDB02370A7CE2A44C2CE215
+SHA-256  DDB79BBFC2907A55E3A92D8E13AF12C50AEAA3BB8FB6F9A44E5A29F41CC5682B
 ```
 
 Файл `dozor-0.1.1.apk.sha256` лежит рядом с APK. Проверка в Windows:

@@ -135,12 +135,28 @@ public class LoginActivity extends Activity {
             llProxy.setVisibility(View.VISIBLE);
 
             ((TextView) findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_bot_token_need));
-            ((TextView) findViewById(R.id.tvPhoneLabel)).setText(R.string.ttm_bot_token_label);
+            // A bot token is ~46 characters: hide the label and let the field take
+            // the whole width, scroll horizontally instead of clipping the text.
+            findViewById(R.id.tvPhoneLabel).setVisibility(View.GONE);
+            // The field is declared as a phone number input; a token needs letters,
+            // digits and the colon, otherwise the keyboard drops everything.
+            edPhone.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+            edPhone.setTypeface(android.graphics.Typeface.MONOSPACE);
+            edPhone.setSingleLine(true);
+            edPhone.setHorizontallyScrolling(true);
+            edPhone.setTextSize(13f);
             edPhone.setHint("123456789:AA...");
             edPhone.setText(PreferencesHelper.getBotToken());
         }
         else if (mode.equals(_PARAM_PHONE)) {
+            findViewById(R.id.tvPhoneLabel).setVisibility(View.VISIBLE);
             ((TextView) findViewById(R.id.tvPhoneLabel)).setText(R.string.ttm_phone);
+            edPhone.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+            edPhone.setTypeface(android.graphics.Typeface.DEFAULT);
+            edPhone.setSingleLine(true);
+            edPhone.setHorizontallyScrolling(true);
+            edPhone.setTextSize(16f);
             edPhone.setHint("");
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
