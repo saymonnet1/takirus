@@ -62,5 +62,6 @@
     <string name="feature_telegram_hint">Связь с чатом, команды и фотографии</string>
     <string name="feature_telephony_hint">SMS-команды, пересылка и прокси по SMS</string>
     <string name="feature_device">Информация об устройстве</string>
-    <string name="feature_device_hint">Батарея, процессор и сеть в ответе info</string>
+    <string name="feature_device_hint">Батарея, процессор и сеть</string>
+    <string name="about_short">О приложении</string>
 </resources>

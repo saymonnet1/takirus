@@ -68,5 +68,6 @@
     <string name="feature_telegram_hint">Chat connection, commands and photos</string>
     <string name="feature_telephony_hint">SMS commands, forwarding and proxy by SMS</string>
     <string name="feature_device">Device information</string>
-    <string name="feature_device_hint">Battery, processor and network in the info answer</string>
+    <string name="feature_device_hint">Battery, CPU and network</string>
+    <string name="about_short">About</string>
 </resources>
