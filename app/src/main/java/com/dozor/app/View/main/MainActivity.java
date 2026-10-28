@@ -271,13 +271,24 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     }
 
     public void OnExitClick(View v) {
-        MainService.stopApp();
-        finish();
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.exit_confirm_title)
+                .setMessage(R.string.exit_confirm_message)
+                .setNegativeButton(R.string.exit_confirm_cancel, null)
+                .setPositiveButton(R.string.exit_confirm_ok, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        MainService.stopApp();
+                        finishAffinity();
+                    }
+                })
+                .show();
     }
 
     public void OnSettingsClick(View v) {
         GlobalSettings.init(moduleManager);
-        StarterApp.StartSettings(this);
-        finish();
+        // Plain start: settings sit on top of the dashboard, so closing them
+        // returns here instead of leaving the app with no activity at all.
+        startActivity(new android.content.Intent(this, GlobalSettings.class));
     }
 }

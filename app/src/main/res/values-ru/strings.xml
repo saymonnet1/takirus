@@ -46,8 +46,7 @@
     <string name="dashboard_settings">Настройки</string>
     <string name="dashboard_detector_settings">Параметры детектора</string>
     <string name="feature_settings">Настроить</string>
-    <string name="feature_always_on">включено</string>
-    <string name="dashboard_camera">Камера: %1$s</string>
+        <string name="dashboard_camera">Камера: %1$s</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="settings_startup">Запуск</string>
@@ -61,7 +60,9 @@
     <string name="feature_telegram">Telegram</string>
     <string name="feature_telegram_hint">Связь с чатом, команды и фотографии</string>
     <string name="feature_telephony_hint">SMS-команды, пересылка и прокси по SMS</string>
-    <string name="feature_device">Информация об устройстве</string>
-    <string name="feature_device_hint">Батарея, процессор и сеть</string>
-    <string name="about_short">О приложении</string>
+            <string name="about_short">О приложении</string>
+    <string name="exit_confirm_title">Закрыть приложение?</string>
+    <string name="exit_confirm_message">Детекция остановится, камера освободится, связь с Telegram прервётся. Служба не будет работать в фоне.</string>
+    <string name="exit_confirm_ok">Закрыть</string>
+    <string name="exit_confirm_cancel">Отмена</string>
 </resources>

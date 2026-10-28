@@ -19,7 +19,6 @@ import com.dozor.app.MainService;
 import com.dozor.app.PreferencesHelper;
 import com.dozor.app.R;
 import com.dozor.app.View.main.MainActivity;
-import com.dozor.app.View.settings.GlobalSettings;
 import com.dozor.app.View.onboarding.OnboardingActivity;
 
 public class StarterApp extends Activity {
@@ -33,13 +32,6 @@ public class StarterApp extends Activity {
         c.startActivity(i);
     }
 
-    public static void StartSettings(Context c) {
-        Intent i = new Intent(c, StarterApp.class);
-        i.putExtra(_SHOW_SETTINGS, true);
-        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        c.startActivity(i);
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -49,12 +41,6 @@ public class StarterApp extends Activity {
 
         if (!PreferencesHelper.isOnboardingAccepted()) {
             startActivity(new Intent(this, OnboardingActivity.class));
-            finish();
-            return;
-        }
-
-        if (getIntent().getBooleanExtra(_SHOW_SETTINGS, false)) {
-            startActivity(new Intent(this, GlobalSettings.class));
             finish();
             return;
         }
