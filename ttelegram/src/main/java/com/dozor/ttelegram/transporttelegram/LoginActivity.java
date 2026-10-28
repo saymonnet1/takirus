@@ -21,6 +21,8 @@ import com.dozor.ttelegram.transporttelegram.transport.TelegramTransport;
 public class LoginActivity extends Activity {
     public final static String _LOGIN_PARAM = "LOGIN_PARAM";
     public final static String _PARAM_PHONE = "_PARAM_PHONE";
+    /** Bot authorisation: the field takes the @BotFather token. */
+    public final static String _PARAM_BOT_TOKEN = "_PARAM_BOT_TOKEN";
     public final static String _PARAM_TCODE = "_PARAM_CODE_TELEGRAM";
     public final static String _PARAM_UCODE = "_PARAM_CODE_USER";
     public final static String _PARAM_PASSWORD = "_PARAM_PASSWORD";
@@ -126,7 +128,16 @@ public class LoginActivity extends Activity {
         btNext1.setVisibility(View.VISIBLE);
         btNext2.setVisibility(View.VISIBLE);
 
-        if (mode.equals(_PARAM_PHONE)) {
+        if (mode.equals(_PARAM_BOT_TOKEN)) {
+            llCode.setVisibility(View.GONE);
+            llCodeUser.setVisibility(View.GONE);
+            llPassword.setVisibility(View.GONE);
+            llProxy.setVisibility(View.VISIBLE);
+
+            ((TextView) findViewById(R.id.tvRegInfo)).setText(getText(R.string.ttm_bot_token_need));
+            edPhone.setText(PreferencesHelper.getBotToken());
+        }
+        else if (mode.equals(_PARAM_PHONE)) {
             llCode.setVisibility(View.GONE);
             llCodeUser.setVisibility(View.GONE);
             llPassword.setVisibility(View.GONE);
@@ -196,6 +207,10 @@ public class LoginActivity extends Activity {
         }
 
         if (telegramTransport == null) return;
+        if (_PARAM_BOT_TOKEN.equals(currentMode)) {
+            telegramTransport.submitBotToken(edPhone.getText().toString());
+            return;
+        }
         if (_PARAM_PHONE.equals(currentMode)) {
             // Explicit request: the transport sends the number once, by digits only.
             telegramTransport.submitPhone(edPhone.getText().toString());
@@ -294,26 +309,10 @@ public class LoginActivity extends Activity {
     }
 
     public void PasswordClick(View v){
-
-        PreferencesHelper.pass = edPass.getText().toString();
-
-        // Proxy has to be in place before the code request leaves the device.
-        if (cbProxy.isChecked()) {
-            saveProxyFromFields();
-            int port = PreferencesHelper.getProxyPort();
-            if (telegramTransport != null && port > 0)
-                telegramTransport.applyProxy(PreferencesHelper.getProxyHost(), port);
-        }
-
         if (telegramTransport == null) return;
-        if (_PARAM_PHONE.equals(currentMode)) {
-            // Explicit request: the transport sends the number once, by digits only.
-            telegramTransport.submitPhone(edPhone.getText().toString());
-        } else {
-            telegramTransport.connect();
-        }
+        PreferencesHelper.pass = edCode.getText().toString();
+        telegramTransport.connect();
     }
-
     /** Finishes the current login screen without dropping the transport. */
     public static void finishCurrent(){
         if (_LoginActivity != null) {

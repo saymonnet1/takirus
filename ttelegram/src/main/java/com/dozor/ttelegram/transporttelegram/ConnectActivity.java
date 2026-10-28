@@ -69,6 +69,31 @@ public class ConnectActivity extends AppCompatActivity {
             @Override public void onClick(View v) { startCode(); }
         });
 
+        findViewById(R.id.btModeToggle).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                TelegramTransport transport = LoginActivity.GetTransport();
+                if (transport == null) {
+                    Toast.makeText(ConnectActivity.this, R.string.ttm_connect_not_ready, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                transport.setBotMode(!transport.isBotMode());
+                refresh();
+            }
+        });
+
+        findViewById(R.id.btBotToken).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                TelegramTransport transport = LoginActivity.GetTransport();
+                if (transport == null) {
+                    Toast.makeText(ConnectActivity.this, R.string.ttm_connect_not_ready, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                ensureReachable(new Runnable() {
+                    @Override public void run() { transport.requestBotTokenLogin(); }
+                });
+            }
+        });
+
         findViewById(R.id.btServerCheck).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { checkServer(); }
         });
@@ -223,14 +248,28 @@ public class ConnectActivity extends AppCompatActivity {
         // Once the account is authorised there is nothing to log into: offering
         // the buttons only produces "requestQrCodeAuthentication unexpected".
         boolean needsLogin = !authorized;
-        showIf(R.id.btConnectQr, needsLogin);
-        showIf(R.id.btConnectCode, needsLogin && PHONE_LOGIN_ENABLED);
+        boolean botMode = transport != null && transport.isBotMode();
+
+        android.widget.TextView mode = findViewById(R.id.tvLoginMode);
+        android.widget.Button modeButton = findViewById(R.id.btModeToggle);
+        if (mode != null) {
+            mode.setText(botMode ? R.string.ttm_mode_bot : R.string.ttm_mode_user);
+        }
+        if (modeButton != null) {
+            modeButton.setText(botMode ? R.string.ttm_switch_to_user : R.string.ttm_switch_to_bot);
+        }
+
+        showIf(R.id.btConnectQr, needsLogin && !botMode);
+        showIf(R.id.btConnectCode, needsLogin && !botMode && PHONE_LOGIN_ENABLED);
+        showIf(R.id.btBotToken, needsLogin && botMode);
 
         if (!authorized) {
             // A binding of a logged-out account is not a working chat.
             tvChat.setText(R.string.ttm_connect_chat_none);
         } else if (PreferencesHelper.existsChatId()) {
             tvChat.setText(R.string.ttm_connect_chat_paired);
+        } else if (botMode) {
+            tvChat.setText(R.string.ttm_connect_chat_bot_wait);
         } else {
             int code = PreferencesHelper.getPairingCode();
             if (code >= 100 && code <= 999) {

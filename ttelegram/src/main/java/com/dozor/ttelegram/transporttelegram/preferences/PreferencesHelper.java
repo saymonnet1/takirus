@@ -16,6 +16,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String SESSION_REVOKED = "SESSION_REVOKED";
     public static final String TG_USER_ID = "TG_USER_ID";
     public static final String FLOOD_UNTIL = "FLOOD_UNTIL";
+    public static final String BOT_MODE = "BOT_MODE";
+    public static final String BOT_TOKEN = "BOT_TOKEN";
     public static final String CHAT_ID = "CHAT_ID";
     public static final String PAIRING_CODE = "PAIRING_CODE";
     public static final String MY_ID = "MY_ID";
@@ -41,6 +43,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _sessionRevoked;
     private static PreferenceValue _tgUserId;
     private static PreferenceValue _floodUntil;
+    private static PreferenceValue _botMode;
+    private static PreferenceValue _botToken;
     private static PreferenceValue _chatId;
     private static PreferenceValue _pairingCode;
     private static PreferenceValue _myId;
@@ -66,6 +70,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _sessionRevoked = new PreferenceValue(mSettings, SESSION_REVOKED, false);
         _tgUserId = new PreferenceValue(mSettings, TG_USER_ID, 0L);
         _floodUntil = new PreferenceValue(mSettings, FLOOD_UNTIL, 0L);
+        _botMode = new PreferenceValue(mSettings, BOT_MODE, false);
+        _botToken = new PreferenceValue(mSettings, BOT_TOKEN, "");
         _chatId = new PreferenceValue(mSettings, CHAT_ID, 0L);
         _pairingCode = new PreferenceValue(mSettings, PAIRING_CODE, 0);
         _myId = new PreferenceValue(mSettings, MY_ID, -1);
@@ -92,6 +98,15 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //region NOTIFY_ONLINE
     public static void SetNotifyOnline(boolean val) { ensure(); _notifyOnline.setBool(val); }
     public static boolean GetNotifyOnline() { ensure(); return _notifyOnline.getBool(); }
+    //endregion
+
+    //region BOT_MODE
+    /** true: authorise with a @BotFather token instead of a user account. */
+    public static void setBotMode(boolean val) { ensure(); _botMode.setBool(val); }
+    public static boolean getBotMode() { ensure(); return _botMode.getBool(); }
+
+    public static void setBotToken(String val) { ensure(); _botToken.setStr(val == null ? "" : val); }
+    public static String getBotToken() { ensure(); return _botToken.getStr(); }
     //endregion
 
     //region FLOOD_UNTIL

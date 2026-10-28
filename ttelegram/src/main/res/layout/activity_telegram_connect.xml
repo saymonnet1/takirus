@@ -50,6 +50,27 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/tvLoginMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="8dp"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btModeToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <Button
+            android:id="@+id/btBotToken"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ttm_bot_token"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvServerStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

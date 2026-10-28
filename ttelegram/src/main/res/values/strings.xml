@@ -70,4 +70,11 @@
     <string name="ttm_continue_anyway">Continue anyway</string>
     <string name="cancel">Cancel</string>
     <string name="ttm_flood_status">Telegram limit: next attempt in %1$s. Use the QR code — it is not limited.</string>
+    <string name="ttm_bot_token_need">Paste the token @BotFather gave you, for example 123456789:AA... The bot becomes the account that receives commands.</string>
+    <string name="ttm_mode_bot">Mode: bot (@BotFather)</string>
+    <string name="ttm_mode_user">Mode: user account</string>
+    <string name="ttm_switch_to_bot">Switch to bot mode</string>
+    <string name="ttm_switch_to_user">Switch to user account</string>
+    <string name="ttm_bot_token">Enter bot token</string>
+    <string name="ttm_connect_chat_bot_wait">Chat: waiting for the first /start in the bot chat</string>
 </resources>

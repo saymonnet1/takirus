@@ -262,6 +262,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                         @Override public void run() {
                             if (PreferencesHelper.existsChatId()) {
                                 LoginActivity.close();
+                            } else if (PreferencesHelper.getBotMode()) {
+                                diag("bot authorised: waiting for /start in the bot chat");
+                                LoginActivity.close();
                             } else {
                                 startPairing();
                             }
@@ -330,6 +333,51 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         long minutes = (seconds + 59) / 60;
         return context.getString(com.dozor.ttelegram.R.string.ttm_flood_wait, minutes);
     }
+
+    /** Sends a @BotFather token; the bot becomes the account of this client. */
+    public void submitBotToken(String raw) {
+        String token = raw == null ? "" : raw.trim();
+        if (token.isEmpty()) {
+            LoginActivity.showError("enter the bot token");
+            return;
+        }
+
+        PreferencesHelper.setBotToken(token);
+        PreferencesHelper.setBotMode(true);
+        loginRequested = true;
+        qrPending = false;
+        lastSent = "";
+        diag("bot token accepted from the user");
+
+        Client c = client;
+        if (c == null) {
+            connect();
+            return;
+        }
+        TdApi.CheckAuthenticationBotToken request = new TdApi.CheckAuthenticationBotToken();
+        request.token = token;
+        send(request, "checkBotToken");
+        lastSent = "bot:" + token;
+    }
+
+    /** Opens the token screen; used by the hub when the bot mode is chosen. */
+    public void requestBotTokenLogin() {
+        loginRequested = true;
+        qrPending = false;
+        loginShownFor = "";
+        openLogin(LoginActivity._PARAM_BOT_TOKEN);
+    }
+
+    /** Switches between a user account and a bot; the login restarts from scratch. */
+    public void setBotMode(boolean botMode) {
+        if (PreferencesHelper.getBotMode() == botMode) return;
+        PreferencesHelper.setBotMode(botMode);
+        PreferencesHelper.setBotToken("");
+        diag("login mode switched: " + (botMode ? "bot" : "user account"));
+        beginRestart(true);
+    }
+
+    public boolean isBotMode() { return PreferencesHelper.getBotMode(); }
 
     /**
      * The user left the login screen: stop re-opening it on every pump tick.
@@ -415,6 +463,15 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
      * this code becomes the only chat the app talks to.
      */
     private void startPairing() {
+        if (PreferencesHelper.getBotMode()) {
+            // A bot cannot send anything first: it waits for the first /start and
+            // treats that chat as the owner. Everyone else is ignored.
+            pairingCode = "";
+            PreferencesHelper.setPairingCode(0);
+            diag("bot mode: waiting for the first /start to bind the chat");
+            return;
+        }
+
         int code = PreferencesHelper.getPairingCode();
         if (code < 100 || code > 999) {
             code = 100 + new Random().nextInt(900);
@@ -780,6 +837,21 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     ready = false;
                     if (lostSession) {
                         onSessionLost();
+                    } else if (PreferencesHelper.getBotMode()) {
+                        // Bot authorisation: @BotFather token instead of a phone.
+                        String token = PreferencesHelper.getBotToken();
+                        if (token != null && !token.isEmpty()) {
+                            if (!("bot:" + token).equals(lastSent)) {
+                                TdApi.CheckAuthenticationBotToken request =
+                                        new TdApi.CheckAuthenticationBotToken();
+                                request.token = token;
+                                send(request, "checkBotToken");
+                                lastSent = "bot:" + token;
+                                diag("bot token submitted");
+                            }
+                        } else if (loginRequested) {
+                            openLogin(LoginActivity._PARAM_BOT_TOKEN);
+                        }
                     } else if (loginRequested && !qrPending) {
                         // An explicit request always wins: even after a revoked
                         // session the user may choose to log in by number.
@@ -1124,6 +1196,21 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         // Until a chat is bound, the only accepted message is the pairing code.
         // Every other chat is ignored, so a stranger cannot drive the detector.
         if (!PreferencesHelper.existsChatId()) {
+            if (PreferencesHelper.getBotMode()) {
+                String lower = text.toLowerCase(java.util.Locale.US);
+                if (lower.equals("/start") || lower.startsWith("/start ") || lower.startsWith("/start@")) {
+                    PreferencesHelper.SetChatId(message.chatId);
+                    diag("bot chat bound by /start: " + message.chatId);
+                    mainHandler.post(new Runnable() {
+                        @Override public void run() { LoginActivity.finishCurrent(); }
+                    });
+                    SendMessage(MessageFactory.GetMessageSendText(PAIRING_WELCOME));
+                } else {
+                    diag("bot: ignored message from unbound chat " + message.chatId);
+                }
+                return;
+            }
+
             if (pairingCode.isEmpty()) startPairing();
             if (text.equals(pairingCode)) {
                 PreferencesHelper.SetChatId(message.chatId);

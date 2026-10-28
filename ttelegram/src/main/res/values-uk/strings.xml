@@ -64,4 +64,11 @@
     <string name="ttm_continue_anyway">Все одно продовжити</string>
     <string name="cancel">Скасувати</string>
     <string name="ttm_flood_status">Обмеження Telegram: повтор через %1$s. Увійдіть за QR-кодом — на нього обмеження не діє.</string>
+    <string name="ttm_bot_token_need">Вставте токен, який видав @BotFather, наприклад 123456789:AA... Бот стане акаунтом, який приймає команди.</string>
+    <string name="ttm_mode_bot">Режим: бот (@BotFather)</string>
+    <string name="ttm_mode_user">Режим: звичайний акаунт</string>
+    <string name="ttm_switch_to_bot">Переключити на бота</string>
+    <string name="ttm_switch_to_user">Переключити на акаунт</string>
+    <string name="ttm_bot_token">Ввести токен бота</string>
+    <string name="ttm_connect_chat_bot_wait">Чат: чекаємо перший /start у чаті з ботом</string>
 </resources>
