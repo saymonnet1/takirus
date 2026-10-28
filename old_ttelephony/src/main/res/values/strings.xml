@@ -1,0 +1,6 @@
+<resources>
+    <string name="tph_module_name">Telephony transport</string>
+
+    <string name="tph_phone">phone</string>
+
+</resources>

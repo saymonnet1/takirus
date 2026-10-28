@@ -93,7 +93,7 @@ TDLib авторизует ботов штатно (`CheckAuthenticationBotToken
 ## Контрольная сумма
 
 ```
-SHA-256  7E1FB294A656D937C61ACB025FBC436C64209A9011A8FA296C24BBD6BCBB79DC
+SHA-256  F652F567FD979CAB1480D345BB85CB94CF77AFD12361EF9CFEF8767F4E7EAB59
 ```
 
 Файл `dozor-0.1.1.apk.sha256` лежит рядом с APK. Проверка в Windows:

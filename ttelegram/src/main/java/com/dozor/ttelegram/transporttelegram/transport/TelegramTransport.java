@@ -46,7 +46,14 @@ import com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper;
  * request class changed. Incoming text messages are offered to CommandBus, so
  * modules (the detector) can be driven remotely.
  */
-public class TelegramTransport implements Client.ResultHandler, Client.ExceptionHandler, ITransport {
+public class TelegramTransport
+        implements Client.ResultHandler, Client.ExceptionHandler, ITransport {
+
+    /**
+     * User-account login (QR/phone) stays implemented but is not offered: the bot
+     * token is the supported way. Flip to true to bring it back everywhere.
+     */
+    public static final boolean USER_MODE_ENABLED = false;
 
     private static final String LOG_TAG = "ttm";
 
@@ -406,6 +413,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         // The pump sends the token as soon as the fresh client asks for a phone.
         beginRestart(true);
     }
+
+    public boolean isUserModeEnabled() { return USER_MODE_ENABLED; }
 
     /** Opens the token screen; used by the hub when the bot mode is chosen. */
     public void requestBotTokenLogin() {

@@ -114,6 +114,13 @@ public class LoginActivity extends Activity {
     private void applyMode(Intent intent) {
         String mode = intent.getStringExtra(_LOGIN_PARAM);
         if (mode == null) mode = _PARAM_PHONE;
+
+        // With the user mode switched off, any old entry point still lands on the
+        // token screen instead of the phone/QR form.
+        if (!TelegramTransport.USER_MODE_ENABLED
+                && (_PARAM_PHONE.equals(mode) || _PARAM_TCODE.equals(mode))) {
+            mode = _PARAM_BOT_TOKEN;
+        }
         currentMode = mode;
 
         // The same activity instance is reused, so start from the full layout.

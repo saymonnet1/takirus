@@ -380,6 +380,9 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         android.view.View login = findViewById(R.id.btTelegram);
         if (login != null) {
             login.setVisibility(authorized ? android.view.View.GONE : android.view.View.VISIBLE);
+            if (login instanceof android.widget.Button) {
+                ((android.widget.Button) login).setText(R.string.dashboard_telegram_login_token);
+            }
         }
 
         if (!telegramOn) tvTelegram.setText(R.string.dashboard_telegram_off);
