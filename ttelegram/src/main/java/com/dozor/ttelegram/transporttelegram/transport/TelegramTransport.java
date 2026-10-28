@@ -299,8 +299,45 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     }
 
     /** Opens the phone-number screen now; called from the Telegram hub. */
+    /**
+     * Telegram answers 429 "Too Many Requests: retry after N" when the same number
+     * asks for codes too often. The deadline is kept, and further attempts are
+     * refused locally with a human message instead of poking the server again.
+     */
+    private void rememberFloodWait(String message) {
+        long seconds = 0;
+        if (message != null) {
+            java.util.regex.Matcher m =
+                    java.util.regex.Pattern.compile("retry after (\\d+)").matcher(message);
+            if (m.find()) {
+                try { seconds = Long.parseLong(m.group(1)); } catch (Exception ignored) { }
+            }
+        }
+        if (seconds <= 0) seconds = 300;
+        PreferencesHelper.setFloodUntil(System.currentTimeMillis() + seconds * 1000L);
+    }
+
+    /** Seconds left before Telegram accepts another attempt; 0 when not limited. */
+    public long getFloodWaitSeconds() {
+        long until = PreferencesHelper.getFloodUntil();
+        long left = until - System.currentTimeMillis();
+        return left > 0 ? (left + 999) / 1000 : 0;
+    }
+
+    public String floodMessage() {
+        long seconds = getFloodWaitSeconds();
+        if (seconds <= 0) return "";
+        long minutes = (seconds + 59) / 60;
+        return context.getString(com.dozor.ttelegram.R.string.ttm_flood_wait, minutes);
+    }
+
     /** Called by the login screen: the number is sent exactly once, on request. */
     public void submitPhone(String raw) {
+        if (getFloodWaitSeconds() > 0) {
+            LoginActivity.showError(floodMessage());
+            diag("phone submission refused: Telegram flood wait still active");
+            return;
+        }
         String phone = normalizePhone(raw);
         if (phone.isEmpty()) {
             LoginActivity.showError("enter the phone number");
@@ -1274,7 +1311,12 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
                         TdApi.Error error = (TdApi.Error) object;
                         diag(tag + " failed: " + error.code + " " + error.message);
-                        LoginActivity.showError(error.code + " " + error.message);
+                        if (error.code == 429) {
+                            rememberFloodWait(error.message);
+                            LoginActivity.showError(floodMessage());
+                        } else {
+                            LoginActivity.showError(error.code + " " + error.message);
+                        }
                         // A rejected phone/code/password must be re-enterable.
                         lastSent = "";
                     }

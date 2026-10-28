@@ -57,4 +57,5 @@
     <string name="ttm_login_qr_hint">Вход по QR-коду: отсканируйте код в Telegram на устройстве, где аккаунт уже авторизован.</string>
     <string name="ttm_session_revoked">Сессия завершена с другого устройства. Войдите заново по QR-коду.</string>
     <string name="ttm_connect_account_revoked">Аккаунт: сессия завершена</string>
+    <string name="ttm_flood_wait">Telegram ограничил попытки входа для этого номера: повторите примерно через %1$d мин.</string>
 </resources>

@@ -15,6 +15,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String PHONE_NUM = "PHONE_NUM";
     public static final String SESSION_REVOKED = "SESSION_REVOKED";
     public static final String TG_USER_ID = "TG_USER_ID";
+    public static final String FLOOD_UNTIL = "FLOOD_UNTIL";
     public static final String CHAT_ID = "CHAT_ID";
     public static final String PAIRING_CODE = "PAIRING_CODE";
     public static final String MY_ID = "MY_ID";
@@ -39,6 +40,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _phoneNum;
     private static PreferenceValue _sessionRevoked;
     private static PreferenceValue _tgUserId;
+    private static PreferenceValue _floodUntil;
     private static PreferenceValue _chatId;
     private static PreferenceValue _pairingCode;
     private static PreferenceValue _myId;
@@ -63,6 +65,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _phoneNum = new PreferenceValue(mSettings, PHONE_NUM, "");
         _sessionRevoked = new PreferenceValue(mSettings, SESSION_REVOKED, false);
         _tgUserId = new PreferenceValue(mSettings, TG_USER_ID, 0L);
+        _floodUntil = new PreferenceValue(mSettings, FLOOD_UNTIL, 0L);
         _chatId = new PreferenceValue(mSettings, CHAT_ID, 0L);
         _pairingCode = new PreferenceValue(mSettings, PAIRING_CODE, 0);
         _myId = new PreferenceValue(mSettings, MY_ID, -1);
@@ -89,6 +92,11 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //region NOTIFY_ONLINE
     public static void SetNotifyOnline(boolean val) { ensure(); _notifyOnline.setBool(val); }
     public static boolean GetNotifyOnline() { ensure(); return _notifyOnline.getBool(); }
+    //endregion
+
+    //region FLOOD_UNTIL
+    public static void setFloodUntil(long val) { ensure(); _floodUntil.setLong(val); }
+    public static long getFloodUntil() { ensure(); return _floodUntil.getLong(); }
     //endregion
 
     //region TG_USER_ID
