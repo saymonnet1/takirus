@@ -42,25 +42,7 @@ import com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
  */
 public class DetectorCommands implements CommandBus.Handler {
 
-    private static final String HELP =
-            "commands:\n"
-            + "/help — this list\n"
-            + "/info — current state\n"
-            + "/start | /stop | /turn — detection on/off\n"
-            + "/photo — capture and send a frame now\n"
-            + "/get log — log files as attachments\n"
-            + "/get threshold | /set threshold <n>   (delta is an alias)\n"
-            + "/get camera | /set camera <n>\n"
-            + "/get size | /set size <n>\n"
-            + "/get angle | /set angle <n>\n"
-            + "\nhardware module (also global):\n"
-            + "/info — battery, cpu, network\n"
-            + "/set notify power on|off\n"
-            + "/set notify connection on|off\n"
-            + "\ntelephony module (also global):\n"
-            + "/get proxy — proxy state\n"
-            + "/set proxy on|off — switch the proxy\n"
-            + "(an SMS with a proxy link configures and enables it)";
+    private static final String HELP = com.dozor.common.commands.CommandHelp.TEXT;
 
     private final Context context;
 

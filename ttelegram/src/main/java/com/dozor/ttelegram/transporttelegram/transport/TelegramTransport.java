@@ -70,26 +70,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private String pairingCode = "";
 
     /** Sent once, right after the chat is paired: the whole command surface. */
-    private static final String PAIRING_WELCOME =
-            "Чат привязан. Этот чат — единственный, где принимаются команды.\n"
-            + "\n"
-            + "/help — список команд\n"
-            + "/info — состояние детектора\n"
-            + "/start | /stop | /turn — детекция\n"
-            + "/photo — прислать кадр сейчас (камера включается на один кадр)\n"
-            + "/get log — файлы журналов\n"
-            + "/get threshold | /set threshold 8 — порог чувствительности\n"
-            + "/get camera | /set camera 0 — камера\n"
-            + "/get size | /set size 2 — размер кадра\n"
-            + "/get angle | /set angle 90 — поворот\n"
-            + "\n"
-            + "Дополнительно:\n"
-            + "/info — батарея, процессор, сеть\n"
-            + "/set notify power on|off\n"
-            + "/set notify connection on|off\n"
-            + "/get proxy | /set proxy on|off — прокси\n"
-            + "\n"
-            + "Команды работают и без слэша.";
+    /** After pairing the chat gets exactly what /help prints. */
+    private static final String PAIRING_WELCOME = com.dozor.common.commands.CommandHelp.TEXT;
     /** Online status heartbeat, the same 5 minute cadence the old build used. */
     private static final long ONLINE_INTERVAL_MS = 5 * 60 * 1000L;
     /** Liveness probe: ask TDLib for the current user once a minute. */
@@ -745,11 +727,9 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     }
 
     /** Telegram expects E.164: "+" and digits only. */
+    /** The activation server wants digits only: the plus goes no further. */
     private String normalizePhone(String phone) {
-        String digits = phone.replaceAll("[^0-9+]", "");
-        if (digits.startsWith("+")) return digits;
-        if (digits.isEmpty()) return digits;
-        return "+" + digits;
+        return com.dozor.common.PhoneNumbers.normalize(phone);
     }
 
     private static String mask(String value) {
