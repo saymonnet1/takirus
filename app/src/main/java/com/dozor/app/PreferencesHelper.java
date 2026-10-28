@@ -61,6 +61,20 @@ public class PreferencesHelper extends PreferencesHelperBase {
         return new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).getBool();
     }
 
+    /**
+     * The detector module is on out of the box: detection itself stays stopped,
+     * but the module must answer commands so /start works from the chat.
+     */
+    public static boolean isDetectorDefaultApplied() {
+        ensureInit();
+        return new PreferenceValue(mSettings, "DETECTOR_DEFAULT_APPLIED", false).getBool();
+    }
+
+    public static void setDetectorDefaultApplied() {
+        ensureInit();
+        new PreferenceValue(mSettings, "DETECTOR_DEFAULT_APPLIED", false).setBool(true);
+    }
+
     public static void setModuleDefaultsApplied() {
         ensureInit();
         new PreferenceValue(mSettings, "MODULE_DEFAULTS_APPLIED_V2", false).setBool(true);

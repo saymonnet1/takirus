@@ -49,11 +49,27 @@ public class ModuleManager {
         modules.add(new com.dozor.whardwareinfo.Module(context));
         modules.add(new com.dozor.wtelephony.Module(context));
 
-        // Fresh installs and the first launch after this build start with every
-        // module off; the user enables what they need from the list.
+        // Fresh installs start with the detector and Telegram switched on and
+        // telephony off: detection is stopped, but the module answers commands,
+        // so /start in the chat works right away.
         if (!PreferencesHelper.isModuleDefaultsApplied()) {
-            for (IModule m : modules) PreferencesHelper.setIsActiveModule(m.GetModuleID(), false);
+            for (IModule m : modules) {
+                String code = m.GetShortName();
+                boolean on = "wmd".equals(code) || "ttm".equals(code) || "whi".equals(code);
+                PreferencesHelper.setIsActiveModule(m.GetModuleID(), on);
+            }
             PreferencesHelper.setModuleDefaultsApplied();
+        }
+
+        // Existing installs already applied the old "everything off" default, so
+        // the detector is switched on once here instead of silently staying dead.
+        if (!PreferencesHelper.isDetectorDefaultApplied()) {
+            for (IModule m : modules) {
+                if ("wmd".equals(m.GetShortName())) {
+                    PreferencesHelper.setIsActiveModule(m.GetModuleID(), true);
+                }
+            }
+            PreferencesHelper.setDetectorDefaultApplied();
         }
 
         for (IModule m : modules) {
