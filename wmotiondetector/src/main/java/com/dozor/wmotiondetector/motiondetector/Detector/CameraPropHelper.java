@@ -72,6 +72,13 @@ public class CameraPropHelper {
         }
     }
 
+    /** Marks the chosen size in the cache, so replies and the UI agree before the camera restarts. */
+    public static void setCachedCurrent(int index) {
+        synchronized (cachedSizes) {
+            cachedCurrent = Math.max(0, index);
+        }
+    }
+
     public static CamearaProps getCachedCameraSize() {
         CamearaProps res = new CamearaProps();
         synchronized (cachedSizes) {

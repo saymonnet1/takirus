@@ -119,6 +119,9 @@ public class DetectorCommands implements CommandBus.Handler {
             Integer value = parseInt(command.substring("set size ".length()));
             if (value == null) return replyInvalid(responder, "/set size <index>");
             PreferencesHelper.setCameraSizeIdx(Math.max(0, value));
+            // Keep the cached list in sync so the answer describes the choice,
+            // not the size the camera last produced.
+            CameraPropHelper.setCachedCurrent(value);
             MediatorMD.OnCommandExcecuted("set size");
             reply(responder, sizeList());
             return true;
@@ -223,7 +226,9 @@ public class DetectorCommands implements CommandBus.Handler {
             return sb.toString();
         }
 
-        int idx = clamp(props.current, 0, props.values.size() - 1);
+        // The answer describes what was chosen; props.current is where the camera
+        // happens to be right now and is stale while it is released.
+        int idx = clamp(current, 0, props.values.size() - 1);
         sb.append(" (").append(props.values.get(idx)).append(")");
         sb.append("\navailable:");
         for (int i = 0; i < props.values.size(); i++) {
