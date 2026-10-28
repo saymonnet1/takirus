@@ -15,7 +15,7 @@
             style="@style/ModuleHeaderStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ttm_module_name" />
+            android:text="@string/ttm_proxy_title" />
 
 
 
@@ -29,7 +29,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/ttm_proxy_settings"
+                android:text="@string/ttm_proxy_params"
                 style="@style/BoxStyle" />
 
             <CheckBox

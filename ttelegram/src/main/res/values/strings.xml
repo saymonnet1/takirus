@@ -79,4 +79,6 @@
     <string name="ttm_connect_chat_bot_wait">Chat: waiting for the first /start in the bot chat</string>
     <string name="ttm_bot_token_label">Bot token</string>
     <string name="ttm_bot_token_invalid">Telegram did not accept the token. Copy the whole line from @BotFather, for example 123456789:AA...</string>
+    <string name="ttm_proxy_title">Proxy settings</string>
+    <string name="ttm_proxy_params">Parameters</string>
 </resources>
