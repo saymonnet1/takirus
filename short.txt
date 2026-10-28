@@ -43,7 +43,6 @@
 /get angle, /set angle 90 — поворот
 
 /info — ещё и батарея, процессор, сеть (включено всегда)
-/get proxy, /set proxy on|off — прокси (телефония)
 /set notify power on|off, /set notify connection on|off — уведомления
 
 

@@ -20,11 +20,11 @@ import com.dozor.ttelegram.transporttelegram.transport.TelegramTransport;
 public class SettingsActivity extends AppCompatActivity {
 
 
-    CheckBox cbText;
-    CheckBox cbPhoto;
-    CheckBox cbFile;
-    CheckBox cbLocation;
-    CheckBox cbNotifyOnline;
+
+
+
+
+
     Button btClose;
     Button btProxyTest;
     CheckBox cbProxyEnabled;
@@ -43,12 +43,8 @@ public class SettingsActivity extends AppCompatActivity {
         ProxySettings.init(this);
         setContentView(R.layout.activity_telegram_settings);
 
-        cbText  = findViewById(R.id.cbText);
-        cbFile  = findViewById(R.id.cbFile);
-        cbPhoto = findViewById(R.id.cbPhoto);
-        cbLocation = findViewById(R.id.cbLocation);
         btClose = findViewById(R.id.btClose);
-        cbNotifyOnline = findViewById(R.id.cbNotifyOnline);
+
 
         cbProxyEnabled = findViewById(R.id.cbProxyEnabled);
         rgProxyType = findViewById(R.id.rgProxyType);
@@ -65,12 +61,6 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void init(){
-        cbText.setChecked(PreferencesHelper.getSendText());
-        cbFile.setChecked(PreferencesHelper.getSendFile());
-        cbPhoto.setChecked(PreferencesHelper.getSendPhoto());
-        cbLocation.setChecked(PreferencesHelper.getSendLocation());
-        cbNotifyOnline.setChecked(PreferencesHelper.GetNotifyOnline());
-
         cbProxyEnabled.setChecked(PreferencesHelper.getProxyEnabled());
         boolean socks = "socks5".equalsIgnoreCase(PreferencesHelper.getProxyType());
         rbSocks5.setChecked(socks);
@@ -83,18 +73,6 @@ public class SettingsActivity extends AppCompatActivity {
         updateProxyVisibility();
     }
 
-    public void onClick(View view) {
-        if (view.equals(cbText))
-            PreferencesHelper.setSendText(cbText.isChecked());
-        else if (view.equals(cbFile))
-            PreferencesHelper.setSendFile(cbFile.isChecked());
-        else if (view.equals(cbPhoto))
-            PreferencesHelper.setSendPhoto(cbPhoto.isChecked());
-        else if (view.equals(cbLocation))
-            PreferencesHelper.setSendLocation(cbLocation.isChecked());
-        else if (view.equals(cbNotifyOnline))
-            PreferencesHelper.SetNotifyOnline(cbNotifyOnline.isChecked());
-    }
 
     /** MTProto needs the secret, SOCKS5 needs credentials; show only the relevant fields. */
     private void updateProxyVisibility() {
@@ -147,9 +125,6 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
-    public void onUnpairClick(View view) {
-        if (LoginActivity.GetTransport() != null) LoginActivity.GetTransport().resetPairing();
-    }
 
     public void onCloseClick(View view) {
         saveProxy();

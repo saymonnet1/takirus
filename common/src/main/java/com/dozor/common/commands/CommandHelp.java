@@ -35,17 +35,12 @@ public final class CommandHelp {
             + "/info — батарея, процессор, сеть\n"
             + "/set notify power on|off — уведомления о питании\n"
             + "/set notify connection on|off — уведомления о сети\n"
-            + "\n"
-            + "Телефония (если включена):\n"
-            + "/info — состояние телефонии\n"
-            + "/get proxy — состояние прокси\n"
-            + "/set proxy on|off — включить или выключить прокси\n"
-            + "(SMS со ссылкой на прокси настраивает и включает его)\n"
-            + "\n"
+
+
             + "Команды можно писать со слэшем или без.\n"
             + "\n"
             + "В меню бота вынесены короткие команды: /delta, /camera, /size,\n"
-            + "/angle, /log, /proxy — они делают то же, что /get …";
+            + "/angle, /log — они делают то же, что /get …";
 
     /**
      * The bot command menu. Telegram only accepts single-word commands
@@ -64,6 +59,5 @@ public final class CommandHelp {
             {"camera", "камеры и текущая"},
             {"size", "размеры кадра"},
             {"angle", "поворот кадра"},
-            {"proxy", "состояние прокси"},
     };
 }

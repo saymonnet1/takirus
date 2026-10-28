@@ -47,8 +47,7 @@
     <string name="dashboard_telegram_paired">Connected, chat is paired</string>
     <string name="dashboard_telegram_button">Set up</string>
     <string name="dashboard_features">Features</string>
-    <string name="feature_telephony">SMS commands and proxy by SMS</string>
-    <string name="feature_hardware">Battery, CPU, network</string>
+        <string name="feature_hardware">Battery, CPU, network</string>
     <string name="dashboard_settings">Settings</string>
     <string name="dashboard_detector_settings">Detector settings</string>
     <string name="feature_settings">Settings</string>
@@ -65,8 +64,7 @@
     <string name="feature_detector_hint">Camera, frames and motion detection</string>
     <string name="feature_telegram">Telegram</string>
     <string name="feature_telegram_hint">Chat connection, commands and photos</string>
-    <string name="feature_telephony_hint">SMS commands, forwarding and proxy by SMS</string>
-            <string name="about_short">About</string>
+                <string name="about_short">About</string>
     <string name="exit_confirm_title">Close the app?</string>
     <string name="exit_confirm_message">Detection will stop, the camera will be released and the connection to Telegram will be closed. The service will not run in the background.</string>
     <string name="exit_confirm_ok">Close</string>
@@ -80,4 +78,6 @@
     <string name="settings_autostart_vendor_fail">The phone manager protects its auto-start list from apps. Open Phone manager > Auto-start and allow Dozor there.</string>
     <string name="settings_autostart_vendor_hint">On ColorOS, Realme and OPPO auto-start is off by default. Open the auto-start list and allow Dozor, otherwise the app may not come back after a reboot.</string>
     <string name="settings_battery_settings">Battery settings</string>
+    <string name="dashboard_proxy_settings">Proxy settings</string>
+    <string name="dashboard_proxy_line">Proxy: %1$s</string>
 </resources>

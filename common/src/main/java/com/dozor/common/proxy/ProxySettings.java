@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  *
  * It lives in :common because two modules own different halves of the story:
  * ttelegram delivers Telegram traffic through the proxy, while ttelephony can
- * switch it on or off remotely and can be configured by an SMS with a proxy
+ * switch it on or off remotely (commands and the settings screen).
  * link. Both must see one state, so the storage and the change notification
  * are here.
  */

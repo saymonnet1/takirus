@@ -47,10 +47,9 @@ public class ModuleManager {
         modules.add(new com.dozor.wmotiondetector.Module(context));
         modules.add(new com.dozor.ttelegram.Module(context));
         modules.add(new com.dozor.whardwareinfo.Module(context));
-        modules.add(new com.dozor.wtelephony.Module(context));
 
         // Fresh installs start with the detector and Telegram switched on and
-        // telephony off: detection is stopped, but the module answers commands,
+        // detection is stopped, but the module answers commands,
         // so /start in the chat works right away.
         if (!PreferencesHelper.isModuleDefaultsApplied()) {
             for (IModule m : modules) {

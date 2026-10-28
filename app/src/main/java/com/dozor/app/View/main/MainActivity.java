@@ -37,7 +37,6 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
     private static final String CODE_DETECTOR = "wmd";
     private static final String CODE_TELEGRAM = "ttm";
-    private static final String CODE_TELEPHONY = "tph";
     private static final String CODE_HARDWARE = "whi";
 
     private static ModuleManager moduleManager;
@@ -45,8 +44,12 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     private TextView tvDetectorState;
     private TextView tvDetectorDetails;
     private TextView tvTelegram;
+    private TextView tvTgProxy;
+    private TextView tvTgServer;
+    private Boolean tgServerOk;
+    private boolean tgChecking;
+    private long tgServerCheckedAt;
     private Button btDetector;
-    private Switch swTelephony;
 
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -170,9 +173,19 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
         android.widget.TextView version = findViewById(R.id.tvVersion);
         if (version != null) version.setText(com.dozor.app.BuildConfig.VERSION_NAME);
-        swTelephony = findViewById(R.id.swTelephony);
-        findViewById(R.id.btTelephonySettings).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }
+
+        tvTgProxy = findViewById(R.id.tvTgProxy);
+        tvTgServer = findViewById(R.id.tvTgServer);
+
+        findViewById(R.id.btTgCheck).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { checkTelegramServer(null); }
+        });
+
+        findViewById(R.id.btTgProxy).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                startActivity(new android.content.Intent(MainActivity.this,
+                        com.dozor.ttelegram.transporttelegram.SettingsActivity.class));
+            }
         });
 
         btDetector.setOnClickListener(new View.OnClickListener() {
@@ -184,19 +197,11 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         });
 
         findViewById(R.id.btTelegram).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openTelegram(); }
-        });
-
-        findViewById(R.id.rowTelephony).setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { openFeatureSettings(CODE_TELEPHONY, "tph"); }
+            @Override public void onClick(View v) { openTelegramLogin(); }
         });
 
 
-        swTelephony.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
-                setModuleEnabled(CODE_TELEPHONY, checked);
-            }
-        });
+
 
 
         updateDashboard();
@@ -259,17 +264,82 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         detector.OpenSettings();
     }
 
-    private void openTelegram() {
-        IModule telegram = findModule(CODE_TELEGRAM);
-        if (telegram == null) return;
+    /** Checks the route to Telegram and remembers the result for the login button. */
+    private void checkTelegramServer(final android.content.DialogInterface.OnClickListener afterFail) {
+        final com.dozor.ttelegram.transporttelegram.transport.TelegramTransport transport =
+                com.dozor.ttelegram.transporttelegram.LoginActivity.GetTransport();
+        if (tvTgServer == null) return;
 
-        if (!PreferencesHelper.getIsActiveModule(telegram.GetModuleID())) {
-            moduleManager.SetModuleEnabled(telegram, true);
+        tvTgServer.setText(R.string.ttm_server_checking);
+        tvTgServer.setTextColor(0xFFCCCCCC);
+        tgChecking = true;
+        if (transport == null) {
+            tvTgServer.setText(R.string.ttm_connect_not_ready);
+            return;
         }
-        startActivity(new android.content.Intent(this,
-                com.dozor.ttelegram.transporttelegram.ConnectActivity.class));
+
+        transport.checkTelegramReachable(new com.dozor.ttelegram.transporttelegram.transport.TelegramTransport.ProxyTestCallback() {
+            @Override public void onResult(final boolean ok, final String info) {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        tgServerOk = ok;
+                        tgChecking = false;
+                        tgServerCheckedAt = System.currentTimeMillis();
+                        if (tvTgServer == null) return;
+                        tvTgServer.setText(ok
+                                ? getString(R.string.ttm_server_ok, info)
+                                : getString(R.string.ttm_unreachable_message));
+                        tvTgServer.setTextColor(ok ? 0xFF00BFA5 : 0xFFE53935);
+                        if (!ok && afterFail != null) showUnreachableDialog(afterFail);
+                    }
+                });
+            }
+        });
     }
 
+    private void showUnreachableDialog(final android.content.DialogInterface.OnClickListener retry) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.ttm_unreachable_title)
+                .setMessage(R.string.ttm_unreachable_message)
+                .setPositiveButton(R.string.ttm_configure_proxy,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                startActivity(new android.content.Intent(MainActivity.this,
+                                        com.dozor.ttelegram.transporttelegram.SettingsActivity.class));
+                            }
+                        })
+                .setNeutralButton(R.string.ttm_continue_anyway, retry)
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** Login button: check the route first, then open the token screen. */
+    private void openTelegramLogin() {
+        final com.dozor.ttelegram.transporttelegram.transport.TelegramTransport transport =
+                com.dozor.ttelegram.transporttelegram.LoginActivity.GetTransport();
+        if (transport == null) {
+            Toast.makeText(this, R.string.ttm_connect_not_ready, Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        final Runnable open = new Runnable() {
+            @Override public void run() { transport.requestBotTokenLogin(); }
+        };
+
+        boolean fresh = tgServerOk != null && System.currentTimeMillis() - tgServerCheckedAt < 60_000L;
+        if (fresh && tgServerOk) {
+            open.run();
+        } else if (fresh) {
+            showUnreachableDialog(new android.content.DialogInterface.OnClickListener() {
+                @Override public void onClick(android.content.DialogInterface dialog, int which) { open.run(); }
+            });
+        } else {
+            checkTelegramServer(new android.content.DialogInterface.OnClickListener() {
+                @Override public void onClick(android.content.DialogInterface dialog, int which) { open.run(); }
+            });
+        }
+    }
     /** Refreshes every card; called on resume, on module events and on a 0.5 s tick. */
     private void updateDashboard() {
         if (tvDetectorState == null) return;
@@ -296,14 +366,28 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             revoked = t2 != null && t2.isSessionRevoked();
         } catch (Throwable ignored) { }
 
+        if (tvTgProxy != null) {
+            tvTgProxy.setText(getString(R.string.dashboard_proxy_line,
+                    com.dozor.common.proxy.ProxySettings.describe()));
+        }
+
+        // First refresh after binding: probe the server once, so the card is not
+        // stuck on "checking".
+        if (!tgChecking && tgServerOk == null) {
+            checkTelegramServer(null);
+        }
+
+        android.view.View login = findViewById(R.id.btTelegram);
+        if (login != null) {
+            login.setVisibility(authorized ? android.view.View.GONE : android.view.View.VISIBLE);
+        }
+
         if (!telegramOn) tvTelegram.setText(R.string.dashboard_telegram_off);
         else if (revoked) tvTelegram.setText(R.string.dashboard_telegram_revoked);
         else if (!authorized) tvTelegram.setText(R.string.dashboard_telegram_off);
         else if (paired) tvTelegram.setText(R.string.dashboard_telegram_paired);
         else tvTelegram.setText(R.string.dashboard_telegram_enabled);
 
-        boolean telephony = isModuleOn(CODE_TELEPHONY);
-        if (swTelephony.isChecked() != telephony) swTelephony.setChecked(telephony);
 
         // Hardware info has no switch any more: it is always on.
         if (!isModuleOn(CODE_HARDWARE)) setModuleEnabled(CODE_HARDWARE, true);

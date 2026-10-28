@@ -41,8 +41,7 @@
     <string name="dashboard_telegram_paired">Подключено, чат привязан</string>
     <string name="dashboard_telegram_button">Настроить</string>
     <string name="dashboard_features">Возможности</string>
-    <string name="feature_telephony">SMS-команды и прокси по SMS</string>
-    <string name="feature_hardware">Батарея, процессор, сеть</string>
+        <string name="feature_hardware">Батарея, процессор, сеть</string>
     <string name="dashboard_settings">Настройки</string>
     <string name="dashboard_detector_settings">Параметры детектора</string>
     <string name="feature_settings">Настроить</string>
@@ -59,8 +58,7 @@
     <string name="feature_detector_hint">Камера, кадры и обнаружение движения</string>
     <string name="feature_telegram">Telegram</string>
     <string name="feature_telegram_hint">Связь с чатом, команды и фотографии</string>
-    <string name="feature_telephony_hint">SMS-команды, пересылка и прокси по SMS</string>
-            <string name="about_short">О приложении</string>
+                <string name="about_short">О приложении</string>
     <string name="exit_confirm_title">Закрыть приложение?</string>
     <string name="exit_confirm_message">Детекция остановится, камера освободится, связь с Telegram прервётся. Служба не будет работать в фоне.</string>
     <string name="exit_confirm_ok">Закрыть</string>
@@ -74,4 +72,6 @@
     <string name="settings_autostart_vendor_fail">Диспетчер телефона не открывает список автозапуска для приложений. Откройте Диспетчер телефона > Автозапуск и разрешите Дозор вручную.</string>
     <string name="settings_autostart_vendor_hint">На ColorOS, Realme и OPPO автозапуск по умолчанию выключен. Откройте список автозапуска и разрешите Дозор, иначе после перезагрузки приложение может не запуститься.</string>
     <string name="settings_battery_settings">Настройки батареи</string>
+    <string name="dashboard_proxy_settings">Настройки прокси</string>
+    <string name="dashboard_proxy_line">Прокси: %1$s</string>
 </resources>

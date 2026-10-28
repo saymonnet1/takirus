@@ -28,14 +28,12 @@ public class GlobalSettings extends AppCompatActivity {
 
     private static final String CODE_DETECTOR = "wmd";
     private static final String CODE_TELEGRAM = "ttm";
-    private static final String CODE_TELEPHONY = "tph";
 
     private static ModuleManager moduleManager;
 
     private Switch swAutostart;
     private Switch swDetector;
     private Switch swTelegram;
-    private Switch swTelephony;
     private Spinner spLogLevel;
 
     public static void init(ModuleManager m) { moduleManager = m; }
@@ -52,7 +50,6 @@ public class GlobalSettings extends AppCompatActivity {
         swAutostart = findViewById(R.id.swAutostart);
         swDetector = findViewById(R.id.swModuleDetector);
         swTelegram = findViewById(R.id.swModuleTelegram);
-        swTelephony = findViewById(R.id.swModuleTelephony);
         spLogLevel = findViewById(R.id.spLogLevel);
 
         initAutostart();
@@ -102,7 +99,6 @@ public class GlobalSettings extends AppCompatActivity {
     private void initModules() {
         bindModule(swDetector, CODE_DETECTOR);
         bindModule(swTelegram, CODE_TELEGRAM);
-        bindModule(swTelephony, CODE_TELEPHONY);
         refreshModules();
     }
 
@@ -131,7 +127,6 @@ public class GlobalSettings extends AppCompatActivity {
     private void refreshModules() {
         setCheckedSilently(swDetector, CODE_DETECTOR);
         setCheckedSilently(swTelegram, CODE_TELEGRAM);
-        setCheckedSilently(swTelephony, CODE_TELEPHONY);
     }
 
     private void setCheckedSilently(Switch view, String code) {
