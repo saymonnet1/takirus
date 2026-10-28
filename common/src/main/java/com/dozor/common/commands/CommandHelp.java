@@ -42,5 +42,28 @@ public final class CommandHelp {
             + "/set proxy on|off — включить или выключить прокси\n"
             + "(SMS со ссылкой на прокси настраивает и включает его)\n"
             + "\n"
-            + "Команды можно писать со слэшем или без.";
+            + "Команды можно писать со слэшем или без.\n"
+            + "\n"
+            + "В меню бота вынесены короткие команды: /delta, /camera, /size,\n"
+            + "/angle, /log, /proxy — они делают то же, что /get …";
+
+    /**
+     * The bot command menu. Telegram only accepts single-word commands
+     * (a-z0-9_, up to 32 characters), so the multi-word forms stay in the text
+     * help and every menu entry is a short alias that the modules understand.
+     */
+    public static final String[][] BOT_COMMANDS = {
+            {"help", "справка по командам"},
+            {"info", "состояние детектора и параметры"},
+            {"start", "включить детекцию"},
+            {"stop", "выключить детекцию"},
+            {"turn", "переключить детекцию"},
+            {"photo", "прислать кадр сейчас"},
+            {"log", "прислать журналы файлами"},
+            {"delta", "текущий порог"},
+            {"camera", "камеры и текущая"},
+            {"size", "размеры кадра"},
+            {"angle", "поворот кадра"},
+            {"proxy", "состояние прокси"},
+    };
 }

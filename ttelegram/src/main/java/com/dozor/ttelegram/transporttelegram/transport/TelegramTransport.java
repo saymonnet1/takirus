@@ -230,6 +230,36 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         });
     }
 
+    /** Publishes the /help commands as the bot menu (single-word aliases only). */
+    private void applyBotCommands() {
+        Client c = client;
+        if (c == null) return;
+
+        try {
+            String[][] source = com.dozor.common.commands.CommandHelp.BOT_COMMANDS;
+            TdApi.BotCommand[] list = new TdApi.BotCommand[source.length];
+            for (int i = 0; i < source.length; i++) {
+                list[i] = new TdApi.BotCommand(source[i][0], source[i][1], false);
+            }
+
+            TdApi.SetCommands request = new TdApi.SetCommands(
+                    new TdApi.BotCommandScopeDefault(), "", list);
+            c.send(request, new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                        TdApi.Error error = (TdApi.Error) object;
+                        diag("setCommands failed: " + error.code + " " + error.message);
+                    } else {
+                        diag("bot command menu published");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
     /** True when the account was logged out from another device (survives restarts). */
     public boolean isSessionRevoked() {
         return sessionRevoked || PreferencesHelper.isSessionRevoked();
@@ -263,6 +293,11 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                         diag("account type does not match the selected mode: restarting clean");
                         beginRestart(true);
                         return;
+                    }
+
+                    if (isBotAccount) {
+                        // Fill the Telegram command menu with the short aliases.
+                        applyBotCommands();
                     }
 
                     long stored = PreferencesHelper.getTelegramUserId();

@@ -35,6 +35,9 @@ public class TelephonyCommands implements CommandBus.Handler {
         String command = normalize(raw);
         if (command.isEmpty()) return false;
 
+        if ("proxy".equals(command)) {
+            command = "get proxy";
+        }
         if ("get proxy".equals(command)) {
             reply(responder, "proxy = " + ProxySettings.describe());
             return true;

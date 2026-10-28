@@ -82,6 +82,16 @@ public class DetectorCommands implements CommandBus.Handler {
             return true;
         }
 
+        // Short aliases: the bot command menu cannot contain spaces.
+        if ("log".equals(command)) {
+            sendLogs(responder);
+            return true;
+        }
+        if ("delta".equals(command) || "threshold".equals(command)
+                || "camera".equals(command) || "size".equals(command) || "angle".equals(command)) {
+            command = "get " + command;
+        }
+
         if ("get delta".equals(command) || "get threshold".equals(command)) {
             reply(responder, "delta = " + PreferencesHelper.getDelta()
                     + "\nuse: /set delta <0..100>");
