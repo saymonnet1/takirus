@@ -50,6 +50,16 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    // Predictable artefact names: dozor-0.1.0.apk, dozor-0.1.0-debug.apk.
+    // Renaming an APK by hand is harmless too: the identity of the app is the
+    // package name, versionCode and signature, not the file name.
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            outputFileName = "dozor-${variant.versionName}" +
+                    (variant.buildType.name == "release" ? "" : "-" + variant.buildType.name) + ".apk"
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

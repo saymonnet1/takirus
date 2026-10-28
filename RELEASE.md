@@ -90,7 +90,7 @@ t.me/socks…) настраивает и включает прокси авто�
 SHA-256  49E77BFB3C6E4A103A77012960EDF02A0A0818A2A0C66F2A2C2509EFEA6D9C4B
 ```
 
-Файл `app-release.apk.sha256` лежит рядом с APK. Проверка в Windows:
+Файл `dozor-0.1.0.apk.sha256` лежит рядом с APK. Проверка в Windows:
 
 ```powershell
 Get-FileHash .\dozor-0.1.0.apk -Algorithm SHA256
