@@ -193,7 +193,13 @@ public class LoginActivity extends Activity {
                 telegramTransport.applyProxy(PreferencesHelper.getProxyHost(), port);
         }
 
-        if (telegramTransport != null) telegramTransport.connect();
+        if (telegramTransport == null) return;
+        if (_PARAM_PHONE.equals(currentMode)) {
+            // Explicit request: the transport sends the number once, by digits only.
+            telegramTransport.submitPhone(edPhone.getText().toString());
+        } else {
+            telegramTransport.connect();
+        }
     }
 
     private void saveProxyFromFields() {
@@ -297,7 +303,13 @@ public class LoginActivity extends Activity {
                 telegramTransport.applyProxy(PreferencesHelper.getProxyHost(), port);
         }
 
-        if (telegramTransport != null) telegramTransport.connect();
+        if (telegramTransport == null) return;
+        if (_PARAM_PHONE.equals(currentMode)) {
+            // Explicit request: the transport sends the number once, by digits only.
+            telegramTransport.submitPhone(edPhone.getText().toString());
+        } else {
+            telegramTransport.connect();
+        }
     }
 
     /** Finishes the current login screen without dropping the transport. */

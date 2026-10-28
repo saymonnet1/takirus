@@ -94,6 +94,8 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     private volatile boolean sessionRevoked;
     /** A QR login is in flight: do not fall back to the phone step. */
     private volatile boolean qrPending;
+    /** The user just asked for a code: send the stored number on the next tick. */
+    private volatile boolean phoneSubmitRequested;
     /** The account has been authorised at least once in this process. */
     private volatile boolean wasAuthorized;
     private long lastRestartAt = 0;
@@ -231,6 +233,47 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
         return sessionRevoked || PreferencesHelper.isSessionRevoked();
     }
 
+    /**
+     * The chat binding belongs to a Telegram account. If a different account signs
+     * in, the stored chat id would point at someone else's chat, so it is dropped
+     * and a fresh pairing code is issued.
+     */
+    private void bindChatToAccount() {
+        Client c = client;
+        if (c == null) return;
+
+        try {
+            c.send(new TdApi.GetMe(), new Client.ResultHandler() {
+                @Override
+                public void onResult(TdApi.Object object) {
+                    if (object == null || object.getConstructor() != TdApi.User.CONSTRUCTOR) return;
+
+                    TdApi.User me = (TdApi.User) object;
+                    long stored = PreferencesHelper.getTelegramUserId();
+                    if (stored != 0 && stored != me.id) {
+                        PreferencesHelper.SetChatId(0);
+                        PreferencesHelper.setPairingCode(0);
+                        PreferencesHelper.setSessionRevoked(false);
+                        diag("another Telegram account signed in: chat binding and pairing code cleared");
+                    }
+                    PreferencesHelper.setTelegramUserId(me.id);
+
+                    mainHandler.post(new Runnable() {
+                        @Override public void run() {
+                            if (PreferencesHelper.existsChatId()) {
+                                LoginActivity.close();
+                            } else {
+                                startPairing();
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
     /** Asks TDLib for the current user; the answer proves the session is alive. */
     private void ping() {
         Client c = client;
@@ -256,6 +299,22 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
     }
 
     /** Opens the phone-number screen now; called from the Telegram hub. */
+    /** Called by the login screen: the number is sent exactly once, on request. */
+    public void submitPhone(String raw) {
+        String phone = normalizePhone(raw);
+        if (phone.isEmpty()) {
+            LoginActivity.showError("enter the phone number");
+            return;
+        }
+        PreferencesHelper.SetPhoneNum(phone);
+        loginRequested = true;
+        qrPending = false;
+        phoneSubmitRequested = true;
+        lastSent = "";
+        diag("phone submitted by the user: " + mask(phone));
+        if (client != null) pump();
+    }
+
     public void startLogin() {
         loginRequested = true;
         openLogin(LoginActivity._PARAM_PHONE);
@@ -671,8 +730,15 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
                     ready = false;
                     if (lostSession) {
                         onSessionLost();
-                    } else if (!sessionRevoked && loginRequested && !qrPending) {
-                        openLogin(LoginActivity._PARAM_PHONE);
+                    } else if (loginRequested && !qrPending) {
+                        // An explicit request always wins: even after a revoked
+                        // session the user may choose to log in by number.
+                        if (phoneSubmitRequested) {
+                            phoneSubmitRequested = false;
+                            sendPhoneIfKnown();
+                        } else if (!sessionRevoked) {
+                            openLogin(LoginActivity._PARAM_PHONE);
+                        }
                     }
                     break;
                 }

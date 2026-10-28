@@ -236,7 +236,8 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
             authorized = transport != null && transport.isAuthorized();
         } catch (Throwable ignored) { }
 
-        boolean paired = com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper.existsChatId();
+        // A chat bound by a logged-out session is not a working chat.
+        boolean paired = authorized && com.dozor.ttelegram.transporttelegram.preferences.PreferencesHelper.existsChatId();
         boolean revoked = false;
         try {
             com.dozor.ttelegram.transporttelegram.transport.TelegramTransport t2 =

@@ -29,7 +29,7 @@ public class ConnectActivity extends AppCompatActivity {
      * not by SMS, so users wait for an SMS that never arrives. Flip the switch
      * to bring the button back.
      */
-    private static final boolean PHONE_LOGIN_ENABLED = false;
+    private static final boolean PHONE_LOGIN_ENABLED = true;
 
     private TextView tvAccount;
     private TextView tvChat;
@@ -163,7 +163,10 @@ public class ConnectActivity extends AppCompatActivity {
         showIf(R.id.btConnectQr, needsLogin);
         showIf(R.id.btConnectCode, needsLogin && PHONE_LOGIN_ENABLED);
 
-        if (PreferencesHelper.existsChatId()) {
+        if (!authorized) {
+            // A binding of a logged-out account is not a working chat.
+            tvChat.setText(R.string.ttm_connect_chat_none);
+        } else if (PreferencesHelper.existsChatId()) {
             tvChat.setText(R.string.ttm_connect_chat_paired);
         } else {
             int code = PreferencesHelper.getPairingCode();
