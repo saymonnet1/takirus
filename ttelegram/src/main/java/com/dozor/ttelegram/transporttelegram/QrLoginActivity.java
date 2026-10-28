@@ -89,6 +89,23 @@ public class QrLoginActivity extends Activity {
         }
     }
 
+    /** True while the QR screen is on top, so the transport can update it in place. */
+    public static boolean isShown() { return instance != null; }
+
+    /** New link for the code that is already on screen (Telegram rotates them). */
+    public static void update(final String link) {
+        final QrLoginActivity activity = instance;
+        if (activity == null || link == null || link.isEmpty()) return;
+        activity.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (instance != activity) return;
+                activity.tvLink.setText(link);
+                Bitmap bitmap = activity.encode(link);
+                if (bitmap != null) activity.ivQr.setImageBitmap(bitmap);
+            }
+        });
+    }
+
     /** Closes the QR screen, e.g. once the login moved to another step. */
     public static void dismiss() {
         if (instance != null) {

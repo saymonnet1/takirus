@@ -55,4 +55,5 @@
     <string name="ttm_connect_unpair">Unpair the chat</string>
     <string name="ttm_connect_close">Back</string>
     <string name="ttm_connect_not_ready">The Telegram client is still starting, try again in a moment</string>
+    <string name="ttm_qr_waiting">Waiting for confirmation in Telegram. The code refreshes itself — keep this screen open.</string>
 </resources>

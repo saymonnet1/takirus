@@ -115,6 +115,12 @@ public class ConnectActivity extends AppCompatActivity {
                 ? R.string.ttm_connect_account_on
                 : R.string.ttm_connect_account_off);
 
+        // Once the account is authorised there is nothing to log into: offering
+        // the buttons only produces "requestQrCodeAuthentication unexpected".
+        boolean needsLogin = !authorized;
+        showIf(R.id.btConnectQr, needsLogin);
+        showIf(R.id.btConnectCode, needsLogin);
+
         if (PreferencesHelper.existsChatId()) {
             tvChat.setText(R.string.ttm_connect_chat_paired);
         } else {
@@ -127,5 +133,12 @@ public class ConnectActivity extends AppCompatActivity {
         }
 
         tvProxy.setText(getString(R.string.ttm_connect_proxy, ProxySettings.describe()));
+    }
+    /** Shows or hides a view by id without failing on a missing one. */
+    private void showIf(int id, boolean visible) {
+        android.view.View view = findViewById(id);
+        if (view != null) {
+            view.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
+        }
     }
 }

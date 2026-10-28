@@ -281,6 +281,13 @@ public class TelegramTransport implements Client.ResultHandler, Client.Exception
             @Override
             public void run() {
                 try {
+                    // Telegram rotates the link every half a minute; updating the
+                    // open screen keeps the camera focused on one code instead of
+                    // a screen that is recreated under the user.
+                    if (QrLoginActivity.isShown()) {
+                        QrLoginActivity.update(link);
+                        return;
+                    }
                     Intent intent = new Intent(context, QrLoginActivity.class);
                     intent.putExtra(QrLoginActivity.EXTRA_LINK, link);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

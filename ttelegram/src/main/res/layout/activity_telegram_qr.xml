@@ -29,6 +29,16 @@
         android:text="@string/ttm_qr_hint"
         android:textAlignment="center" />
 
+    <TextView
+        android:id="@+id/tvQrStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:text="@string/ttm_qr_waiting"
+        android:textAlignment="center"
+        android:textSize="14sp" />
+
     <Button
         android:id="@+id/btQrRefresh"
         android:layout_width="match_parent"
