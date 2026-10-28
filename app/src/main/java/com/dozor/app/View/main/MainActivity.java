@@ -69,6 +69,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     @Override
     protected void onResume() {
         super.onResume();
+        askBatteryOptimization();
         tryBind();
         uiHandler.removeCallbacks(statusTick);
         uiHandler.post(statusTick);
@@ -109,6 +110,30 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
         Toast.makeText(this, R.string.service_not_running, Toast.LENGTH_LONG).show();
         finish();
+    }
+
+    /**
+     * Battery optimization is what keeps the detector from coming back after a
+     * reboot on vendor skins. Ask once, right on the dashboard.
+     */
+    private void askBatteryOptimization() {
+        if (PreferencesHelper.isBatteryOptAsked()) return;
+        if (!PreferencesHelper.getAutoStart()) return;
+
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+        } catch (Exception e) {
+            return;
+        }
+
+        PreferencesHelper.setBatteryOptAsked();
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception ignored) { }
     }
 
     private void connect() {

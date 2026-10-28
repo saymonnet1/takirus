@@ -72,6 +72,9 @@ public class GlobalSettings extends AppCompatActivity {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 PreferencesHelper.setAutoStart(isChecked);
+                // The job is the fallback for skins that swallow BOOT_COMPLETED.
+                if (isChecked) com.dozor.app.AutostartJobService.schedule(buttonView.getContext());
+                else com.dozor.app.AutostartJobService.cancel(buttonView.getContext());
             }
         });
     }
@@ -142,6 +145,32 @@ public class GlobalSettings extends AppCompatActivity {
         view.setOnCheckedChangeListener(null);
         view.setChecked(enabled);
         bindModule(view, code);
+    }
+
+    /** System dialog that asks to exclude the app from battery optimizations. */
+    public void onBatteryOptimizationClick(View v) {
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception e) {
+            startSystemSettings();
+        }
+    }
+
+    /** App details, where vendor skins keep their own background switches. */
+    public void onSystemSettingsClick(View v) {
+        startSystemSettings();
+    }
+
+    private void startSystemSettings() {
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception ignored) { }
     }
 
     public void onAboutClick(View v) {

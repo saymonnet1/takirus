@@ -64,6 +64,8 @@ public class MainService extends Service {
 
     @Override
     public void onCreate() {
+        // Keep the post-boot fallback armed while the app is alive.
+        if (PreferencesHelper.getAutoStart()) AutostartJobService.schedule(this);
         instance = this;
         startTime = Calendar.getInstance().getTimeInMillis();
 

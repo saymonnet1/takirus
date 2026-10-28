@@ -27,7 +27,14 @@ public class BootReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        diag("boot receiver: " + (intent == null ? "null" : intent.getAction())
+                + ", autostart=" + PreferencesHelper.getAutoStart());
+
         if (!PreferencesHelper.getAutoStart()) return;
+
+        // Arm the job as well: some vendor skins swallow BOOT_COMPLETED but run
+        // persisted jobs, so this is the second road to the service.
+        AutostartJobService.schedule(context);
 
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -42,9 +49,17 @@ public class BootReceiver extends BroadcastReceiver {
             else
                 context.startService(service);
             logger.info("autostart: MainService requested after boot");
+            diag("boot receiver: MainService requested");
         } catch (Exception e) {
             logger.error("autostart failed");
             logger.error(e);
+            diag("boot receiver: failed " + e);
         }
+    }
+
+    private static void diag(String line) {
+        com.dozor.common.FileLog.append("motion.log",
+                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                        .format(new java.util.Date()) + " " + line + "\n");
     }
 }

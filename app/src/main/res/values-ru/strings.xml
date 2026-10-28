@@ -66,4 +66,8 @@
     <string name="exit_confirm_ok">Закрыть</string>
     <string name="exit_confirm_cancel">Отмена</string>
     <string name="dashboard_telegram_revoked">Сессия завершена — войдите заново</string>
+    <string name="settings_background">Работа в фоне</string>
+    <string name="settings_background_hint">Чтобы детектор запускался после перезагрузки, разрешите приложению работу в фоне. На ColorOS, Realme и OPPO дополнительно включите автозапуск в диспетчере телефона.</string>
+    <string name="settings_allow_background">Разрешить работу в фоне</string>
+    <string name="settings_system_app">Настройки приложения в системе</string>
 </resources>

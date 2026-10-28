@@ -72,4 +72,8 @@
     <string name="exit_confirm_ok">Close</string>
     <string name="exit_confirm_cancel">Cancel</string>
     <string name="dashboard_telegram_revoked">Session terminated — sign in again</string>
+    <string name="settings_background">Background</string>
+    <string name="settings_background_hint">For the detector to come back after a reboot, allow the app to run in the background. On ColorOS, Realme and OPPO also enable auto-start in the phone manager.</string>
+    <string name="settings_allow_background">Allow background work</string>
+    <string name="settings_system_app">App settings in the system</string>
 </resources>

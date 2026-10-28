@@ -238,6 +238,44 @@
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:background="@drawable/border">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_background"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_background_hint"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btBatteryOptimization"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_allow_background"
+                android:onClick="onBatteryOptimizationClick" />
+
+            <Button
+                android:id="@+id/btAppSystemSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_system_app"
+                android:onClick="onSystemSettingsClick" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btAboutApp"
             android:layout_width="match_parent"

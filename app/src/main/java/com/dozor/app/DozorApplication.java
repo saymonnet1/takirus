@@ -30,6 +30,22 @@ public class DozorApplication extends Application {
         PreferencesHelper.SetContext(this);
         PreferencesHelper.init();
 
+        if (PreferencesHelper.getAutoStart()) {
+            // Re-arm the post-boot job whenever the app is alive at all.
+            AutostartJobService.schedule(this);
+        }
+
+        StringBuilder boot = new StringBuilder("autostart: pref=").append(PreferencesHelper.getAutoStart());
+        boot.append(", ignoringBatteryOptimizations=");
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            boot.append(pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()));
+        } catch (Exception e) {
+            boot.append("unknown");
+        }
+        FileLog.append("motion.log", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+                .format(new Date()) + " " + boot + "\n");
+
         com.dozor.framework.common.Log.Configure(
                 PreferencesHelper.getLogLevel(),
                 FileStructure.getWorkFilesDir(this));
