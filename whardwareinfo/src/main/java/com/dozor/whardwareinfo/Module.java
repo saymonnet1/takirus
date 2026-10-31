@@ -45,9 +45,6 @@ public class Module implements IModule {
     public Module(Context c) {
         context = c;
         PreferencesHelper.Init(c);
-        // Keeps the processor load current, so /info and the dashboard read the
-        // same value instead of measuring separately.
-        com.dozor.whardwareinfo.hardwareinfo.hardware.DeviceUsage.startSampler(c);
     }
 
     private void setModuleState(ModuleState s) {

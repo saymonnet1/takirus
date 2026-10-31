@@ -297,7 +297,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
                         if (tvDeviceStorage != null) tvDeviceStorage.setText(storage);
                         uiHandler.postDelayed(new Runnable() {
                             @Override public void run() { refreshDeviceLoad(); }
-                        }, 3000L);
+                        }, 8000L);
                     }
                 });
             }

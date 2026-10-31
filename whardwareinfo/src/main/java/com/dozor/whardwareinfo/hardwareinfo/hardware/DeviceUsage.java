@@ -25,62 +25,48 @@ import java.util.Map;
  */
 public final class DeviceUsage {
 
-    /** How often the sampler refreshes the estimate. */
-    private static final long SAMPLE_PERIOD_MS = 1000L;
-    /** Sampling window inside one refresh: long enough to see frequency changes. */
-    private static final long WINDOW_MS = 600L;
-    /** An estimate older than this is recomputed on demand. */
-    private static final long STALE_MS = 8000L;
-    /** How many one-second samples are averaged: the number moves over ~10 s. */
-    private static final int WINDOW_SAMPLES = 10;
-
-    private static final int[] samples = new int[WINDOW_SAMPLES];
-    private static int sampleCount;
-    private static int sampleIndex;
-    private static volatile int lastUsage = -1;
-    private static volatile long lastUsageAt;
-    private static Thread sampler;
+    /**
+     * Sampling window. The measurement runs only when somebody asks for it, so
+     * the window can be long enough to be meaningful without costing anything
+     * while the number is not needed.
+     */
+    private static final long WINDOW_MS = 400L;
+    /** Linux counts process time in centiseconds on Android. */
+    private static final double TICKS_PER_SECOND = 100.0;
 
     private DeviceUsage() { }
 
-    /** Starts the background sampler once; safe to call often. */
-    public static synchronized void startSampler(Context context) {
-        if (sampler != null && sampler.isAlive()) return;
-        sampler = new Thread(new Runnable() {
-            @Override public void run() {
-                while (true) {
-                    try {
-                        Sample sample = measure();
-                        if (sample != null) {
-                            push(sample.usage);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    try {
-                        Thread.sleep(SAMPLE_PERIOD_MS);
-                    } catch (InterruptedException ignored) {
-                        return;
-                    }
-                }
-            }
-        }, "device-load-sampler");
-        sampler.setDaemon(true);
-        sampler.start();
-    }
-
-    /** "8 ядер, загрузка 12%" — the average of the last ten one-second samples. */
+    /**
+     * "8 ядер, загрузка 12% (приложение 3%)": the first number is the whole
+     * device, the second one is this app's own processor time, both expressed as
+     * a share of the whole device and both measured at the moment of the request.
+     */
     public static String cpu() {
         int cores = Runtime.getRuntime().availableProcessors();
         String prefix = "ЦП: " + cores + " " + coreWord(cores);
 
-        int usage = average();
-        if (usage < 0 || System.currentTimeMillis() - lastUsageAt > STALE_MS) {
-            Sample sample = measure();
-            if (sample != null) {
-                push(sample.usage);
-                usage = average();
+        // Three short windows on demand: the median drops a single burst (a frame
+        // being drawn, a message arriving) without any background sampling.
+        java.util.List<Integer> measured = new java.util.ArrayList<>();
+        double appSum = 0;
+        int appCount = 0;
+
+        for (int i = 0; i < 3; i++) {
+            Sample part = measure();
+            if (part == null) continue;
+            if (part.usage >= 0) measured.add(part.usage);
+            if (part.appShare >= 0) {
+                appSum += part.appShare;
+                appCount++;
             }
         }
+
+        int usage = -1;
+        if (!measured.isEmpty()) {
+            java.util.Collections.sort(measured);
+            usage = measured.get(measured.size() / 2);
+        }
+        double app = appCount == 0 ? -1 : appSum / appCount;
 
         if (usage < 0) {
             String frequency = frequencyLine(cores);
@@ -95,26 +81,17 @@ public final class DeviceUsage {
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
-        // The current frequency is added as a faster-moving detail: the load is
-        // averaged over ten seconds, the clock is read at this instant.
+        StringBuilder sb = new StringBuilder(prefix);
+        sb.append(", загрузка ").append(usage).append('%');
+        if (app >= 0) {
+            sb.append(" (приложение ")
+                    .append(String.format(Locale.US, app < 10 ? "%.1f" : "%.0f", app))
+                    .append("%)");
+        }
+
         String clock = currentClock(cores);
-        return prefix + ", загрузка " + usage + "%" + (clock == null ? "" : ", " + clock);
-    }
-
-    private static synchronized void push(int usage) {
-        samples[sampleIndex] = usage;
-        sampleIndex = (sampleIndex + 1) % WINDOW_SAMPLES;
-        if (sampleCount < WINDOW_SAMPLES) sampleCount++;
-        lastUsage = usage;
-        lastUsageAt = System.currentTimeMillis();
-    }
-
-    /** Mean of the filled samples, or -1 when nothing has been measured yet. */
-    private static synchronized int average() {
-        if (sampleCount == 0) return -1;
-        long sum = 0;
-        for (int i = 0; i < sampleCount; i++) sum += samples[i];
-        return (int) Math.round((double) sum / sampleCount);
+        if (clock != null) sb.append(", ").append(clock);
+        return sb.toString();
     }
 
     /** "1.2 ГГц" — the average of the cores that report their frequency. */
@@ -138,7 +115,12 @@ public final class DeviceUsage {
     private static final class Sample {
         final int usage;
         final String source;
-        Sample(int usage, String source) { this.usage = usage; this.source = source; }
+        final double appShare;
+        Sample(int usage, String source, double appShare) {
+            this.usage = usage;
+            this.source = source;
+            this.appShare = appShare;
+        }
     }
 
     /**
@@ -147,16 +129,77 @@ public final class DeviceUsage {
      * the core count on a busy phone and reads as a constant 100%.
      */
     private static Sample measure() {
+        long[] appBefore = readSelfCpuTicks();
+        long wallBefore = System.currentTimeMillis();
+
         Integer usage = fromProcStat();
-        if (usage != null) return new Sample(usage, "stat");
+        String source = "stat";
+        if (usage == null) {
+            usage = fromUptime();
+            source = "uptime";
+        }
+        if (usage == null) {
+            usage = fromCpufreq();
+            source = "cpufreq";
+        }
 
-        usage = fromUptime();
-        if (usage != null) return new Sample(usage, "uptime");
+        long wallAfter = System.currentTimeMillis();
+        long[] appAfter = readSelfCpuTicks();
 
-        usage = fromCpufreq();
-        if (usage != null) return new Sample(usage, "cpufreq");
+        double app = measureAppShare(appBefore, wallBefore, appAfter, wallAfter);
 
-        return null;
+        if (usage == null && app < 0) return null;
+        return new Sample(usage == null ? -1 : usage, source, app);
+    }
+
+    /**
+     * The app's own processor time, read from /proc/self/stat. Unlike /proc/stat
+     * this file is always available, so the app share is exact; it is divided by
+     * the core count to be comparable with the device-wide percentage.
+     */
+    private static double measureAppShare(long[] before, long wallBefore,
+                                          long[] after, long wallAfter) {
+        if (before == null || after == null) return -1;
+        long windowMs = wallAfter - wallBefore;
+        if (windowMs < 250) return -1;
+
+        long ticks = (after[0] + after[1]) - (before[0] + before[1]);
+        if (ticks < 0) return -1;
+
+        double seconds = ticks / TICKS_PER_SECOND;
+        double wall = windowMs / 1000.0;
+        double cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+
+        double share = seconds / (wall * cores) * 100.0;
+        if (share < 0) share = 0;
+        if (share > 100) share = 100;
+        return share;
+    }
+
+    /** utime and stime of this process, in clock ticks. */
+    private static long[] readSelfCpuTicks() {
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/self/stat"));
+            String line = reader.readLine();
+            if (line == null) return null;
+
+            // The command name may contain spaces and brackets, so everything is
+            // counted from the last closing bracket.
+            int end = line.lastIndexOf(')');
+            if (end < 0 || end + 2 >= line.length()) return null;
+
+            String[] parts = line.substring(end + 2).trim().split("\\s+");
+            if (parts.length < 13) return null;
+
+            long utime = Long.parseLong(parts[11]);
+            long stime = Long.parseLong(parts[12]);
+            return new long[]{utime, stime};
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
+        }
     }
 
     private static Integer fromProcStat() {
