@@ -92,5 +92,5 @@
     <string name="button_close_caption">Закрыть</string>
     <string name="ttm_proxy_socks_hint">SOCKS5: сервер, порт; логин и пароль — только если прокси их требует.</string>
     <string name="ttm_proxy_mtproto_hint">MTProto: сервер, порт и секрет (dd…), который выдал владелец прокси.</string>
-    <string name="ttm_proxy_http_hint">HTTP-прокси: сервер, порт, при необходимости логин и пароль. Это обычный HTTP-прокси, а не экспериментальный WEB-прокси Telegram с ключом (тот работает через WebView, и TDLib его не поддерживает).</string>
+    <string name="ttm_proxy_http_hint">HTTP-прокси: сервер, порт, при необходимости логин и пароль.</string>
 </resources>
