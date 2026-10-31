@@ -9,112 +9,147 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        style="@style/BoxStyle">
+        android:padding="16dp">
 
         <TextView
-            style="@style/ModuleHeaderStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ttm_proxy_title" />
-
-
+            android:gravity="center"
+            android:paddingBottom="12dp"
+            android:text="@string/ttm_proxy_title"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@drawable/border"
-            style="@style/BoxStyle">
+            android:padding="12dp"
+            android:background="@drawable/border">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ttm_proxy_enable"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/cbProxyEnabled"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ttm_proxy_autoswitch"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/cbAutoSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llWait"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btWait5"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="5" />
+
+                <Button
+                    android:id="@+id/btWait10"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="10" />
+
+                <Button
+                    android:id="@+id/btWait15"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="15" />
+
+                <Button
+                    android:id="@+id/btWait30"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="30" />
+
+                <Button
+                    android:id="@+id/btWait60"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="60" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/ttm_proxy_params"
-                style="@style/BoxStyle" />
-
-            <CheckBox
-                android:id="@+id/cbProxyEnabled"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ttm_proxy_enable"
-                android:onClick="onProxyChanged"
-                style="@style/CheckBoxStyle" />
-
-            <RadioGroup
-                android:id="@+id/rgProxyType"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <RadioButton
-                    android:id="@+id/rbMtproto"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/ttm_proxy_mtproto"
-                    android:onClick="onProxyChanged" />
-
-                <RadioButton
-                    android:id="@+id/rbSocks5"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/ttm_proxy_socks5"
-                    android:onClick="onProxyChanged" />
-            </RadioGroup>
-
-            <EditText
-                android:id="@+id/etProxyHost"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/ttm_proxy_host"
-                android:inputType="textUri" />
-
-            <EditText
-                android:id="@+id/etProxyPort"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/ttm_proxy_port"
-                android:inputType="number" />
-
-            <EditText
-                android:id="@+id/etProxySecret"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/ttm_proxy_secret"
-                android:inputType="textVisiblePassword" />
-
-            <EditText
-                android:id="@+id/etProxyUser"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/ttm_proxy_user"
-                android:inputType="text" />
-
-            <EditText
-                android:id="@+id/etProxyPass"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/ttm_proxy_pass"
-                android:inputType="textPassword" />
-
-            <Button
-                android:id="@+id/btProxyTest"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ttm_proxy_check"
-                android:onClick="onProxyTestClick" />
-
+                android:text="@string/ttm_proxy_wait_hint"
+                android:textSize="13sp" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/ttm_proxy_connections"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/llProxies"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btAddProxy"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/ttm_proxy_add" />
+
+        <Button
+            android:id="@+id/btProxyTest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ttm_proxy_check_all" />
 
         <Button
             android:id="@+id/btClose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/button_close_caption"
-            android:onClick="onCloseClick"
-            style="@style/BoxStyle" />
-
+            android:layout_marginTop="12dp"
+            android:text="@string/button_close_caption" />
     </LinearLayout>
-
 </ScrollView>

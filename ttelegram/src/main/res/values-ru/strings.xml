@@ -75,4 +75,19 @@
     <string name="ttm_bot_token_invalid">Telegram не принял токен. Скопируйте строку из @BotFather целиком, например 123456789:AA...</string>
     <string name="ttm_proxy_title">Настройки прокси</string>
     <string name="ttm_proxy_params">Параметры</string>
+    <string name="ttm_proxy_autoswitch">Автопереключение прокси</string>
+    <string name="ttm_proxy_wait_hint">Сколько ждать, прежде чем переключиться на ближайший рабочий прокси, если текущий перестал отвечать.</string>
+    <string name="ttm_proxy_connections">Подключения</string>
+    <string name="ttm_proxy_add">Добавить прокси</string>
+    <string name="ttm_proxy_edit">Изменить прокси</string>
+    <string name="ttm_proxy_delete">Удалить</string>
+    <string name="ttm_proxy_save">Сохранить</string>
+    <string name="ttm_proxy_empty">Прокси пока нет. Добавьте первый.</string>
+    <string name="ttm_proxy_status_unknown">Ещё не проверен</string>
+    <string name="ttm_proxy_status_connected">Подключён, пинг: %1$d мс</string>
+    <string name="ttm_proxy_status_available">Доступен, пинг: %1$d мс</string>
+    <string name="ttm_proxy_status_failed">Недоступен</string>
+    <string name="ttm_proxy_check_all">Проверить все прокси</string>
+    <string name="ttm_proxy_checking_all">Проверяем все прокси…</string>
+    <string name="button_close_caption">Закрыть</string>
 </resources>

@@ -21,6 +21,7 @@ import java.util.TimerTask;
 
 import com.dozor.common.FileLog;
 import com.dozor.common.commands.CommandBus;
+import com.dozor.common.proxy.ProxyEntry;
 import com.dozor.common.proxy.ProxySettings;
 import com.dozor.framework.common.Log;
 import com.dozor.framework.common.MessageFactory;
@@ -71,6 +72,9 @@ public class TelegramTransport
     private boolean parametersSent;
 
     private Timer pumpTimer;
+    /** Re-checks the proxy list and switches when the active server dies. */
+    private Timer proxyWatchdog;
+    private long lastProxySwitchAt;
     private String loginShownFor = "";
     private String lastSent = "";
     private String qrShownLink = "";
@@ -163,6 +167,7 @@ public class TelegramTransport
         client = Client.create(this, this, this);
         applyProxyFromPreferences();
         startPump();
+        startProxyWatchdog();
         diag("TDLib client created, apiId=" + BuildConfig.TELEGRAM_API_ID);
     }
 
@@ -593,19 +598,38 @@ public class TelegramTransport
         void onResult(boolean ok, String info);
     }
 
-    private TdApi.Proxy buildProxy(String host, int port) {
-        if ("socks5".equalsIgnoreCase(PreferencesHelper.getProxyType())) {
-            return new TdApi.Proxy(host, port, new TdApi.ProxyTypeSocks5(
-                    PreferencesHelper.getProxyUser(), PreferencesHelper.getProxyPass()));
+    private TdApi.Proxy buildProxy(ProxyEntry entry) {
+        if (ProxyEntry.TYPE_SOCKS5.equalsIgnoreCase(entry.type)) {
+            return new TdApi.Proxy(entry.host, entry.port,
+                    new TdApi.ProxyTypeSocks5(entry.user, entry.pass));
         }
-        return new TdApi.Proxy(host, port,
-                new TdApi.ProxyTypeMtproto(PreferencesHelper.getProxySecret()));
+        if (ProxyEntry.TYPE_HTTP.equalsIgnoreCase(entry.type)) {
+            return new TdApi.Proxy(entry.host, entry.port,
+                    new TdApi.ProxyTypeHttp(entry.user, entry.pass, false));
+        }
+        return new TdApi.Proxy(entry.host, entry.port,
+                new TdApi.ProxyTypeMtproto(entry.secret));
+    }
+
+    private TdApi.Proxy buildProxy(String host, int port) {
+        ProxyEntry entry = ProxySettings.getActive();
+        if (entry == null) {
+            entry = new ProxyEntry(PreferencesHelper.getProxyType(), host, port);
+            entry.secret = PreferencesHelper.getProxySecret();
+            entry.user = PreferencesHelper.getProxyUser();
+            entry.pass = PreferencesHelper.getProxyPass();
+        } else {
+            entry = entry.copy();
+            entry.host = host;
+            entry.port = port;
+        }
+        return buildProxy(entry);
     }
 
     /**
-     * Applies the saved proxy. Called before authorisation, because Telegram is
-     * unreachable without it in some networks and the code request itself has to
-     * go through the proxy.
+     * Applies the proxy list. Every saved proxy is registered with TDLib, and the
+     * active one is enabled; the rest stay in the list so auto-switching can
+     * enable them without adding anything again.
      */
     public void applyProxyFromPreferences() {
         Client c = client;
@@ -626,28 +650,32 @@ public class TelegramTransport
             return;
         }
 
-        String host = PreferencesHelper.getProxyHost();
-        int port = PreferencesHelper.getProxyPort();
-        if (host == null || host.trim().isEmpty() || port <= 0) {
-            diag("proxy is enabled, but host/port are empty");
+        java.util.List<ProxyEntry> entries = ProxySettings.getEntries();
+        if (entries.isEmpty()) {
+            diag("proxy is enabled, but the list is empty");
             return;
         }
-        applyProxy(host.trim(), port);
+
+        String activeId = ProxySettings.getActiveId();
+        for (ProxyEntry entry : entries) {
+            if (!entry.isValid()) continue;
+            addProxy(entry, entry.id.equals(activeId));
+        }
+        diag("proxy list applied: " + entries.size() + " entries, active " + activeId);
     }
 
-    public void applyProxy(String host, int port) {
+    private void addProxy(final ProxyEntry entry, final boolean enable) {
         Client c = client;
         if (c == null) return;
         try {
-            TdApi.Proxy proxy = buildProxy(host, port);
-            diag("adding " + PreferencesHelper.getProxyType() + " proxy " + host + ":" + port);
-            c.send(new TdApi.AddProxy(proxy, true, "dozor"), new Client.ResultHandler() {
-                @Override
-                public void onResult(TdApi.Object object) {
+            TdApi.Proxy proxy = buildProxy(entry);
+            c.send(new TdApi.AddProxy(proxy, enable, "dozor:" + entry.id), new Client.ResultHandler() {
+                @Override public void onResult(TdApi.Object object) {
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
-                        diag("addProxy failed: " + ((TdApi.Error) object).message);
-                    } else {
-                        diag("proxy applied");
+                        diag("addProxy failed (" + entry.title() + "): "
+                                + ((TdApi.Error) object).message);
+                    } else if (enable) {
+                        diag("proxy enabled: " + entry.title());
                     }
                 }
             });
@@ -656,33 +684,42 @@ public class TelegramTransport
         }
     }
 
-    /** Pings the configured proxy through TDLib and reports the round-trip time. */
-    public void testProxy(final ProxyTestCallback callback) {
+    public void applyProxy(String host, int port) {
+        ProxySettings.setHost(host);
+        ProxySettings.setPort(port);
+        applyProxyFromPreferences();
+    }
+
+    /** Pings one proxy through TDLib, records the result and reports it. */
+    public void pingEntry(final ProxyEntry entry, final ProxyTestCallback callback) {
         Client c = client;
-        if (c == null) {
+        if (c == null || entry == null || !entry.isValid()) {
             postProxyResult(callback, false, "client is not started");
             return;
         }
-        String host = PreferencesHelper.getProxyHost();
-        int port = PreferencesHelper.getProxyPort();
-        if (host == null || host.trim().isEmpty() || port <= 0) {
-            postProxyResult(callback, false, "host and port are required");
-            return;
-        }
+
+        final long started = System.currentTimeMillis();
         try {
-            final TdApi.Proxy proxy = buildProxy(host.trim(), port);
-            c.send(new TdApi.PingProxy(proxy), new Client.ResultHandler() {
+            c.send(new TdApi.PingProxy(buildProxy(entry)), new Client.ResultHandler() {
                 @Override
                 public void onResult(TdApi.Object object) {
-                    if (object != null && object.getConstructor() == TdApi.Seconds.CONSTRUCTOR) {
-                        String info = String.format(Locale.US, "%.2f s", ((TdApi.Seconds) object).seconds);
-                        diag("proxy ping ok: " + info);
-                        postProxyResult(callback, true, info);
-                    } else if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
-                        postProxyResult(callback, false, ((TdApi.Error) object).message);
+                    boolean ok = object != null && object.getConstructor() == TdApi.Seconds.CONSTRUCTOR;
+                    long spent = ok
+                            ? (long) (((TdApi.Seconds) object).seconds * 1000)
+                            : System.currentTimeMillis() - started;
+                    ProxySettings.setPingResult(entry.id, ok, ok ? spent : 0);
+
+                    if (ok) {
+                        diag("proxy ping ok (" + entry.title() + "): " + spent + " ms");
+                        postProxyResult(callback, true, spent + " ms");
                     } else {
-                        postProxyResult(callback, false, "unknown response");
+                        String why = object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR
+                                ? ((TdApi.Error) object).message
+                                : "no answer";
+                        diag("proxy ping failed (" + entry.title() + "): " + why);
+                        postProxyResult(callback, false, why);
                     }
+                    maybeAutoSwitch();
                 }
             });
         } catch (Exception e) {
@@ -691,6 +728,62 @@ public class TelegramTransport
         }
     }
 
+    /** Pings the active proxy and reports the round-trip time. */
+    public void testProxy(final ProxyTestCallback callback) {
+        pingEntry(ProxySettings.getActive(), callback);
+    }
+
+    /**
+     * Periodically checks every saved proxy and moves to a working one when the
+     * active server stops answering. This is the same idea as Telegram's own
+     * "auto-switch proxy", with the wait time taken from the settings.
+     */
+    private void startProxyWatchdog() {
+        if (proxyWatchdog != null) return;
+        proxyWatchdog = new Timer("ttm-proxy", true);
+        proxyWatchdog.schedule(new TimerTask() {
+            @Override public void run() {
+                try {
+                    if (!PreferencesHelper.getProxyEnabled()) return;
+                    java.util.List<ProxyEntry> entries = ProxySettings.getEntries();
+                    for (ProxyEntry entry : entries) pingEntry(entry, null);
+                } catch (Exception e) {
+                    logger.error(e);
+                }
+            }
+        }, 3_000L, 5_000L);
+    }
+
+    /** Switches to a reachable proxy when the active one is down. */
+    private void maybeAutoSwitch() {
+        if (!ProxySettings.isEnabled() || !ProxySettings.isAutoSwitch()) return;
+
+        ProxyEntry active = ProxySettings.getActive();
+        if (active == null) return;
+
+        boolean activeOk = false;
+        boolean activeKnown = false;
+        ProxyEntry fallback = null;
+
+        for (ProxyEntry entry : ProxySettings.getEntries()) {
+            if (entry.id.equals(active.id)) {
+                activeKnown = entry.lastOk != null;
+                activeOk = Boolean.TRUE.equals(entry.lastOk);
+            } else if (fallback == null && Boolean.TRUE.equals(entry.lastOk)) {
+                fallback = entry;
+            }
+        }
+
+        if (!activeKnown || activeOk || fallback == null) return;
+
+        long now = System.currentTimeMillis();
+        if (now - lastProxySwitchAt < ProxySettings.getAutoSwitchSeconds() * 1000L) return;
+        lastProxySwitchAt = now;
+
+        diag("auto-switch proxy: " + active.title() + " -> " + fallback.title());
+        ProxySettings.setActive(fallback.id);
+        applyProxyFromPreferences();
+    }
     /**
      * Checks whether Telegram can be reached at all: with a proxy configured the
      * proxy is tested (which pings Telegram through it), otherwise a plain TCP

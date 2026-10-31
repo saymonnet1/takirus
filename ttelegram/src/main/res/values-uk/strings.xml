@@ -75,4 +75,19 @@
     <string name="ttm_bot_token_invalid">Telegram не прийняв токен. Скопіюйте рядок із @BotFather повністю, наприклад 123456789:AA...</string>
     <string name="ttm_proxy_title">Налаштування проксі</string>
     <string name="ttm_proxy_params">Параметри</string>
+    <string name="ttm_proxy_autoswitch">Автоперемикання проксі</string>
+    <string name="ttm_proxy_wait_hint">Скільки чекати, перш ніж перемкнутися на найближчий робочий проксі, якщо поточний перестав відповідати.</string>
+    <string name="ttm_proxy_connections">Підключення</string>
+    <string name="ttm_proxy_add">Додати проксі</string>
+    <string name="ttm_proxy_edit">Змінити проксі</string>
+    <string name="ttm_proxy_delete">Видалити</string>
+    <string name="ttm_proxy_save">Зберегти</string>
+    <string name="ttm_proxy_empty">Проксі ще немає. Додайте перший.</string>
+    <string name="ttm_proxy_status_unknown">Ще не перевірено</string>
+    <string name="ttm_proxy_status_connected">Підключено, пінг: %1$d мс</string>
+    <string name="ttm_proxy_status_available">Доступний, пінг: %1$d мс</string>
+    <string name="ttm_proxy_status_failed">Недоступний</string>
+    <string name="ttm_proxy_check_all">Перевірити всі проксі</string>
+    <string name="ttm_proxy_checking_all">Перевіряємо всі проксі…</string>
+    <string name="button_close_caption">Закрити</string>
 </resources>

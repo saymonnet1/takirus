@@ -81,4 +81,19 @@
     <string name="ttm_bot_token_invalid">Telegram did not accept the token. Copy the whole line from @BotFather, for example 123456789:AA...</string>
     <string name="ttm_proxy_title">Proxy settings</string>
     <string name="ttm_proxy_params">Parameters</string>
+    <string name="ttm_proxy_autoswitch">Auto-switch proxy</string>
+    <string name="ttm_proxy_wait_hint">How long to wait before switching to the nearest working proxy when the current one stops answering.</string>
+    <string name="ttm_proxy_connections">Connections</string>
+    <string name="ttm_proxy_add">Add proxy</string>
+    <string name="ttm_proxy_edit">Edit proxy</string>
+    <string name="ttm_proxy_delete">Delete</string>
+    <string name="ttm_proxy_save">Save</string>
+    <string name="ttm_proxy_empty">No proxies yet. Add the first one.</string>
+    <string name="ttm_proxy_status_unknown">Not checked yet</string>
+    <string name="ttm_proxy_status_connected">Connected, ping: %1$d ms</string>
+    <string name="ttm_proxy_status_available">Available, ping: %1$d ms</string>
+    <string name="ttm_proxy_status_failed">Unavailable</string>
+    <string name="ttm_proxy_check_all">Check all proxies</string>
+    <string name="ttm_proxy_checking_all">Checking every proxy…</string>
+    <string name="button_close_caption">Close</string>
 </resources>
