@@ -8,6 +8,7 @@ import com.dozor.whardwareinfo.Module;
 import com.dozor.whardwareinfo.R;
 import com.dozor.whardwareinfo.hardwareinfo.hardware.BatteryLevelReceiver;
 import com.dozor.whardwareinfo.hardwareinfo.hardware.CpuStat;
+import com.dozor.whardwareinfo.hardwareinfo.hardware.DeviceUsage;
 import com.dozor.whardwareinfo.hardwareinfo.hardware.WifiReceiver;
 import com.dozor.whardwareinfo.hardwareinfo.preferences.PreferencesHelper;
 
@@ -72,12 +73,19 @@ public class HardwareCommands implements CommandBus.Handler {
         StringBuilder sb = new StringBuilder(
                 Helper.GetMessageHeader(context.getString(R.string.whi_module_name), Module._MODULE_CODE));
         try {
-            String cpu = new CpuStat().toString();
-            if (cpu != null && !cpu.isEmpty()) sb.append("\n\n").append(cpu);
+            // Processor load, memory and storage: what the phone is doing right now.
+            sb.append("\n\n").append(DeviceUsage.all(context));
         } catch (Exception ignored) { }
         sb.append("\n\n").append(BatteryLevelReceiver.getBatInfo());
         sb.append("\n\n").append(WifiReceiver.getConInfo());
-        return sb.toString();
+
+        String text = sb.toString();
+        try {
+            // The reply is also written to the journal: it is the only way to see
+            // what the phone reported without opening the chat.
+            com.dozor.framework.common.Log.Instance().info("whi info:\n" + text);
+        } catch (Exception ignored) { }
+        return text;
     }
 
     private boolean replyUsage(CommandBus.Responder responder, String usage) {
