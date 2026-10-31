@@ -26,7 +26,7 @@ import java.util.Map;
 public final class DeviceUsage {
 
     /** How often the sampler refreshes the estimate. */
-    private static final long SAMPLE_PERIOD_MS = 2000L;
+    private static final long SAMPLE_PERIOD_MS = 1000L;
     /** Sampling window inside one refresh: long enough to see frequency changes. */
     private static final long WINDOW_MS = 600L;
     /** An estimate older than this is recomputed on demand. */
@@ -95,7 +95,26 @@ public final class DeviceUsage {
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
-        return prefix + ", загрузка " + usage + "%";
+        // The current frequency is added as a second, faster-moving indicator:
+        // the load percentage is smoothed, the clock is not.
+        String clock = currentClock(cores);
+        return prefix + ", загрузка " + usage + "%" + (clock == null ? "" : ", " + clock);
+    }
+
+    /** "1.2 ГГц" — the average of the cores that report their frequency. */
+    private static String currentClock(int cores) {
+        long sum = 0;
+        int count = 0;
+        for (int i = 0; i < cores; i++) {
+            long current = readNumber("/sys/devices/system/cpu/cpu" + i
+                    + "/cpufreq/scaling_cur_freq");
+            if (current > 0) {
+                sum += current;
+                count++;
+            }
+        }
+        if (count == 0) return null;
+        return ghz(sum / count);
     }
 
     //region measurement
