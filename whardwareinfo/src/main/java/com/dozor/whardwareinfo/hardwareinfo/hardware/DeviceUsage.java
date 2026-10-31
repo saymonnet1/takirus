@@ -31,9 +31,13 @@ public final class DeviceUsage {
     private static final long WINDOW_MS = 600L;
     /** An estimate older than this is recomputed on demand. */
     private static final long STALE_MS = 8000L;
+    /** How many one-second samples are averaged: the number moves over ~10 s. */
+    private static final int WINDOW_SAMPLES = 10;
 
+    private static final int[] samples = new int[WINDOW_SAMPLES];
+    private static int sampleCount;
+    private static int sampleIndex;
     private static volatile int lastUsage = -1;
-    private static volatile String lastSource = "none";
     private static volatile long lastUsageAt;
     private static Thread sampler;
 
@@ -48,9 +52,7 @@ public final class DeviceUsage {
                     try {
                         Sample sample = measure();
                         if (sample != null) {
-                            lastUsage = sample.usage;
-                            lastSource = sample.source;
-                            lastUsageAt = System.currentTimeMillis();
+                            push(sample.usage);
                         }
                     } catch (Exception ignored) {
                     }
@@ -66,19 +68,17 @@ public final class DeviceUsage {
         sampler.start();
     }
 
-    /** "8 ядер, загрузка 12%" — from the sampler, or measured now when stale. */
+    /** "8 ядер, загрузка 12%" — the average of the last ten one-second samples. */
     public static String cpu() {
         int cores = Runtime.getRuntime().availableProcessors();
         String prefix = "ЦП: " + cores + " " + coreWord(cores);
 
-        int usage = lastUsage;
+        int usage = average();
         if (usage < 0 || System.currentTimeMillis() - lastUsageAt > STALE_MS) {
             Sample sample = measure();
             if (sample != null) {
-                usage = sample.usage;
-                lastUsage = usage;
-                lastSource = sample.source;
-                lastUsageAt = System.currentTimeMillis();
+                push(sample.usage);
+                usage = average();
             }
         }
 
@@ -95,10 +95,26 @@ public final class DeviceUsage {
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
-        // The current frequency is added as a second, faster-moving indicator:
-        // the load percentage is smoothed, the clock is not.
+        // The current frequency is added as a faster-moving detail: the load is
+        // averaged over ten seconds, the clock is read at this instant.
         String clock = currentClock(cores);
         return prefix + ", загрузка " + usage + "%" + (clock == null ? "" : ", " + clock);
+    }
+
+    private static synchronized void push(int usage) {
+        samples[sampleIndex] = usage;
+        sampleIndex = (sampleIndex + 1) % WINDOW_SAMPLES;
+        if (sampleCount < WINDOW_SAMPLES) sampleCount++;
+        lastUsage = usage;
+        lastUsageAt = System.currentTimeMillis();
+    }
+
+    /** Mean of the filled samples, or -1 when nothing has been measured yet. */
+    private static synchronized int average() {
+        if (sampleCount == 0) return -1;
+        long sum = 0;
+        for (int i = 0; i < sampleCount; i++) sum += samples[i];
+        return (int) Math.round((double) sum / sampleCount);
     }
 
     /** "1.2 ГГц" — the average of the cores that report their frequency. */
