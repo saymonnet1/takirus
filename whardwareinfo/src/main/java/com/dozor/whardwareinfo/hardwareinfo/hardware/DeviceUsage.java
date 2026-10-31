@@ -151,10 +151,17 @@ public final class DeviceUsage {
 
     /**
      * Android 14 ROMs may hide the /proc counters while leaving the CPU
-     * frequency statistics readable. Per core, the time spent at its lowest
-     * frequency is a good proxy for idle time, so the busy share of that core can
-     * be derived; cores are averaged separately because clusters have different
-     * minimum frequencies.
+     * frequency statistics readable.
+     *
+     * Two independent estimates are derived from the same samples, because the
+     * counters do not behave the same on every kernel:
+     *
+     *  - idle share: time spent at the lowest frequency of that core;
+     *  - mean frequency: the time-weighted average against the min..max range.
+     *
+     * When every core reports zero idle ticks (some kernels only publish the
+     * currently active frequency), the idle estimate degenerates to 100% and the
+     * frequency estimate is used instead.
      */
     private static Integer fromCpufreq() {
         Map<Integer, Map<Long, Long>> first = readTimeInState();
@@ -167,39 +174,66 @@ public final class DeviceUsage {
         Map<Integer, Map<Long, Long>> second = readTimeInState();
         if (second.isEmpty()) return null;
 
-        double sum = 0;
+        double idleSum = 0;
+        double freqSum = 0;
         int counted = 0;
+        int idleTicksTotal = 0;
 
         for (Map.Entry<Integer, Map<Long, Long>> core : second.entrySet()) {
             Map<Long, Long> before = first.get(core.getKey());
             if (before == null || before.isEmpty()) continue;
 
             long minFreq = Long.MAX_VALUE;
+            long maxFreq = 0;
             for (Long freq : before.keySet()) {
                 if (freq < minFreq) minFreq = freq;
+                if (freq > maxFreq) maxFreq = freq;
             }
 
             long total = 0;
             long idle = 0;
+            double weighted = 0;
             for (Map.Entry<Long, Long> state : core.getValue().entrySet()) {
                 Long previous = before.get(state.getKey());
                 if (previous == null) continue;
                 long delta = state.getValue() - previous;
                 if (delta <= 0) continue;
                 total += delta;
+                weighted += (double) state.getKey() * delta;
                 if (state.getKey() == minFreq) idle += delta;
             }
 
             if (total <= 0) continue;
-            double busy = 1.0 - (double) idle / total;
-            if (busy < 0) busy = 0;
-            if (busy > 1) busy = 1;
-            sum += busy;
+
+            idleTicksTotal += idle;
+            idleSum += clamp01(1.0 - (double) idle / total);
+
+            if (maxFreq > minFreq) {
+                double meanFreq = weighted / total;
+                freqSum += clamp01((meanFreq - minFreq) / (maxFreq - minFreq));
+            } else {
+                freqSum += clamp01(1.0 - (double) idle / total);
+            }
             counted++;
         }
 
         if (counted == 0) return null;
-        return (int) Math.round(sum / counted * 100.0);
+
+        int idleBased = (int) Math.round(idleSum / counted * 100.0);
+        int freqBased = (int) Math.round(freqSum / counted * 100.0);
+
+        journal("cpu cpufreq: idleTicks=" + idleTicksTotal
+                + ", idleBased=" + idleBased + "%, freqBased=" + freqBased + "%");
+
+        // Zero idle ticks mean the lowest frequency bin was never reported, so the
+        // idle estimate is not trustworthy and the frequency one is used.
+        return idleTicksTotal == 0 ? freqBased : idleBased;
+    }
+
+    private static double clamp01(double value) {
+        if (value < 0) return 0;
+        if (value > 1) return 1;
+        return value;
     }
 
     /** Per-frequency time counters, grouped by core index. */
