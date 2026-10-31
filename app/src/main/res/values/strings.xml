@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Dozor</string>
+    <string name="app_name">Takirus</string>
     <string name="log_level">log level</string>
     <string-array name="log_level_array">
         <item>TRACE</item>
@@ -26,7 +26,7 @@
     <string name="detection_off">Detection: off</string>
     <string name="module_disabled">Module off</string>
     <string name="module_enabled">Module on</string>
-    <string name="onboarding_title">Dozor — camera motion detector</string>
+    <string name="onboarding_title">Takirus — camera motion detector</string>
     <string name="onboarding_what">The app watches the camera and reports motion. When something moves it saves a frame and, if Telegram is connected, sends the photo with the time and the motion level to your chat. You can also ask for a photo, switch detection on or off and change settings from the chat.</string>
     <string name="onboarding_camera_warning">The camera works in the background while detection is enabled. Android always shows a permanent notification about it, and detection can be stopped at any time from the notification or from the app. Do not point the camera at people without their consent — in many countries that is illegal.</string>
     <string name="onboarding_accept">I have read and accept the terms</string>
@@ -71,12 +71,12 @@
     <string name="exit_confirm_cancel">Cancel</string>
     <string name="dashboard_telegram_revoked">Session terminated — sign in again</string>
     <string name="settings_background">Background</string>
-    <string name="settings_background_hint">For the detector to come back after a reboot: turn off battery optimisation, choose the unrestricted power mode (on ColorOS: Settings > Battery > Dozor) and enable auto-start (Phone manager > Auto-start > Dozor). The auto-start list is protected by the system, so it has to be opened manually.</string>
+    <string name="settings_background_hint">For the detector to come back after a reboot: turn off battery optimisation, choose the unrestricted power mode (on ColorOS: Settings > Battery > Takirus) and enable auto-start (Phone manager > Auto-start > Takirus). The auto-start list is protected by the system, so it has to be opened manually.</string>
     <string name="settings_allow_background">Allow background work</string>
     <string name="settings_system_app">App settings in the system</string>
     <string name="settings_autostart_vendor">Allow auto-start in the system</string>
-    <string name="settings_autostart_vendor_fail">The phone manager protects its auto-start list from apps. Open Phone manager > Auto-start and allow Dozor there.</string>
-    <string name="settings_autostart_vendor_hint">On ColorOS, Realme and OPPO auto-start is off by default. Open the auto-start list and allow Dozor, otherwise the app may not come back after a reboot.</string>
+    <string name="settings_autostart_vendor_fail">The phone manager protects its auto-start list from apps. Open Phone manager > Auto-start and allow Takirus there.</string>
+    <string name="settings_autostart_vendor_hint">On ColorOS, Realme and OPPO auto-start is off by default. Open the auto-start list and allow Takirus, otherwise the app may not come back after a reboot.</string>
     <string name="settings_battery_settings">Battery settings</string>
     <string name="dashboard_proxy_settings">Proxy settings</string>
     <string name="dashboard_proxy_line">Proxy: %1$s</string>

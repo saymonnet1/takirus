@@ -55,7 +55,7 @@ android {
     // package name, versionCode and signature, not the file name.
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
-            outputFileName = "dozor-${variant.versionName}" +
+            outputFileName = "takirus-${variant.versionName}" +
                     (variant.buildType.name == "release" ? "" : "-" + variant.buildType.name) + ".apk"
         }
     }

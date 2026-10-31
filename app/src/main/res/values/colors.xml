@@ -4,5 +4,6 @@
     <color name="colorPrimaryDark">#00574B</color>
     <color name="colorAccent">#00BFA5</color>
     <color name="grey">#E2DCB4</color>
+    <color name="ic_launcher_background">#008577</color>
 </resources>
 

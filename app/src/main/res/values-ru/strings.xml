@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Дозор</string>
+    <string name="app_name">Такирус</string>
     <string name="log_level">Уровень логирования</string>
     <string name="error">Ошибка</string>
     <string name="work">Работает</string>
@@ -20,7 +20,7 @@
     <string name="detection_off">Детекция: выключена</string>
     <string name="module_disabled">Модуль выключен</string>
     <string name="module_enabled">Модуль включен</string>
-    <string name="onboarding_title">Дозор — детектор движения по камере</string>
+    <string name="onboarding_title">Такирус — детектор движения по камере</string>
     <string name="onboarding_what">Приложение следит за камерой и сообщает о движении. Когда что-то происходит, оно сохраняет кадр, а если подключён Telegram — отправляет фото с временем и уровнем движения в ваш чат. Из чата можно попросить фото, включить или выключить детекцию и изменить настройки.</string>
     <string name="onboarding_camera_warning">Пока детекция включена, камера работает в фоне. Android всегда показывает об этом постоянное уведомление, а детекцию можно остановить в любой момент из уведомления или из приложения. Не направляйте камеру на людей без их согласия — во многих странах это незаконно.</string>
     <string name="onboarding_accept">Я прочитал(а) и принимаю условия</string>
@@ -65,12 +65,12 @@
     <string name="exit_confirm_cancel">Отмена</string>
     <string name="dashboard_telegram_revoked">Сессия завершена — войдите заново</string>
     <string name="settings_background">Работа в фоне</string>
-    <string name="settings_background_hint">Чтобы детектор запускался после перезагрузки: отключите оптимизацию батареи, выберите режим без ограничений (на ColorOS: Настройки > Батарея > Дозор) и включите автозапуск (Диспетчер телефона > Автозапуск > Дозор). Список автозапуска защищён системой, поэтому открыть его может только пользователь.</string>
+    <string name="settings_background_hint">Чтобы детектор запускался после перезагрузки: отключите оптимизацию батареи, выберите режим без ограничений (на ColorOS: Настройки > Батарея > Такирус) и включите автозапуск (Диспетчер телефона > Автозапуск > Такирус). Список автозапуска защищён системой, поэтому открыть его может только пользователь.</string>
     <string name="settings_allow_background">Разрешить работу в фоне</string>
     <string name="settings_system_app">Настройки приложения в системе</string>
     <string name="settings_autostart_vendor">Разрешить автозапуск в системе</string>
-    <string name="settings_autostart_vendor_fail">Диспетчер телефона не открывает список автозапуска для приложений. Откройте Диспетчер телефона > Автозапуск и разрешите Дозор вручную.</string>
-    <string name="settings_autostart_vendor_hint">На ColorOS, Realme и OPPO автозапуск по умолчанию выключен. Откройте список автозапуска и разрешите Дозор, иначе после перезагрузки приложение может не запуститься.</string>
+    <string name="settings_autostart_vendor_fail">Диспетчер телефона не открывает список автозапуска для приложений. Откройте Диспетчер телефона > Автозапуск и разрешите Такирус вручную.</string>
+    <string name="settings_autostart_vendor_hint">На ColorOS, Realme и OPPO автозапуск по умолчанию выключен. Откройте список автозапуска и разрешите Такирус, иначе после перезагрузки приложение может не запуститься.</string>
     <string name="settings_battery_settings">Настройки батареи</string>
     <string name="dashboard_proxy_settings">Настройки прокси</string>
     <string name="dashboard_proxy_line">Прокси: %1$s</string>

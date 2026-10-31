@@ -12,7 +12,7 @@ public final class CommandHelp {
     private CommandHelp() { }
 
     public static final String TEXT =
-            "Дозор — команды\n"
+            "Такирус — команды\n"
             + "\n"
             + "Детектор:\n"
             + "/help — эта справка\n"
