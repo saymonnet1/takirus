@@ -48,10 +48,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     private TextView tvTgServer;
     private Boolean tgServerOk;
     private boolean tgChecking;
-    private TextView tvDeviceCpu;
-    private TextView tvDeviceRam;
-    private TextView tvDeviceStorage;
-    private boolean deviceRefreshRunning;
+
     private long tgServerCheckedAt;
     private Button btDetector;
 
@@ -180,10 +177,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
 
         tvTgProxy = findViewById(R.id.tvTgProxy);
         tvTgServer = findViewById(R.id.tvTgServer);
-        tvDeviceCpu = findViewById(R.id.tvDeviceCpu);
-        tvDeviceRam = findViewById(R.id.tvDeviceRam);
-        tvDeviceStorage = findViewById(R.id.tvDeviceStorage);
-        refreshDeviceLoad();
+
 
         findViewById(R.id.btTgCheck).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { checkTelegramServer(null); }
@@ -272,37 +266,6 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
         detector.OpenSettings();
     }
 
-    /**
-     * Fills the device card. Reading the processor load needs a short pair of
-     * samples, so the work happens off the UI thread and only the labels are
-     * updated from here.
-     */
-    private void refreshDeviceLoad() {
-        if (deviceRefreshRunning || tvDeviceCpu == null) return;
-        deviceRefreshRunning = true;
-
-        final android.content.Context app = getApplicationContext();
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final String cpu = com.dozor.whardwareinfo.hardwareinfo.hardware.DeviceUsage.cpu();
-                final String ram = com.dozor.whardwareinfo.hardwareinfo.hardware.DeviceUsage.ram(app);
-                final String storage = com.dozor.whardwareinfo.hardwareinfo.hardware.DeviceUsage.storage();
-
-                uiHandler.post(new Runnable() {
-                    @Override public void run() {
-                        deviceRefreshRunning = false;
-                        if (isFinishing()) return;
-                        if (tvDeviceCpu != null) tvDeviceCpu.setText(cpu);
-                        if (tvDeviceRam != null) tvDeviceRam.setText(ram);
-                        if (tvDeviceStorage != null) tvDeviceStorage.setText(storage);
-                        uiHandler.postDelayed(new Runnable() {
-                            @Override public void run() { refreshDeviceLoad(); }
-                        }, 8000L);
-                    }
-                });
-            }
-        }, "device-load").start();
-    }
 
     /** Checks the route to Telegram and remembers the result for the login button. */
     private void checkTelegramServer(final android.content.DialogInterface.OnClickListener afterFail) {

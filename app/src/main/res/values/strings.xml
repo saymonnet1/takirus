@@ -81,6 +81,4 @@
     <string name="dashboard_proxy_settings">Proxy settings</string>
     <string name="dashboard_proxy_line">Proxy: %1$s</string>
     <string name="dashboard_telegram_login_token">Sign in with a bot token</string>
-    <string name="dashboard_device_title">Device</string>
-    <string name="dashboard_device_loading">…</string>
-</resources>
+        </resources>

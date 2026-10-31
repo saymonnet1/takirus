@@ -13,7 +13,7 @@ import com.dozor.common.FileLog;
 import com.dozor.common.FileStructure;
 import com.dozor.framework.interfaces.ILogger;
 
-public class DozorApplication extends Application {
+public class TakirusApplication extends Application {
 
     private static final String TAG = "d2s";
 
