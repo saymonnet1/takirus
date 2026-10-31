@@ -8,7 +8,9 @@ import android.os.StatFs;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Live load of the phone: processor, memory and storage.
@@ -42,9 +44,20 @@ public final class DeviceUsage {
             usage = fromLoadAvg(cores);
             if (usage != null) source = "loadavg";
         }
+        if (usage == null) {
+            usage = fromCpufreq();
+            if (usage != null) source = "cpufreq";
+        }
 
         if (usage == null) {
-            journal("cpu: no source answered (stat, uptime, loadavg all restricted)");
+            // No load figure is available, but the current frequency still says
+            // whether the phone is idle or busy, and it is readable on most ROMs.
+            String frequency = frequencyLine(cores);
+            if (frequency != null) {
+                journal("cpu: load restricted, frequency only");
+                return frequency;
+            }
+            journal("cpu: no source answered (stat, uptime, loadavg, cpufreq all restricted)");
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
@@ -134,6 +147,130 @@ public final class DeviceUsage {
         } finally {
             if (reader != null) try { reader.close(); } catch (Exception ignored) { }
         }
+    }
+
+    /**
+     * Android 14 ROMs may hide the /proc counters while leaving the CPU
+     * frequency statistics readable. Per core, the time spent at its lowest
+     * frequency is a good proxy for idle time, so the busy share of that core can
+     * be derived; cores are averaged separately because clusters have different
+     * minimum frequencies.
+     */
+    private static Integer fromCpufreq() {
+        Map<Integer, Map<Long, Long>> first = readTimeInState();
+        if (first.isEmpty()) return null;
+
+        try {
+            Thread.sleep(300L);
+        } catch (InterruptedException ignored) { }
+
+        Map<Integer, Map<Long, Long>> second = readTimeInState();
+        if (second.isEmpty()) return null;
+
+        double sum = 0;
+        int counted = 0;
+
+        for (Map.Entry<Integer, Map<Long, Long>> core : second.entrySet()) {
+            Map<Long, Long> before = first.get(core.getKey());
+            if (before == null || before.isEmpty()) continue;
+
+            long minFreq = Long.MAX_VALUE;
+            for (Long freq : before.keySet()) {
+                if (freq < minFreq) minFreq = freq;
+            }
+
+            long total = 0;
+            long idle = 0;
+            for (Map.Entry<Long, Long> state : core.getValue().entrySet()) {
+                Long previous = before.get(state.getKey());
+                if (previous == null) continue;
+                long delta = state.getValue() - previous;
+                if (delta <= 0) continue;
+                total += delta;
+                if (state.getKey() == minFreq) idle += delta;
+            }
+
+            if (total <= 0) continue;
+            double busy = 1.0 - (double) idle / total;
+            if (busy < 0) busy = 0;
+            if (busy > 1) busy = 1;
+            sum += busy;
+            counted++;
+        }
+
+        if (counted == 0) return null;
+        return (int) Math.round(sum / counted * 100.0);
+    }
+
+    /** Per-frequency time counters, grouped by core index. */
+    private static Map<Integer, Map<Long, Long>> readTimeInState() {
+        Map<Integer, Map<Long, Long>> result = new HashMap<>();
+        int cores = Runtime.getRuntime().availableProcessors();
+
+        for (int i = 0; i < cores; i++) {
+            File file = new File("/sys/devices/system/cpu/cpu" + i
+                    + "/cpufreq/stats/time_in_state");
+            if (!file.canRead()) continue;
+
+            Map<Long, Long> states = new HashMap<>();
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new FileReader(file));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String[] parts = line.trim().split("\\s+");
+                    if (parts.length < 2) continue;
+                    states.put(Long.parseLong(parts[0]), Long.parseLong(parts[1]));
+                }
+            } catch (Exception ignored) {
+                // One unreadable core must not lose the others.
+            } finally {
+                if (reader != null) try { reader.close(); } catch (Exception ignored) { }
+            }
+            if (!states.isEmpty()) result.put(i, states);
+        }
+        return result;
+    }
+    /** "ЦП: 8 ядер, сейчас 1.2 ГГц, максимум 2.0 ГГц" when only frequencies exist. */
+    private static String frequencyLine(int cores) {
+        long max = 0;
+        long sum = 0;
+        int count = 0;
+
+        for (int i = 0; i < cores; i++) {
+            String dir = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
+            long current = readNumber(dir + "scaling_cur_freq");
+            long highest = readNumber(dir + "cpuinfo_max_freq");
+            if (current > 0) {
+                sum += current;
+                count++;
+            }
+            if (highest > max) max = highest;
+        }
+
+        if (count == 0 || max <= 0) return null;
+
+        long average = sum / count;
+        return "ЦП: " + cores + " " + coreWord(cores)
+                + ", сейчас " + ghz(average) + ", максимум " + ghz(max);
+    }
+
+    private static long readNumber(String path) {
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader(path));
+            String line = reader.readLine();
+            if (line == null) return 0;
+            return Long.parseLong(line.trim());
+        } catch (Exception e) {
+            return 0;
+        } finally {
+            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static String ghz(long khz) {
+        return String.format(Locale.US, "%.1f ГГц", khz / 1000000.0);
     }
 
     /** "ОЗУ: занято 3,2 из 7,4 ГБ (43%), свободно 4,2 ГБ". */
