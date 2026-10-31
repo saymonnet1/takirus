@@ -103,6 +103,40 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         });
     }
 
+    /** The detector's live camera, so the torch command can reach it. */
+    private static java.lang.ref.WeakReference<SurfaceViewExt> sCurrent =
+            new java.lang.ref.WeakReference<>(null);
+
+    public static SurfaceViewExt current() {
+        return sCurrent.get();
+    }
+
+    /**
+     * Switches the flash of the open camera. Returns false when the camera is
+     * closed or has no flash, so the caller can fall back to the system torch.
+     */
+    public boolean setTorch(boolean on) {
+        Camera camera = _camera;
+        if (camera == null) return false;
+        try {
+            Camera.Parameters p = camera.getParameters();
+            List<String> modes = p.getSupportedFlashModes();
+            if (modes == null || modes.isEmpty()) return false;
+
+            String wanted = on
+                    ? Camera.Parameters.FLASH_MODE_TORCH
+                    : Camera.Parameters.FLASH_MODE_OFF;
+            if (!modes.contains(wanted)) return false;
+
+            p.setFlashMode(wanted);
+            camera.setParameters(p);
+            return true;
+        } catch (Exception e) {
+            logger.warn("cannot set flash mode: " + e.getMessage());
+            return false;
+        }
+    }
+
     private void openCameraWork(CameraParameters parm) {
         if (parm == null) return;
         closeCameraWork();
@@ -129,6 +163,8 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
 
             _openedAt = Calendar.getInstance().getTimeInMillis();
             _lastFrameTime = _openedAt;
+            sCurrent = new java.lang.ref.WeakReference<>(this);
+            if (PreferencesHelper.getFlashOn()) setTorch(true);
             logger.info("Camera started, preview size " + _previewW + "x" + _previewH);
             MediatorMD.OnCameraStartted(true);
         } catch (Exception e) {
@@ -138,6 +174,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
     }
 
     private void closeCameraWork() {
+        sCurrent = new java.lang.ref.WeakReference<>(null);
         if (_camera != null) {
             try { _camera.setPreviewCallback(null); } catch (Exception ignored) { }
             try { _camera.stopPreview(); } catch (Exception ignored) { }

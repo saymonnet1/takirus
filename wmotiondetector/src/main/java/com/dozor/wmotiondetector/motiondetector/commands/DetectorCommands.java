@@ -16,6 +16,7 @@ import com.dozor.wmotiondetector.Module;
 import com.dozor.wmotiondetector.motiondetector.Common.RawPicture;
 import com.dozor.wmotiondetector.motiondetector.Detector.CamearaProps;
 import com.dozor.wmotiondetector.motiondetector.Detector.CameraPropHelper;
+import com.dozor.wmotiondetector.motiondetector.Detector.Torch;
 import com.dozor.wmotiondetector.motiondetector.Mediator.IGetRawPictureCallback;
 import com.dozor.wmotiondetector.motiondetector.Mediator.MediatorMD;
 import com.dozor.wmotiondetector.motiondetector.Preferences.PreferencesHelper;
@@ -80,6 +81,21 @@ public class DetectorCommands implements CommandBus.Handler {
         if ("info".equals(command)) {
             reply(responder, info());
             return true;
+        }
+
+        if ("flash".equals(command)) command = "get flash";
+
+        if ("get flash".equals(command)) {
+            reply(responder, flashState());
+            return true;
+        }
+        if ("flashon".equals(command) || "set flash on".equals(command)
+                || "set flash true".equals(command) || "flash on".equals(command)) {
+            return switchFlash(responder, true);
+        }
+        if ("flashoff".equals(command) || "set flash off".equals(command)
+                || "set flash false".equals(command) || "flash off".equals(command)) {
+            return switchFlash(responder, false);
         }
 
         // Short aliases: the bot command menu cannot contain spaces.
@@ -177,6 +193,29 @@ public class DetectorCommands implements CommandBus.Handler {
         if (command.startsWith("/")) command = command.substring(1).trim();
         command = command.replaceAll("\\s+", " ");
         return command.toLowerCase(Locale.US);
+    }
+
+    /** "Фонарик включён" or an honest explanation why the light cannot be used. */
+    private String flashState() {
+        if (!Torch.isSupported(context)) {
+            return "фонарик недоступен: у камеры нет вспышки";
+        }
+        return "фонарик " + (PreferencesHelper.getFlashOn() ? "включён" : "выключен")
+                + "\nuse: /set flash on | off (aliases /flashon, /flashoff)";
+    }
+
+    private boolean switchFlash(CommandBus.Responder responder, boolean on) {
+        if (!Torch.isSupported(context)) {
+            reply(responder, "фонарик недоступен: у камеры нет вспышки");
+            return true;
+        }
+        boolean ok = Torch.setEnabled(context, on);
+        if (!ok) {
+            reply(responder, "не удалось переключить фонарик: камера занята другой программой");
+            return true;
+        }
+        reply(responder, on ? "фонарик включён" : "фонарик выключен");
+        return true;
     }
 
     private String stateText() {

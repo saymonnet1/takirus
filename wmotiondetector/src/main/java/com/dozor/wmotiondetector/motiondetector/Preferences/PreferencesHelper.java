@@ -22,6 +22,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static final String FRAME_INTERVAL = "FRAME_INTERVAL";
     public static final String SAVE_PHOTO = "SAVE_PHOTO";
     public static final String MIN_SAVE_INTERVAL_SEC = "MIN_SAVE_INTERVAL_SEC";
+    public static final String FLASH_ON = "FLASH_ON";
 
     private static SharedPreferences mSettings;
 
@@ -37,6 +38,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _frameInterval;
     private static PreferenceValue _savePhoto;
     private static PreferenceValue _minSaveIntervalSec;
+    private static PreferenceValue _flashOn;
 
     private static boolean initialized = false;
 
@@ -56,6 +58,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
         _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, false);
         _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 2);
+        _flashOn = new PreferenceValue(mSettings, FLASH_ON, false);
 
         initialized = true;
     }
@@ -66,6 +69,10 @@ public class PreferencesHelper extends PreferencesHelperBase {
 
     //region IS_ACTIVE
     public static void SetIsActive(boolean v) { ensure(); _isActive.setBool(v); }
+    public static boolean getFlashOn() { return _flashOn != null && _flashOn.getBool(); }
+
+    public static void setFlashOn(boolean on) { if (_flashOn != null) _flashOn.setBool(on); }
+
     public static boolean GetIsActive() { ensure(); return _isActive.getBool(); }
     //endregion
 

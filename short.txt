@@ -41,6 +41,7 @@
 /get camera, /set camera 0 — камера
 /get size, /set size 2 — размер кадра
 /get angle, /set angle 90 — поворот
+/set flash on | off — фонарик подсветки (или /flashon, /flashoff)
 
 /info — ещё и батарея, процессор, сеть (включено всегда)
 /set notify power on|off, /set notify connection on|off — уведомления

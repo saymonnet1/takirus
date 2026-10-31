@@ -30,6 +30,7 @@ public final class CommandHelp {
             + "/set size 2 — выбрать размер\n"
             + "/get angle — варианты поворота\n"
             + "/set angle 90 — выбрать поворот\n"
+            + "/set flash on | off — фонарик камеры (можно /flashon и /flashoff)\n"
             + "\n"
             + "Устройство (включено всегда):\n"
             + "/info — батарея, процессор, сеть\n"
@@ -59,5 +60,7 @@ public final class CommandHelp {
             {"camera", "камеры и текущая"},
             {"size", "размеры кадра"},
             {"angle", "поворот кадра"},
+            {"flashon", "включить фонарик"},
+            {"flashoff", "выключить фонарик"},
     };
 }
