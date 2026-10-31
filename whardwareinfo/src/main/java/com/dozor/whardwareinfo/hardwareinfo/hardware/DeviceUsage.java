@@ -205,6 +205,14 @@ public final class DeviceUsage {
 
             if (total <= 0) continue;
 
+            if (counted == 0) {
+                journalWarn("cpu cpufreq core" + core.getKey()
+                        + ": bins=" + core.getValue().size()
+                        + ", min=" + minFreq + ", max=" + maxFreq
+                        + ", total=" + total + ", idle=" + idle
+                        + ", mean=" + Math.round(weighted / total));
+            }
+
             idleTicksTotal += idle;
             idleSum += clamp01(1.0 - (double) idle / total);
 
@@ -222,8 +230,9 @@ public final class DeviceUsage {
         int idleBased = (int) Math.round(idleSum / counted * 100.0);
         int freqBased = (int) Math.round(freqSum / counted * 100.0);
 
-        journal("cpu cpufreq: idleTicks=" + idleTicksTotal
-                + ", idleBased=" + idleBased + "%, freqBased=" + freqBased + "%");
+        journalWarn("cpu cpufreq: idleTicks=" + idleTicksTotal
+                + ", idleBased=" + idleBased + "%, freqBased=" + freqBased
+                + "%, cores=" + counted);
 
         // Zero idle ticks mean the lowest frequency bin was never reported, so the
         // idle estimate is not trustworthy and the frequency one is used.
@@ -364,6 +373,16 @@ public final class DeviceUsage {
         if (mod10 == 1 && mod100 != 11) return "ядро";
         if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "ядра";
         return "ядер";
+    }
+
+    /**
+     * WARN level on purpose: the journal level is user-configurable and default
+     * settings hide INFO, which made earlier diagnostics invisible.
+     */
+    private static void journalWarn(String line) {
+        try {
+            com.dozor.framework.common.Log.Instance().warn("whi " + line);
+        } catch (Exception ignored) { }
     }
 
     /** The journal explains which source answered, so a missing number is debuggable. */
