@@ -84,9 +84,11 @@ public final class DeviceUsage {
         StringBuilder sb = new StringBuilder(prefix);
         sb.append(", загрузка ").append(usage).append('%');
         if (app >= 0) {
+            // Like top: percent of one core, so the number is comparable with the
+            // per-process figures users know.
             sb.append(" (приложение ")
                     .append(String.format(Locale.US, app < 10 ? "%.1f" : "%.0f", app))
-                    .append("%)");
+                    .append("% одного ядра)");
         }
 
         String clock = currentClock(cores);
@@ -166,13 +168,15 @@ public final class DeviceUsage {
         long ticks = (after[0] + after[1]) - (before[0] + before[1]);
         if (ticks < 0) return -1;
 
+        // Percent of one core, exactly like "top": a single-threaded app cannot
+        // exceed 100%, a multi-threaded one can (up to cores * 100%).
         double seconds = ticks / TICKS_PER_SECOND;
         double wall = windowMs / 1000.0;
         double cores = Math.max(1, Runtime.getRuntime().availableProcessors());
 
-        double share = seconds / (wall * cores) * 100.0;
+        double share = seconds / wall * 100.0;
         if (share < 0) share = 0;
-        if (share > 100) share = 100;
+        if (share > cores * 100.0) share = cores * 100.0;
         return share;
     }
 
