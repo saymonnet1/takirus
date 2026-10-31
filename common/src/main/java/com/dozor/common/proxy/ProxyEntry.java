@@ -95,7 +95,7 @@ public class ProxyEntry {
 
     public static String typeLabel(String type) {
         if (TYPE_SOCKS5.equals(type)) return "SOCKS5";
-        if (TYPE_HTTP.equals(type)) return "WEB";
+        if (TYPE_HTTP.equals(type)) return "HTTP";
         return "MTProto";
     }
 }

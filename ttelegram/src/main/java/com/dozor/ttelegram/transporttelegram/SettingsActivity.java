@@ -224,7 +224,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         final RadioGroup types = new RadioGroup(this);
         types.setOrientation(RadioGroup.HORIZONTAL);
-        String[] labels = {"SOCKS5", "MTProto", "WEB"};
+        String[] labels = {"SOCKS5", "MTProto", "HTTP"};
         String[] values = {ProxyEntry.TYPE_SOCKS5, ProxyEntry.TYPE_MTPROTO, ProxyEntry.TYPE_HTTP};
         for (int i = 0; i < labels.length; i++) {
             RadioButton rb = new RadioButton(this);
@@ -235,6 +235,14 @@ public class SettingsActivity extends AppCompatActivity {
             if (values[i].equals(entry.type)) rb.setChecked(true);
         }
         form.addView(types);
+
+        // Explains what the selected type expects: Telegram's experimental
+        // "WEB proxy" is a WebView tunnel that TDLib cannot use, so the plain
+        // HTTP proxy is offered here and the difference is spelled out.
+        final TextView typeHint = new TextView(this);
+        typeHint.setTextSize(12f);
+        typeHint.setPadding(0, 4, 0, 8);
+        form.addView(typeHint);
 
         final EditText host = field(form, R.string.ttm_proxy_host, entry.host,
                 InputType.TYPE_CLASS_TEXT);
@@ -256,9 +264,18 @@ public class SettingsActivity extends AppCompatActivity {
                     if (rb != null && rb.getTag() != null) type = rb.getTag().toString();
                 }
                 boolean mtproto = ProxyEntry.TYPE_MTPROTO.equals(type);
+                boolean http = ProxyEntry.TYPE_HTTP.equals(type);
                 secret.setVisibility(mtproto ? View.VISIBLE : View.GONE);
                 user.setVisibility(mtproto ? View.GONE : View.VISIBLE);
                 pass.setVisibility(mtproto ? View.GONE : View.VISIBLE);
+
+                if (http) {
+                    typeHint.setText(R.string.ttm_proxy_http_hint);
+                } else if (mtproto) {
+                    typeHint.setText(R.string.ttm_proxy_mtproto_hint);
+                } else {
+                    typeHint.setText(R.string.ttm_proxy_socks_hint);
+                }
             }
         };
         types.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {

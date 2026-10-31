@@ -90,4 +90,7 @@
     <string name="ttm_proxy_check_all">Перевірити всі проксі</string>
     <string name="ttm_proxy_checking_all">Перевіряємо всі проксі…</string>
     <string name="button_close_caption">Закрити</string>
+    <string name="ttm_proxy_socks_hint">SOCKS5: сервер, порт; логін і пароль — лише якщо проксі їх вимагає.</string>
+    <string name="ttm_proxy_mtproto_hint">MTProto: сервер, порт і секрет (dd…), який видав власник проксі.</string>
+    <string name="ttm_proxy_http_hint">HTTP-проксі: сервер, порт, за потреби логін і пароль. Це звичайний HTTP-проксі, а не експериментальний WEB-проксі Telegram з ключем (той працює через WebView, і TDLib його не підтримує).</string>
 </resources>

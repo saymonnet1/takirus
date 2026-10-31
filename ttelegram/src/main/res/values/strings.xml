@@ -96,4 +96,7 @@
     <string name="ttm_proxy_check_all">Check all proxies</string>
     <string name="ttm_proxy_checking_all">Checking every proxy…</string>
     <string name="button_close_caption">Close</string>
+    <string name="ttm_proxy_socks_hint">SOCKS5: host and port; login and password only if the proxy requires them.</string>
+    <string name="ttm_proxy_mtproto_hint">MTProto: host, port and the secret (dd…) given by the proxy owner.</string>
+    <string name="ttm_proxy_http_hint">HTTP proxy: host, port, and login/password if required. This is a normal HTTP proxy, not the experimental WEB proxy of Telegram with a key - that one runs inside a WebView and TDLib cannot use it.</string>
 </resources>
