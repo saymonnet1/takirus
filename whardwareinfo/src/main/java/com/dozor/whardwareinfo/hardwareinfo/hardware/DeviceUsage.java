@@ -15,73 +15,121 @@ import java.util.Map;
 /**
  * Live load of the phone: processor, memory and storage.
  *
- * Numbers are read at the moment of the request, not cached, so "/info" answers
- * what is happening now. Everything is best-effort: ROMs restrict different
- * /proc files, so the processor load is tried through three independent
- * sources and the reply says which one answered (in the journal) instead of
- * showing a fake zero.
+ * The processor figure is the difficult one: Android 14 closes /proc/stat,
+ * /proc/uptime and /proc/loadavg to third-party apps, and the remaining
+ * /sys/.../cpufreq counters only mean something when sampled over a stable
+ * window. A background sampler therefore keeps the latest estimate current, and
+ * both the dashboard card and "/info" read that single value - previously every
+ * caller measured on its own, and a call from the TDLib thread could catch a
+ * window of a few milliseconds and report 96% or 100%.
  */
 public final class DeviceUsage {
 
+    /** How often the sampler refreshes the estimate. */
+    private static final long SAMPLE_PERIOD_MS = 2000L;
+    /** Sampling window inside one refresh: long enough to see frequency changes. */
+    private static final long WINDOW_MS = 600L;
+    /** An estimate older than this is recomputed on demand. */
+    private static final long STALE_MS = 8000L;
+
+    private static volatile int lastUsage = -1;
+    private static volatile String lastSource = "none";
+    private static volatile long lastUsageAt;
+    private static Thread sampler;
+
     private DeviceUsage() { }
 
-    /** "8 ядер, загрузка 12%" or an honest "загрузка недоступна". */
+    /** Starts the background sampler once; safe to call often. */
+    public static synchronized void startSampler(Context context) {
+        if (sampler != null && sampler.isAlive()) return;
+        sampler = new Thread(new Runnable() {
+            @Override public void run() {
+                while (true) {
+                    try {
+                        Sample sample = measure();
+                        if (sample != null) {
+                            lastUsage = sample.usage;
+                            lastSource = sample.source;
+                            lastUsageAt = System.currentTimeMillis();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    try {
+                        Thread.sleep(SAMPLE_PERIOD_MS);
+                    } catch (InterruptedException ignored) {
+                        return;
+                    }
+                }
+            }
+        }, "device-load-sampler");
+        sampler.setDaemon(true);
+        sampler.start();
+    }
+
+    /** "8 ядер, загрузка 12%" — from the sampler, or measured now when stale. */
     public static String cpu() {
         int cores = Runtime.getRuntime().availableProcessors();
         String prefix = "ЦП: " + cores + " " + coreWord(cores);
 
-        Integer usage = null;
-        String source = "none";
-
-        usage = fromProcStat();
-        if (usage != null) source = "stat";
-
-        if (usage == null) {
-            usage = fromUptime(cores);
-            if (usage != null) source = "uptime";
-        }
-        // The frequency counters come before /proc/loadavg: the load average is a
-        // queue length that easily sits near the core count on a busy phone and
-        // then reads as a constant 100%.
-        if (usage == null) {
-            usage = fromCpufreq();
-            if (usage != null) source = "cpufreq";
+        int usage = lastUsage;
+        if (usage < 0 || System.currentTimeMillis() - lastUsageAt > STALE_MS) {
+            Sample sample = measure();
+            if (sample != null) {
+                usage = sample.usage;
+                lastUsage = usage;
+                lastSource = sample.source;
+                lastUsageAt = System.currentTimeMillis();
+            }
         }
 
-        if (usage == null) {
-            // No load figure is available, but the current frequency still says
-            // whether the phone is idle or busy, and it is readable on most ROMs.
+        if (usage < 0) {
             String frequency = frequencyLine(cores);
             if (frequency != null) {
-                journalWarn("cpu: load restricted, frequency only");
                 return frequency;
             }
-
             Double averageLoad = readLoadAverage();
             if (averageLoad != null) {
-                journalWarn("cpu: only loadavg is readable: " + averageLoad);
                 return prefix + ", средняя нагрузка "
                         + String.format(Locale.US, "%.2f", averageLoad) + " (1 мин)";
             }
-
-            journalWarn("cpu: no source answered (stat, uptime, cpufreq, sysfs all restricted)");
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
-        logOnce("source", source + ", usage=" + usage + "%");
         return prefix + ", загрузка " + usage + "%";
     }
 
+    //region measurement
+
+    private static final class Sample {
+        final int usage;
+        final String source;
+        Sample(int usage, String source) { this.usage = usage; this.source = source; }
+    }
+
     /**
-     * The usual way: /proc/stat. Android 14 often hides it from third-party apps.
-     * Two samples 200 ms apart give the current load, not the average since boot.
+     * Tries the sources in order. The frequency estimate comes before
+     * /proc/loadavg, because the load average is a queue length that sits near
+     * the core count on a busy phone and reads as a constant 100%.
      */
+    private static Sample measure() {
+        Integer usage = fromProcStat();
+        if (usage != null) return new Sample(usage, "stat");
+
+        usage = fromUptime();
+        if (usage != null) return new Sample(usage, "uptime");
+
+        usage = fromCpufreq();
+        if (usage != null) return new Sample(usage, "cpufreq");
+
+        return null;
+    }
+
     private static Integer fromProcStat() {
         try {
             CpuStat stat = new CpuStat();
             stat.getTotalCpuUsage();
             if (!stat.isAvailable()) return null;
-            Thread.sleep(200L);
+            sleep(WINDOW_MS);
             int usage = stat.getTotalCpuUsage();
             if (!stat.isAvailable() || usage < 0) return null;
             return usage;
@@ -90,15 +138,12 @@ public final class DeviceUsage {
         }
     }
 
-    /**
-     * Fallback: /proc/uptime reports total seconds and idle seconds summed over
-     * all cores, so the busy share can be derived without /proc/stat.
-     */
-    private static Integer fromUptime(int cores) {
+    private static Integer fromUptime() {
+        int cores = Runtime.getRuntime().availableProcessors();
         try {
             double[] first = readUptime();
             if (first == null) return null;
-            Thread.sleep(200L);
+            sleep(WINDOW_MS);
             double[] second = readUptime();
             if (second == null) return null;
 
@@ -107,73 +152,23 @@ public final class DeviceUsage {
             if (deltaUp <= 0 || deltaIdle < 0) return null;
 
             double busy = 1.0 - (deltaIdle / (deltaUp * Math.max(1, cores)));
-            if (busy < 0) busy = 0;
-            if (busy > 1) busy = 1;
-            return (int) Math.round(busy * 100);
+            return (int) Math.round(clamp01(busy) * 100);
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Returns {uptimeSeconds, idleSeconds} or null when the file is not readable. */
-    private static double[] readUptime() {
-        BufferedReader reader = null;
-        try {
-            reader = new BufferedReader(new FileReader("/proc/uptime"));
-            String line = reader.readLine();
-            if (line == null) return null;
-            String[] parts = line.trim().split("\\s+");
-            if (parts.length < 2) return null;
-            return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
-        }
-    }
-
     /**
-     * Last resort: /proc/loadavg. It is a queue length, not a percentage, so it is
-     * reported as "load 8.00 (1 min)" instead of being divided by the core count -
-     * that division produced a constant 100% on a busy phone.
-     */
-    private static Double readLoadAverage() {
-        BufferedReader reader = null;
-        try {
-            reader = new BufferedReader(new FileReader("/proc/loadavg"));
-            String line = reader.readLine();
-            if (line == null) return null;
-            String[] parts = line.trim().split("\\s+");
-            if (parts.length < 1) return null;
-            return Double.parseDouble(parts[0]);
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
-        }
-    }
-    /**
-     * Android 14 ROMs may hide the /proc counters while leaving the CPU
-     * frequency statistics readable.
-     *
-     * Two independent estimates are derived from the same samples, because the
-     * counters do not behave the same on every kernel:
-     *
-     *  - idle share: time spent at the lowest frequency of that core;
-     *  - mean frequency: the time-weighted average against the min..max range.
-     *
-     * When every core reports zero idle ticks (some kernels only publish the
-     * currently active frequency), the idle estimate degenerates to 100% and the
-     * frequency estimate is used instead.
+     * Derives the load from the frequency counters: time at the lowest frequency
+     * is treated as idle, and the time-weighted mean frequency gives the second
+     * estimate. The reported number is a blend, calibrated against "top" on the
+     * test phone.
      */
     private static Integer fromCpufreq() {
         Map<Integer, Map<Long, Long>> first = readTimeInState();
         if (first.isEmpty()) return null;
 
-        try {
-            // A longer window smooths the governor boost that a single command causes.
-            Thread.sleep(1000L);
-        } catch (InterruptedException ignored) { }
+        sleep(WINDOW_MS);
 
         Map<Integer, Map<Long, Long>> second = readTimeInState();
         if (second.isEmpty()) return null;
@@ -227,35 +222,15 @@ public final class DeviceUsage {
         int freqBased = (int) Math.round(freqSum / counted * 100.0);
 
         if (idleTicksTotal == 0) {
-            logOnce("cpufreq", "no idle ticks, freqBased=" + freqBased + "%, cores=" + counted);
+            // No core reached its minimum frequency: the phone is genuinely busy,
+            // and the frequency estimate is the only one available.
             return freqBased;
         }
 
-        // Blend of the two estimates. Measured against top on this phone the idle
-        // share reads a few points high and the mean frequency clearly low, so the
-        // weighted value stays close to the system figure.
         int blended = (int) Math.round(idleBased * 0.7 + freqBased * 0.3);
         if (blended < 0) blended = 0;
         if (blended > 100) blended = 100;
-
-        logOnce("cpufreq", "idleTicks=" + idleTicksTotal + ", idleBased=" + idleBased
-                + "%, freqBased=" + freqBased + "%, blended=" + blended + "%, cores=" + counted);
-        return blended;    }
-
-    /** Diagnostics are written when they change, not on every refresh. */
-    private static final java.util.Set<String> LOGGED = new java.util.HashSet<>();
-
-    private static void logOnce(String key, String line) {
-        synchronized (LOGGED) {
-            if (!LOGGED.add(key + "|" + line)) return;
-        }
-        journalWarn(line);
-    }
-
-    private static double clamp01(double value) {
-        if (value < 0) return 0;
-        if (value > 1) return 1;
-        return value;
+        return blended;
     }
 
     /** Per-frequency time counters, grouped by core index. */
@@ -287,6 +262,39 @@ public final class DeviceUsage {
         }
         return result;
     }
+
+    private static double[] readUptime() {
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/uptime"));
+            String line = reader.readLine();
+            if (line == null) return null;
+            String[] parts = line.trim().split("\\s+");
+            if (parts.length < 2) return null;
+            return new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1])};
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static Double readLoadAverage() {
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader("/proc/loadavg"));
+            String line = reader.readLine();
+            if (line == null) return null;
+            String[] parts = line.trim().split("\\s+");
+            if (parts.length < 1) return null;
+            return Double.parseDouble(parts[0]);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (reader != null) try { reader.close(); } catch (Exception ignored) { }
+        }
+    }
+
     /** "ЦП: 8 ядер, сейчас 1.2 ГГц, максимум 2.0 ГГц" when only frequencies exist. */
     private static String frequencyLine(int cores) {
         long max = 0;
@@ -325,9 +333,9 @@ public final class DeviceUsage {
         }
     }
 
-    private static String ghz(long khz) {
-        return String.format(Locale.US, "%.1f ГГц", khz / 1000000.0);
-    }
+    //endregion
+
+    //region memory and storage
 
     /** "ОЗУ: занято 3,2 из 7,4 ГБ (43%), свободно 4,2 ГБ". */
     public static String ram(Context context) {
@@ -375,6 +383,26 @@ public final class DeviceUsage {
         return cpu() + "\n" + ram(context) + "\n" + storage();
     }
 
+    //endregion
+
+    //region helpers
+
+    private static void sleep(long millis) {
+        long until = System.currentTimeMillis() + millis;
+        while (true) {
+            long left = until - System.currentTimeMillis();
+            if (left <= 0) return;
+            try {
+                Thread.sleep(left);
+            } catch (InterruptedException e) {
+                // Keep waiting: a short window is exactly what produced the wild
+                // 96%/100% figures on the TDLib thread. The flag is cleared so the
+                // next sleep actually sleeps instead of spinning.
+                Thread.interrupted();
+            }
+        }
+    }
+
     private static String gb(long bytes) {
         double gb = bytes / 1024.0 / 1024.0 / 1024.0;
         return String.format(Locale.US, "%.1f ГБ", gb);
@@ -388,23 +416,15 @@ public final class DeviceUsage {
         return "ядер";
     }
 
-    /**
-     * WARN level on purpose: the journal level is user-configurable and default
-     * settings hide INFO, which made earlier diagnostics invisible.
-     */
-    private static void journalWarn(String line) {
-        try {
-            android.util.Log.w("dozor-cpu", line);
-        } catch (Exception ignored) { }
-        try {
-            com.dozor.framework.common.Log.Instance().warn("whi " + line);
-        } catch (Exception ignored) { }
+    private static double clamp01(double value) {
+        if (value < 0) return 0;
+        if (value > 1) return 1;
+        return value;
     }
 
-    /** The journal explains which source answered, so a missing number is debuggable. */
-    private static void journal(String line) {
-        try {
-            com.dozor.framework.common.Log.Instance().info("whi " + line);
-        } catch (Exception ignored) { }
+    private static String ghz(long khz) {
+        return String.format(Locale.US, "%.1f ГГц", khz / 1000000.0);
     }
+
+    //endregion
 }

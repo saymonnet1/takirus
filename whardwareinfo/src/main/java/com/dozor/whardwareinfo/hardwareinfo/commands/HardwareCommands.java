@@ -83,7 +83,11 @@ public class HardwareCommands implements CommandBus.Handler {
         try {
             // The reply is also written to the journal: it is the only way to see
             // what the phone reported without opening the chat.
-            com.dozor.framework.common.Log.Instance().warn("whi info:\n" + text);
+            com.dozor.common.FileLog.append("motion.log",
+                    new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS",
+                            java.util.Locale.US).format(new java.util.Date())
+                            + " whi info [thread=" + Thread.currentThread().getName() + "]: "
+                            + text.replace("\n", " | ") + "\n");
         } catch (Exception ignored) { }
         return text;
     }
