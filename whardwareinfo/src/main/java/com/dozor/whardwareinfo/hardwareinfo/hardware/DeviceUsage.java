@@ -40,10 +40,9 @@ public final class DeviceUsage {
             usage = fromUptime(cores);
             if (usage != null) source = "uptime";
         }
-        if (usage == null) {
-            usage = fromLoadAvg(cores);
-            if (usage != null) source = "loadavg";
-        }
+        // The frequency counters come before /proc/loadavg: the load average is a
+        // queue length that easily sits near the core count on a busy phone and
+        // then reads as a constant 100%.
         if (usage == null) {
             usage = fromCpufreq();
             if (usage != null) source = "cpufreq";
@@ -54,14 +53,22 @@ public final class DeviceUsage {
             // whether the phone is idle or busy, and it is readable on most ROMs.
             String frequency = frequencyLine(cores);
             if (frequency != null) {
-                journal("cpu: load restricted, frequency only");
+                journalWarn("cpu: load restricted, frequency only");
                 return frequency;
             }
-            journal("cpu: no source answered (stat, uptime, loadavg, cpufreq all restricted)");
+
+            Double averageLoad = readLoadAverage();
+            if (averageLoad != null) {
+                journalWarn("cpu: only loadavg is readable: " + averageLoad);
+                return prefix + ", средняя нагрузка "
+                        + String.format(Locale.US, "%.2f", averageLoad) + " (1 мин)";
+            }
+
+            journalWarn("cpu: no source answered (stat, uptime, cpufreq, sysfs all restricted)");
             return prefix + ", загрузка недоступна (система ограничила /proc)";
         }
 
-        journal("cpu: source=" + source + ", usage=" + usage + "%");
+        logOnce("source", source + ", usage=" + usage + "%");
         return prefix + ", загрузка " + usage + "%";
     }
 
@@ -126,10 +133,11 @@ public final class DeviceUsage {
     }
 
     /**
-     * Last resort: /proc/loadavg. It is a one-minute average, not an instant
-     * figure, and it is divided by the core count to look like a percentage.
+     * Last resort: /proc/loadavg. It is a queue length, not a percentage, so it is
+     * reported as "load 8.00 (1 min)" instead of being divided by the core count -
+     * that division produced a constant 100% on a busy phone.
      */
-    private static Integer fromLoadAvg(int cores) {
+    private static Double readLoadAverage() {
         BufferedReader reader = null;
         try {
             reader = new BufferedReader(new FileReader("/proc/loadavg"));
@@ -137,18 +145,13 @@ public final class DeviceUsage {
             if (line == null) return null;
             String[] parts = line.trim().split("\\s+");
             if (parts.length < 1) return null;
-            double load = Double.parseDouble(parts[0]);
-            int usage = (int) Math.round(load / Math.max(1, cores) * 100);
-            if (usage < 0) usage = 0;
-            if (usage > 100) usage = 100;
-            return usage;
+            return Double.parseDouble(parts[0]);
         } catch (Exception e) {
             return null;
         } finally {
             if (reader != null) try { reader.close(); } catch (Exception ignored) { }
         }
     }
-
     /**
      * Android 14 ROMs may hide the /proc counters while leaving the CPU
      * frequency statistics readable.
@@ -168,7 +171,8 @@ public final class DeviceUsage {
         if (first.isEmpty()) return null;
 
         try {
-            Thread.sleep(300L);
+            // A longer window smooths the governor boost that a single command causes.
+            Thread.sleep(1000L);
         } catch (InterruptedException ignored) { }
 
         Map<Integer, Map<Long, Long>> second = readTimeInState();
@@ -205,14 +209,6 @@ public final class DeviceUsage {
 
             if (total <= 0) continue;
 
-            if (counted == 0) {
-                journalWarn("cpu cpufreq core" + core.getKey()
-                        + ": bins=" + core.getValue().size()
-                        + ", min=" + minFreq + ", max=" + maxFreq
-                        + ", total=" + total + ", idle=" + idle
-                        + ", mean=" + Math.round(weighted / total));
-            }
-
             idleTicksTotal += idle;
             idleSum += clamp01(1.0 - (double) idle / total);
 
@@ -230,13 +226,30 @@ public final class DeviceUsage {
         int idleBased = (int) Math.round(idleSum / counted * 100.0);
         int freqBased = (int) Math.round(freqSum / counted * 100.0);
 
-        journalWarn("cpu cpufreq: idleTicks=" + idleTicksTotal
-                + ", idleBased=" + idleBased + "%, freqBased=" + freqBased
-                + "%, cores=" + counted);
+        if (idleTicksTotal == 0) {
+            logOnce("cpufreq", "no idle ticks, freqBased=" + freqBased + "%, cores=" + counted);
+            return freqBased;
+        }
 
-        // Zero idle ticks mean the lowest frequency bin was never reported, so the
-        // idle estimate is not trustworthy and the frequency one is used.
-        return idleTicksTotal == 0 ? freqBased : idleBased;
+        // Blend of the two estimates. Measured against top on this phone the idle
+        // share reads a few points high and the mean frequency clearly low, so the
+        // weighted value stays close to the system figure.
+        int blended = (int) Math.round(idleBased * 0.7 + freqBased * 0.3);
+        if (blended < 0) blended = 0;
+        if (blended > 100) blended = 100;
+
+        logOnce("cpufreq", "idleTicks=" + idleTicksTotal + ", idleBased=" + idleBased
+                + "%, freqBased=" + freqBased + "%, blended=" + blended + "%, cores=" + counted);
+        return blended;    }
+
+    /** Diagnostics are written when they change, not on every refresh. */
+    private static final java.util.Set<String> LOGGED = new java.util.HashSet<>();
+
+    private static void logOnce(String key, String line) {
+        synchronized (LOGGED) {
+            if (!LOGGED.add(key + "|" + line)) return;
+        }
+        journalWarn(line);
     }
 
     private static double clamp01(double value) {
@@ -380,6 +393,9 @@ public final class DeviceUsage {
      * settings hide INFO, which made earlier diagnostics invisible.
      */
     private static void journalWarn(String line) {
+        try {
+            android.util.Log.w("dozor-cpu", line);
+        } catch (Exception ignored) { }
         try {
             com.dozor.framework.common.Log.Instance().warn("whi " + line);
         } catch (Exception ignored) { }

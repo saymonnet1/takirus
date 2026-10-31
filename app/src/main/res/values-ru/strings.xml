@@ -75,4 +75,6 @@
     <string name="dashboard_proxy_settings">Настройки прокси</string>
     <string name="dashboard_proxy_line">Прокси: %1$s</string>
     <string name="dashboard_telegram_login_token">Войти по токену бота</string>
+    <string name="dashboard_device_title">Устройство</string>
+    <string name="dashboard_device_loading">…</string>
 </resources>
