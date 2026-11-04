@@ -43,7 +43,7 @@
     <string name="dashboard_details">Threshold %1$d · camera %2$s</string>
     <string name="dashboard_telegram_title">Telegram</string>
     <string name="dashboard_telegram_off">Not connected</string>
-    <string name="dashboard_telegram_enabled">Connected, chat is not paired yet</string>
+    <string name="dashboard_telegram_enabled">Connected, chat is not bound yet. Send /start to the bot — that chat becomes the only one.</string>
     <string name="dashboard_telegram_paired">Connected, chat is paired</string>
     <string name="dashboard_telegram_button">Set up</string>
     <string name="dashboard_features">Features</string>

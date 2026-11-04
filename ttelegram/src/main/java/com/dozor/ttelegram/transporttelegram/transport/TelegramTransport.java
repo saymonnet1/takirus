@@ -1076,6 +1076,10 @@ public class TelegramTransport
                         PreferencesHelper.setFloodUntil(0);
                         loginRequested = false;
                         diag("authorised, ready to send");
+                        if (startNoticePending && PreferencesHelper.existsChatId()) {
+                            startNoticePending = false;
+                            SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+                        }
                         // Verify which account this is, drop a binding that belongs
                         // to another account, and wait for a pairing code or /start.
                         bindChatToAccount();
@@ -1350,6 +1354,7 @@ public class TelegramTransport
                         @Override public void run() { LoginActivity.finishCurrent(); }
                     });
                     SendMessage(MessageFactory.GetMessageSendText(PAIRING_WELCOME));
+                    flushStartNotice();
                 } else {
                     diag("bot: ignored message from unbound chat " + message.chatId);
                 }
@@ -1381,6 +1386,33 @@ public class TelegramTransport
         if (receiver != null) {
             receiver.OnReceiveMessage(MessageFactory.GetMessageSendText(text));
         }
+    }
+
+    /** Queued until the account is ready, then delivered once. */
+    private boolean startNoticePending;
+
+    /** Sends the queued start message once a chat exists. */
+    private void flushStartNotice() {
+        if (!startNoticePending || !PreferencesHelper.existsChatId()) return;
+        startNoticePending = false;
+        diag("start notice flushed after binding");
+        SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+    }
+
+    /**
+     * Tells the chat that the app has just started. Called from the service, which
+     * may run long before TDLib authorises, so the notice is queued and sent as
+     * soon as the client becomes ready.
+     */
+    public void sendAppStarted() {
+        if (ready && PreferencesHelper.existsChatId()) {
+            diag("start notice sent to the chat");
+            SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+            return;
+        }
+        diag("start notice queued: ready=" + ready
+                + ", bound=" + PreferencesHelper.existsChatId());
+        startNoticePending = true;
     }
 
     /**

@@ -96,6 +96,7 @@ public class MainService extends Service {
         com.dozor.common.commands.CommandBus.register("restart", new RestartCommands(this));
 
         startHeartbeat();
+        notifyChatStarted();
     }
 
     /**
@@ -211,6 +212,28 @@ public class MainService extends Service {
                 .setOngoing(true)
                 .setContentIntent(pi)
                 .build();
+    }
+
+    /**
+     * Tells the chat that the app is running. The transport is created by its
+     * module and authorises later, so the call is retried until it exists; the
+     * transport itself queues the message until the account is ready.
+     */
+    private void notifyChatStarted() {
+        final android.os.Handler handler = new android.os.Handler(getMainLooper());
+        handler.postDelayed(new Runnable() {
+            private int attempts;
+
+            @Override public void run() {
+                com.dozor.ttelegram.transporttelegram.transport.TelegramTransport transport =
+                        com.dozor.ttelegram.transporttelegram.LoginActivity.GetTransport();
+                if (transport != null) {
+                    transport.sendAppStarted();
+                    return;
+                }
+                if (++attempts < 30) handler.postDelayed(this, 2000L);
+            }
+        }, 1500L);
     }
 
     /** One short notification on every launch (also after boot and after restart). */

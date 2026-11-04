@@ -37,7 +37,7 @@
     <string name="dashboard_details">Порог %1$d · камера %2$s</string>
     <string name="dashboard_telegram_title">Telegram</string>
     <string name="dashboard_telegram_off">Не подключено</string>
-    <string name="dashboard_telegram_enabled">Подключено, чат ещё не привязан</string>
+    <string name="dashboard_telegram_enabled">Подключено, чат ещё не привязан. Отправьте боту /start — этот чат станет единственным.</string>
     <string name="dashboard_telegram_paired">Подключено, чат привязан</string>
     <string name="dashboard_telegram_button">Настроить</string>
     <string name="dashboard_features">Возможности</string>
