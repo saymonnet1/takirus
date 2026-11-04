@@ -36,6 +36,7 @@ public class SettingsActivity extends AppCompatActivity
     private Button btStartStop;
     private EditText edDelta;
     private EditText edMinInterval;
+    private EditText edFrameInterval;
     private TextView tvDetectorState;
 
     private boolean initializing = true;
@@ -56,6 +57,7 @@ public class SettingsActivity extends AppCompatActivity
         btStartStop = findViewById(R.id.btStartStop);
         edDelta = findViewById(R.id.edDelta);
         edMinInterval = findViewById(R.id.edMinInterval);
+        edFrameInterval = findViewById(R.id.edFrameInterval);
         tvDetectorState = findViewById(R.id.tvDetectorState);
 
         spCamera.setOnItemSelectedListener(this);
@@ -104,6 +106,7 @@ public class SettingsActivity extends AppCompatActivity
         setStartStop();
         edDelta.setText(String.valueOf(PreferencesHelper.getDelta()));
         edMinInterval.setText(String.valueOf(PreferencesHelper.getMinSaveIntervalSec()));
+        edFrameInterval.setText(String.valueOf(PreferencesHelper.getFrameInterval()));
         refreshSpinners();
     }
 
@@ -146,6 +149,16 @@ public class SettingsActivity extends AppCompatActivity
     public void onSaveDeltaClick(View view) {
         try {
             PreferencesHelper.setDelta(Integer.parseInt(edDelta.getText().toString()));
+        } catch (Exception ignored) { }
+    }
+
+    public void onSaveFrameIntervalClick(View view) {
+        try {
+            int value = Integer.parseInt(edFrameInterval.getText().toString());
+            if (value < 100) value = 100;
+            if (value > 5000) value = 5000;
+            PreferencesHelper.setFrameInterval(value);
+            edFrameInterval.setText(String.valueOf(PreferencesHelper.getFrameInterval()));
         } catch (Exception ignored) { }
     }
 

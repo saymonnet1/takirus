@@ -31,6 +31,8 @@ public final class CommandHelp {
             + "/exclude clear — очистить маску\n"
             + "/get log — файлы журналов вложением\n"
             + "/get delta — текущий порог\n"
+            + "/get frame — интервал анализа кадров (мс), /set frame 400\n"
+            + "/get save — мин. интервал между фото (с), /set save 2\n"
             + "/set delta 8 — задать порог (threshold — то же самое)\n"
             + "/get camera — список камер и текущая\n"
             + "/set camera 0 — выбрать камеру\n"
@@ -75,6 +77,8 @@ public final class CommandHelp {
             {"exclude", "исключённые области"},
             {"log", "прислать журналы файлами"},
             {"delta", "текущий порог"},
+            {"frame", "интервал кадров, мс"},
+            {"save", "интервал между фото, с"},
             {"camera", "камеры и текущая"},
             {"size", "размеры кадра"},
             {"angle", "поворот кадра"},

@@ -100,6 +100,41 @@ public class DetectorCommands implements CommandBus.Handler {
             return switchFlash(responder, false);
         }
 
+        // Analysis rate and photo interval: the two timing knobs of the detector.
+        if ("frame".equals(command) || "save".equals(command) || "interval".equals(command)) {
+            command = "get " + command;
+        }
+
+        if ("get frame".equals(command)) {
+            reply(responder, "frame = " + PreferencesHelper.getFrameInterval()
+                    + " мс (как часто сравниваются кадры)\nuse: /set frame 100..5000");
+            return true;
+        }
+        if (command.startsWith("set frame ")) {
+            Integer value = parseInt(command.substring("set frame ".length()));
+            if (value == null) return replyInvalid(responder, "/set frame <100..5000>");
+            PreferencesHelper.setFrameInterval(clamp(value, 100, 5000));
+            reply(responder, "frame = " + PreferencesHelper.getFrameInterval() + " мс");
+            return true;
+        }
+
+        if ("get save".equals(command) || "get interval".equals(command)) {
+            reply(responder, "интервал между фото = " + PreferencesHelper.getMinSaveIntervalSec()
+                    + " с (0 — отправлять каждое событие)\nuse: /set save 0..3600");
+            return true;
+        }
+        if (command.startsWith("set save ") || command.startsWith("set interval ")) {
+            String valueText = command.startsWith("set save ")
+                    ? command.substring("set save ".length())
+                    : command.substring("set interval ".length());
+            Integer value = parseInt(valueText);
+            if (value == null) return replyInvalid(responder, "/set save <0..3600>");
+            PreferencesHelper.setMinSaveIntervalSec(clamp(value, 0, 3600));
+            reply(responder, "интервал между фото = "
+                    + PreferencesHelper.getMinSaveIntervalSec() + " с");
+            return true;
+        }
+
         // Short aliases: the bot command menu cannot contain spaces.
         if ("log".equals(command)) {
             sendLogs(responder);
@@ -318,6 +353,8 @@ public class DetectorCommands implements CommandBus.Handler {
         sb.append(Helper.GetMessageHeader(context.getString(R.string.wmd_module_name), Module._MODULE_CODE));
         sb.append("\n\n").append(stateText());
         sb.append("\ndelta = ").append(PreferencesHelper.getDelta());
+        sb.append("\nframe = ").append(PreferencesHelper.getFrameInterval()).append(" мс");
+        sb.append("\nsave = ").append(PreferencesHelper.getMinSaveIntervalSec()).append(" с");
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());
         sb.append("\nangle = ").append(angleValue());
