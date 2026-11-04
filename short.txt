@@ -36,14 +36,21 @@
 /info — состояние детектора, параметры, процессор, ОЗУ и накопитель
 /start, /stop, /turn — включить, выключить, переключить детекцию
 /photo — прислать кадр сейчас (камера включается на один кадр)
+/photoflash — то же, но со вспышкой на время снимка
 /get log — прислать журналы файлами
 /get delta, /set delta 8 — порог чувствительности
+/get frame, /set frame 400 — интервал анализа кадров, мс
+/get save, /set save 2 — мин. интервал между фото, с (0 — каждое событие)
 /get camera, /set camera 0 — камера
 /get size, /set size 2 — размер кадра
 /get angle, /set angle 90 — поворот
 /set flash on | off — фонарик подсветки (или /flashon, /flashoff)
+/mask — кадр с сеткой 10×10 и текущей маской
+/exclude add 0,0 3,5 — исключить прямоугольник; /exclude list, /exclude remove 1, /exclude clear
+/add at -p 5 photo — расписание: каждые 5 минут фото (/get at, /del at 1)
+/restart — перезапустить приложение
 
-/info — ещё и батарея, процессор, сеть (включено всегда)
+/info — ещё и батарея, процессор, ОЗУ, накопитель, сеть, версии Android и приложения
 /set notify power on|off, /set notify connection on|off — уведомления
 
 

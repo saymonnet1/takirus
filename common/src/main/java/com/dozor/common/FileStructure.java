@@ -29,8 +29,8 @@ import java.util.Locale;
  *
  *   - Photos go to the PUBLIC Pictures bucket so any gallery / file manager
  *     can find them:
- *       API 29+ : MediaStore.Images with RELATIVE_PATH="Pictures/dozor"
- *       API 26-28: /sdcard/Pictures/dozor/ via File API
+ *       API 29+ : MediaStore.Images with RELATIVE_PATH="Pictures/Takirus"
+ *       API 26-28: /sdcard/Pictures/Takirus/ via File API
  *     On API 29+ MediaStore is used so that no storage permission is needed
  *     and the file survives uninstall.
  */
@@ -41,7 +41,7 @@ public class FileStructure {
     private static final String _PHOTOS_SUBDIR = "photos/";
     private static final String _LOGS_SUBDIR = "logs/";
     private static final String _FILES_SUBDIR = "files/";
-    private static final String _PUBLIC_ALBUM = "dozor";
+    private static final String _PUBLIC_ALBUM = "Takirus";
 
     private static Context appContext;
 
@@ -173,7 +173,7 @@ public class FileStructure {
      *
      * On API 29+ this writes through MediaStore so no storage permission is
      * required and the file is visible in the system gallery.
-     * On API 26-28 it writes to /sdcard/Pictures/dozor/.
+     * On API 26-28 it writes to /sdcard/Pictures/Takirus/.
      */
     public static Uri savePhotoToPublic(Context context, String displayName, byte[] jpg) {
         if (context == null || jpg == null || jpg.length == 0 || displayName == null) {

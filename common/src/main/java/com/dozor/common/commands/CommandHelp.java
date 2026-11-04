@@ -16,7 +16,7 @@ public final class CommandHelp {
             + "\n"
             + "Детектор:\n"
             + "/help — эта справка\n"
-            + "/info — состояние, камера, порог и интервал\n"
+            + "/info — состояние, порог и интервалы, камера, размер, поворот\n"
             + "/start — включить детекцию\n"
             + "/stop — выключить детекцию\n"
             + "/turn — переключить детекцию\n"
@@ -43,7 +43,7 @@ public final class CommandHelp {
             + "/set flash on | off — фонарик камеры (можно /flashon и /flashoff)\n"
             + "\n"
             + "Устройство (включено всегда):\n"
-            + "/info — батарея, процессор, сеть\n"
+            + "/info — батарея, процессор, ОЗУ, накопитель, сеть, версии Android и приложения\n"
             + "/set notify power on|off — уведомления о питании\n"
             + "/set notify connection on|off — уведомления о сети\n"
             + "\n"
@@ -57,8 +57,9 @@ public final class CommandHelp {
 
             + "Команды можно писать со слэшем или без.\n"
             + "\n"
-            + "В меню бота вынесены короткие команды: /delta, /camera, /size,\n"
-            + "/angle, /log — они делают то же, что /get …";
+            + "В меню бота вынесены короткие команды: /delta, /frame, /save, /camera,\n"
+            + "/size, /angle, /log, /mask, /photoflash, /restart — они делают то же, что\n"
+            + "/get … или соответствующая команда.";
 
     /**
      * The bot command menu. Telegram only accepts single-word commands
