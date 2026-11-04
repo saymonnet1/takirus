@@ -64,6 +64,9 @@ public final class GridMask {
     }
 
     private static void save() {
+        // Without init (plain JVM tests) the mask simply lives in memory.
+        if (prefs == null) return;
+
         StringBuilder sb = new StringBuilder();
         for (Rect rect : RECTS) {
             if (sb.length() > 0) sb.append(';');
@@ -109,11 +112,33 @@ public final class GridMask {
         return false;
     }
 
-    /** Same check for the 40x40 detector map: each grid cell covers 4x4 points. */
-    public static boolean isExcludedPoint(int pointX, int pointY, int mapSize) {
-        int cellX = pointX * GRID / mapSize;
-        int cellY = pointY * GRID / mapSize;
-        return isExcluded(clamp(cellX), clamp(cellY));
+    /**
+     * Same check for the 40x40 detector map: each grid cell covers 4x4 points.
+     *
+     * The grid the user sees is drawn on the JPEG, which is rotated by the camera
+     * angle, while detection runs on the raw frame. The point is therefore rotated
+     * back into the picture's coordinates before the cell is chosen.
+     */
+    public static boolean isExcludedPoint(int pointX, int pointY, int mapSize, int angle) {
+        double rx = (pointX + 0.5) / mapSize;
+        double ry = (pointY + 0.5) / mapSize;
+
+        double dx, dy;
+        if (angle == 90) {
+            dx = 1.0 - ry;
+            dy = rx;
+        } else if (angle == 180) {
+            dx = 1.0 - rx;
+            dy = 1.0 - ry;
+        } else if (angle == 270) {
+            dx = ry;
+            dy = 1.0 - rx;
+        } else {
+            dx = rx;
+            dy = ry;
+        }
+
+        return isExcluded(clamp((int) (dx * GRID)), clamp((int) (dy * GRID)));
     }
 
     public static int clamp(int value) {

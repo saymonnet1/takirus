@@ -25,6 +25,7 @@ public class MD {
     private int prevW = -1;
 
     private int mDelta;
+    private int mDeltaAll;
     private boolean mIsNoFirst;
 
     public MD() {
@@ -111,24 +112,34 @@ public class MD {
         return mNewHash;
     }
 
-    public int chkImg(byte[] data, int w, int h) {
+    public int chkImg(byte[] data, int w, int h, int angle) {
         long[] ch = getHash(data, w, h);
         int delta = 0;
+        int deltaAll = 0;
         for (int i = 0; i < _OUT_CNT; i++) {
+            boolean changed = mPrevHash[i] != ch[i] && ch[i] != _NO_USE
+                    && mPrevHash[i] != _NO_USE && mIsNoFirst;
+            if (!changed) continue;
+
+            deltaAll++;
+
             // Excluded cells are skipped entirely, so a moving tree branch or a
             // flickering lamp in that part of the frame cannot trigger the detector.
             int px = i % _OUT_W;
             int py = i / _OUT_W;
-            if (GridMask.isExcludedPoint(px, py, _OUT_W)) continue;
+            if (GridMask.isExcludedPoint(px, py, _OUT_W, angle)) continue;
 
-            if (mPrevHash[i] != ch[i] && ch[i] != _NO_USE && mPrevHash[i] != _NO_USE && mIsNoFirst)
-                delta++;
+            delta++;
         }
 
         System.arraycopy(ch, 0, mPrevHash, 0, _OUT_CNT);
         mIsNoFirst = true;
         mDelta = delta;
+        mDeltaAll = deltaAll;
         MediatorMD.SetInfo("delta = " + delta);
         return delta;
     }
+
+    /** Changes counted without the mask; used to prove the mask is applied. */
+    public int GetDeltaAll() { return mDeltaAll; }
 }

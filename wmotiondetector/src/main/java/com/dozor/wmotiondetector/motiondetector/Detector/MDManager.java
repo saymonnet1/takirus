@@ -240,7 +240,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                 Log.i(TAG, "MD frames processed: " + frameCounter);
             }
 
-            int delta = mMD.chkImg(data, w, h);
+            int delta = mMD.chkImg(data, w, h, angle);
             int threshold = PreferencesHelper.getDelta();
 
             if (delta >= threshold) {
@@ -254,7 +254,15 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
                         lastSave = now;
                         String addInfo = String.format("∆ = %s", mMD.GetDelta());
                         Log.i(TAG, "MOTION TRIGGERED, delta=" + mMD.GetDelta()
+                                + ", withoutMask=" + mMD.GetDeltaAll()
+                                + ", angle=" + angle
                                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
+                        FileLog.append("motion.log", HUMAN_TS.format(new Date())
+                                + " motion: delta=" + mMD.GetDelta()
+                                + ", withoutMask=" + mMD.GetDeltaAll()
+                                + ", threshold=" + threshold
+                                + ", mask=" + MaskOverlay.summary(GridMask.getRects())
+                                + ", angle=" + angle + "\n");
 
                         byte[] jpg = RawPicture.toJpg(data, w, h, angle);
                         // Nothing is written to the gallery: the frame goes to the
