@@ -171,7 +171,11 @@ public class DetectorCommands implements CommandBus.Handler {
         }
 
         if ("photo".equals(command)) {
-            sendPhoto(responder);
+            sendPhoto(responder, false);
+            return true;
+        }
+        if ("photoflash".equals(command) || "flashphoto".equals(command)) {
+            sendPhoto(responder, true);
             return true;
         }
 
@@ -331,7 +335,19 @@ public class DetectorCommands implements CommandBus.Handler {
      * Asks the detector for a frame. With detection off the camera is opened for
      * this one shot and released afterwards, so the command works either way.
      */
-    private void sendPhoto(final CommandBus.Responder responder) {
+    /**
+     * Takes one frame and sends it to the chat.
+     *
+     * With flash the torch is switched on for the shot and restored to the previous
+     * state afterwards: if the user had the light on for detection it stays on, if
+     * not it goes off again as soon as the frame is captured.
+     */
+    private void sendPhoto(final CommandBus.Responder responder, final boolean flash) {
+        final boolean wasOn = PreferencesHelper.getFlashOn();
+        final boolean restoreFlash = flash && !wasOn;
+
+        if (flash) Torch.setEnabled(context, true);
+
         final RawPicture[] holder = new RawPicture[1];
         final java.util.concurrent.atomic.AtomicBoolean answered =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -343,24 +359,38 @@ public class DetectorCommands implements CommandBus.Handler {
                 if (!answered.compareAndSet(false, true)) return;
                 handler.removeCallbacksAndMessages(null);
 
-                RawPicture picture = holder[0];
-                byte[] jpg = picture == null ? null : picture.getJpg();
-                if (jpg == null || jpg.length == 0) {
-                    reply(responder, "no frame available");
-                    return;
+                try {
+                    RawPicture picture = holder[0];
+                    byte[] jpg = picture == null ? null : picture.getJpg();
+                    if (jpg == null || jpg.length == 0) {
+                        reply(responder, "no frame available");
+                        return;
+                    }
+                    if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
+                } finally {
+                    if (restoreFlash) Torch.setEnabled(context, false);
                 }
-                if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
             }
         };
 
         holder[0] = new RawPicture(callback);
-        MediatorMD.CaptureOnce(holder[0]);
+
+        // The lamp needs a moment to reach full brightness, otherwise the frame is
+        // taken before the scene is lit.
+        if (flash) {
+            handler.postDelayed(new Runnable() {
+                @Override public void run() { MediatorMD.CaptureOnce(holder[0]); }
+            }, 400L);
+        } else {
+            MediatorMD.CaptureOnce(holder[0]);
+        }
 
         // The camera may be released or busy; do not leave the chat without an answer.
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (answered.compareAndSet(false, true)) {
+                    if (restoreFlash) Torch.setEnabled(context, false);
                     reply(responder, "camera did not produce a frame");
                 }
             }
