@@ -16,6 +16,8 @@ import com.dozor.wmotiondetector.Module;
 import com.dozor.wmotiondetector.motiondetector.Common.RawPicture;
 import com.dozor.wmotiondetector.motiondetector.Detector.CamearaProps;
 import com.dozor.wmotiondetector.motiondetector.Detector.CameraPropHelper;
+import com.dozor.wmotiondetector.motiondetector.Detector.GridMask;
+import com.dozor.wmotiondetector.motiondetector.Detector.MaskOverlay;
 import com.dozor.wmotiondetector.motiondetector.Detector.Torch;
 import com.dozor.wmotiondetector.motiondetector.Mediator.IGetRawPictureCallback;
 import com.dozor.wmotiondetector.motiondetector.Mediator.MediatorMD;
@@ -179,7 +181,90 @@ public class DetectorCommands implements CommandBus.Handler {
             return true;
         }
 
+        // Excluded areas: the answer is always a picture with the mask painted on,
+        // because "what did I exclude" is much easier to see than to read.
+        if ("mask".equals(command)) {
+            sendMaskedPhoto(responder, "сетка 10×10");
+            return true;
+        }
+        if ("exclude".equals(command) || "exclude list".equals(command)) {
+            reply(responder, maskList());
+            sendMaskedPhoto(responder, "маска");
+            return true;
+        }
+        if (command.startsWith("exclude add ")) {
+            return excludeAdd(command.substring("exclude add ".length()).trim(), responder);
+        }
+        if (command.startsWith("exclude remove ")) {
+            return excludeRemove(command.substring("exclude remove ".length()).trim(), responder);
+        }
+        if ("exclude clear".equals(command)) {
+            GridMask.clear();
+            reply(responder, "маска очищена: отслеживается весь кадр");
+            sendMaskedPhoto(responder, "маска");
+            return true;
+        }
+
         return false;
+    }
+
+    /** "exclude add 0,0 3,5": two corners of a rectangle in grid cells. */
+    private boolean excludeAdd(String rest, CommandBus.Responder responder) {
+        String[] parts = rest.split("\\s+");
+        if (parts.length < 2) {
+            reply(responder, "формат: exclude add 0,0 3,5 (столбец,строка двух углов)");
+            return true;
+        }
+
+        int[] a = parseCell(parts[0]);
+        int[] b = parseCell(parts[1]);
+        if (a == null || b == null) {
+            reply(responder, "координаты вне сетки 0..9. формат: exclude add 0,0 3,5");
+            return true;
+        }
+
+        int number = GridMask.add(a[0], a[1], b[0], b[1]);
+        GridMask.Rect rect = GridMask.getRects().get(number - 1);
+        reply(responder, "добавлено #" + number + ": " + rect.text());
+        sendMaskedPhoto(responder, "маска");
+        return true;
+    }
+
+    private boolean excludeRemove(String rest, CommandBus.Responder responder) {
+        Integer number = parseInt(rest);
+        if (number == null || !GridMask.remove(number)) {
+            reply(responder, "нет области с таким номером. exclude list — список");
+            return true;
+        }
+        reply(responder, "удалено #" + number);
+        sendMaskedPhoto(responder, "маска");
+        return true;
+    }
+
+    /** "3,7" to {x, y} clamped to 0..9, or null when it is not a cell. */
+    private static int[] parseCell(String value) {
+        String[] parts = value.split(",");
+        if (parts.length != 2) return null;
+        try {
+            int x = Integer.parseInt(parts[0].trim());
+            int y = Integer.parseInt(parts[1].trim());
+            if (x < 0 || x > 9 || y < 0 || y > 9) return null;
+            return new int[]{x, y};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String maskList() {
+        java.util.List<GridMask.Rect> rects = GridMask.getRects();
+        if (rects.isEmpty()) return "маска пуста: отслеживается весь кадр";
+
+        StringBuilder sb = new StringBuilder("маска (").append(rects.size()).append("):");
+        for (int i = 0; i < rects.size(); i++) {
+            sb.append("\n").append(i + 1).append(") ").append(rects.get(i).text());
+        }
+        sb.append("\n\nadd /mask — кадр с маской, exclude clear — очистить");
+        return sb.toString();
     }
 
     private boolean replyInvalid(CommandBus.Responder responder, String usage) {
@@ -335,14 +420,20 @@ public class DetectorCommands implements CommandBus.Handler {
      * Asks the detector for a frame. With detection off the camera is opened for
      * this one shot and released afterwards, so the command works either way.
      */
+    /** Callback for one captured frame. */
+    private interface FrameSink {
+        void onFrame(byte[] jpg);
+        void onError(String reason);
+    }
+
     /**
-     * Takes one frame and sends it to the chat.
+     * Captures a single frame, optionally with the torch on.
      *
-     * With flash the torch is switched on for the shot and restored to the previous
-     * state afterwards: if the user had the light on for detection it stays on, if
-     * not it goes off again as soon as the frame is captured.
+     * With flash the light is switched on first and restored afterwards: if the
+     * user had it on for detection it stays on, if not it goes off again as soon
+     * as the frame is captured, including the timeout and error paths.
      */
-    private void sendPhoto(final CommandBus.Responder responder, final boolean flash) {
+    private void captureFrame(final boolean flash, final FrameSink sink) {
         final boolean wasOn = PreferencesHelper.getFlashOn();
         final boolean restoreFlash = flash && !wasOn;
 
@@ -363,10 +454,10 @@ public class DetectorCommands implements CommandBus.Handler {
                     RawPicture picture = holder[0];
                     byte[] jpg = picture == null ? null : picture.getJpg();
                     if (jpg == null || jpg.length == 0) {
-                        reply(responder, "no frame available");
+                        sink.onError("no frame available");
                         return;
                     }
-                    if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
+                    sink.onFrame(jpg);
                 } finally {
                     if (restoreFlash) Torch.setEnabled(context, false);
                 }
@@ -391,10 +482,38 @@ public class DetectorCommands implements CommandBus.Handler {
             public void run() {
                 if (answered.compareAndSet(false, true)) {
                     if (restoreFlash) Torch.setEnabled(context, false);
-                    reply(responder, "camera did not produce a frame");
+                    sink.onError("camera did not produce a frame");
                 }
             }
         }, 8000);
+    }
+
+    /** Plain photo, as before. */
+    private void sendPhoto(final CommandBus.Responder responder, final boolean flash) {
+        captureFrame(flash, new FrameSink() {
+            @Override public void onFrame(byte[] jpg) {
+                if (responder != null) responder.sendPhoto(jpg, Helper.getNowDT());
+            }
+
+            @Override public void onError(String reason) {
+                reply(responder, reason);
+            }
+        });
+    }
+
+    /** The same frame with the grid, its numbers and the excluded cells painted on. */
+    private void sendMaskedPhoto(final CommandBus.Responder responder, final String caption) {
+        captureFrame(false, new FrameSink() {
+            @Override public void onFrame(byte[] jpg) {
+                if (responder == null) return;
+                byte[] painted = MaskOverlay.draw(jpg, GridMask.getRects());
+                responder.sendPhoto(painted, caption + "\n" + MaskOverlay.summary(GridMask.getRects()));
+            }
+
+            @Override public void onError(String reason) {
+                reply(responder, reason);
+            }
+        });
     }
     /**
      * Sends the log files as attachments: a tail in the chat is hard to read,

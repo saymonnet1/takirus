@@ -59,6 +59,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, false);
         _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 2);
         _flashOn = new PreferenceValue(mSettings, FLASH_ON, false);
+        com.dozor.wmotiondetector.motiondetector.Detector.GridMask.init(c);
 
         initialized = true;
     }

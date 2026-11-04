@@ -114,9 +114,16 @@ public class MD {
     public int chkImg(byte[] data, int w, int h) {
         long[] ch = getHash(data, w, h);
         int delta = 0;
-        for (int i = 0; i < _OUT_CNT; i++)
+        for (int i = 0; i < _OUT_CNT; i++) {
+            // Excluded cells are skipped entirely, so a moving tree branch or a
+            // flickering lamp in that part of the frame cannot trigger the detector.
+            int px = i % _OUT_W;
+            int py = i / _OUT_W;
+            if (GridMask.isExcludedPoint(px, py, _OUT_W)) continue;
+
             if (mPrevHash[i] != ch[i] && ch[i] != _NO_USE && mPrevHash[i] != _NO_USE && mIsNoFirst)
                 delta++;
+        }
 
         System.arraycopy(ch, 0, mPrevHash, 0, _OUT_CNT);
         mIsNoFirst = true;
