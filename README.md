@@ -204,7 +204,7 @@ Telegram разрешает в меню только однословные ко
 
 - Фото: публичный альбом `Pictures/Takirus` (API 29+ — через `MediaStore`, без
   разрешений на хранилище; API 26–28 — прямой записью в `/sdcard/Pictures/Takirus/`).
-- Логи: внутренний каталог приложения (`.../files/dozor/logs/`, путь с package id) —
+- Логи: внутренний каталог приложения (`.../files/takirus/logs/`, путь с package id) —
   `d2s.log.txt` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat,
   ротация при 512 КБ в `motion.log.1`), `startup.txt` (маркер запуска).
 
@@ -220,7 +220,7 @@ Telegram разрешает в меню только однословные ко
 
 ## Состояние
 
-Версия 0.1.3 (`versionCode 42`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
+Версия 0.1.4 (`versionCode 43`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
 Известные проблемы и очередь работ — в [PLAN.md](PLAN.md). Тесты пока покрывают только
 алгоритм детекции (`wmotiondetector/src/test`).
 

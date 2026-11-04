@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'com.dozor.wmotiondetector'
+    namespace 'com.takirus.wmotiondetector'
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 

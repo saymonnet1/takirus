@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'com.dozor.wtelephony'
+    namespace 'com.takirus.wtelephony'
     compileSdkVersion 34
 
     defaultConfig {

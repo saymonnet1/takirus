@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-path name="dozor_photos" path="dozor/photos/" />
-    <external-files-path name="dozor_external" path="." />
+    <external-path name="takirus_photos" path="takirus/photos/" />
+    <external-files-path name="takirus_external" path="." />
 </paths>
 

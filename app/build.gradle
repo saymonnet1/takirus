@@ -10,12 +10,12 @@ if (keystoreFile.exists()) {
 }
 
 android {
-    namespace 'com.dozor.app'
+    namespace 'com.takirus.app'
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 
     defaultConfig {
-        applicationId "com.dozor.app"
+        applicationId "com.takirus.app"
         multiDexEnabled true
         ndk {
             // TDLib ships four ABIs; this app is arm64-only by decision.
@@ -23,8 +23,8 @@ android {
         }
         minSdkVersion 26
         targetSdkVersion 34
-        versionCode 42
-        versionName "0.1.3"
+        versionCode 43
+        versionName "0.1.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -50,7 +50,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    // Predictable artefact names: dozor-0.1.0.apk, dozor-0.1.0-debug.apk.
+    // Predictable artefact names: takirus-0.1.0.apk, takirus-0.1.0-debug.apk.
     // Renaming an APK by hand is harmless too: the identity of the app is the
     // package name, versionCode and signature, not the file name.
     applicationVariants.all { variant ->

@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'com.dozor.common'
+    namespace 'com.takirus.common'
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 

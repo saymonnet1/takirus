@@ -1,7 +1,7 @@
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'com.dozor.whardwareinfo'
+    namespace 'com.takirus.whardwareinfo'
     compileSdkVersion 34
 
     defaultConfig {

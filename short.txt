@@ -74,4 +74,4 @@
 - Приложение не собирает аналитику и не отправляет данные никуда, кроме вашего же
   чата в Telegram.
 
-Версия: 0.1.3 (versionCode 42), applicationId com.dozor.app.
+Версия: 0.1.4 (versionCode 43), applicationId com.takirus.app.

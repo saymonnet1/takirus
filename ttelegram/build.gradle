@@ -11,7 +11,7 @@ def tgApiHash = localProperties.getProperty('telegram.api_hash', '')
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'com.dozor.ttelegram'
+    namespace 'com.takirus.ttelegram'
     compileSdkVersion 34
 
     defaultConfig {
