@@ -36,6 +36,8 @@ public class MainService extends Service {
     private static final ILogger logger = com.dozor.framework.common.Log.Instance();
 
     public static final int NOTIF_ID = 1100;
+    /** Separate short notification: the app has just started. */
+    private static final int START_NOTIF_ID = 1101;
     public static final String CHANNEL_ID = "d2s_foreground";
     private static final long HEARTBEAT_SEC = 30L;
 
@@ -74,6 +76,7 @@ public class MainService extends Service {
 
         createNotificationChannel();
         if (!startForegroundSafely()) return;
+        notifyStarted();
 
         Log.i(TAG, "MainService started, wakeLock held=" + (wakeLock != null && wakeLock.isHeld())
                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath());
@@ -90,6 +93,7 @@ public class MainService extends Service {
         scheduler.start();
         com.dozor.common.commands.CommandBus.register("at",
                 new com.dozor.app.schedule.ScheduleCommands(scheduler));
+        com.dozor.common.commands.CommandBus.register("restart", new RestartCommands(this));
 
         startHeartbeat();
     }
@@ -209,12 +213,42 @@ public class MainService extends Service {
                 .build();
     }
 
+    /** One short notification on every launch (also after boot and after restart). */
+    private void notifyStarted() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            Intent contentIntent = new Intent(this, MainActivity.class);
+            int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                piFlags |= PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pi = PendingIntent.getActivity(this, 1, contentIntent, piFlags);
+
+            Notification.Builder builder;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder = new Notification.Builder(this, CHANNEL_ID);
+            } else {
+                builder = new Notification.Builder(this);
+            }
+            builder.setSmallIcon(R.drawable.ic_notify_proc)
+                    .setContentTitle(getString(R.string.app_name))
+                    .setContentText(getString(R.string.app_started))
+                    .setWhen(System.currentTimeMillis())
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+            nm.notify(START_NOTIF_ID, builder.build());
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
                 NotificationChannel chan = new NotificationChannel(
-                        CHANNEL_ID, "dozor", NotificationManager.IMPORTANCE_LOW);
+                        CHANNEL_ID, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW);
                 chan.setLightColor(Color.BLUE);
                 chan.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
                 nm.createNotificationChannel(chan);

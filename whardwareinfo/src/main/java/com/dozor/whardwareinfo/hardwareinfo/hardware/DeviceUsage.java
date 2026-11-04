@@ -458,9 +458,31 @@ public final class DeviceUsage {
         }
     }
 
-    /** Short block for /info: CPU, RAM and storage on three lines. */
+    /** Short block for /info: CPU, RAM, storage, then the software versions. */
     public static String all(Context context) {
-        return cpu() + "\n" + ram(context) + "\n" + storage();
+        return cpu() + "\n" + ram(context) + "\n" + storage() + "\n\n" + software(context);
+    }
+
+    /** "Android: 14 (API 34)" and the app name with its version. */
+    private static String software(Context context) {
+        String app = "";
+        String version = "";
+        try {
+            android.content.pm.PackageManager pm = context.getPackageManager();
+            android.content.pm.PackageInfo info =
+                    pm.getPackageInfo(context.getPackageName(), 0);
+            version = info.versionName == null ? "" : info.versionName;
+            app = String.valueOf(context.getApplicationInfo().loadLabel(pm));
+        } catch (Exception ignored) { }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Android: ").append(android.os.Build.VERSION.RELEASE)
+                .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")");
+        if (!app.isEmpty()) {
+            sb.append("\n").append(app);
+            if (!version.isEmpty()) sb.append(" ").append(version);
+        }
+        return sb.toString();
     }
 
     //endregion

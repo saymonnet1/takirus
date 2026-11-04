@@ -33,13 +33,13 @@
                 android:textSize="12sp" />
 
 
-            <ImageButton
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+            <Button
+                android:id="@+id/btSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
                 android:onClick="OnSettingsClick"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/dashboard_settings"
-                android:src="@drawable/ic_settings" />
+                android:text="@string/dashboard_settings" />
         </LinearLayout>
 
         <!-- Detector card -->
