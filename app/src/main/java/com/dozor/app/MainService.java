@@ -47,6 +47,7 @@ public class MainService extends Service {
     private static final long WAKE_LOCK_TIMEOUT_MS = 10L * 60L * 1000L;
 
     ModuleManager moduleManager;
+    com.dozor.app.schedule.Scheduler scheduler;
     static MainService instance;
 
     PowerManager.WakeLock wakeLock;
@@ -83,6 +84,12 @@ public class MainService extends Service {
         // is opened by the launcher (StarterApp) or by tapping the notification.
         MainActivity.init(moduleManager);
         moduleManager.init();
+
+        // Scheduled commands: one timer for the whole app, answered into the chat.
+        scheduler = new com.dozor.app.schedule.Scheduler(this);
+        scheduler.start();
+        com.dozor.common.commands.CommandBus.register("at",
+                new com.dozor.app.schedule.ScheduleCommands(scheduler));
 
         startHeartbeat();
     }

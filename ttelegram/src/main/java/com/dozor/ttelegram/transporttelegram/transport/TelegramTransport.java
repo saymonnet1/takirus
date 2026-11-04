@@ -1383,6 +1383,27 @@ public class TelegramTransport
         }
     }
 
+    /**
+     * Runs a command coming from the scheduler. It goes through the same bus and
+     * the same responder as a message from the bound chat, so the answer lands in
+     * the chat exactly as if the user had sent it.
+     */
+    public int runScheduled(String text) {
+        if (text == null || text.trim().isEmpty()) return RESULT_NOT_READY;
+        if (!ready) {
+            diag("scheduled skipped, not authorised: " + text);
+            return RESULT_NOT_READY;
+        }
+        boolean handled = CommandBus.dispatch(text, responder);
+        diag("scheduled command " + (handled ? "executed" : "not understood") + ": " + text);
+        return handled ? RESULT_EXECUTED : RESULT_UNKNOWN;
+    }
+
+    /** The transport is not authorised yet, the scheduler should try again later. */
+    public static final int RESULT_NOT_READY = 0;
+    public static final int RESULT_EXECUTED = 1;
+    public static final int RESULT_UNKNOWN = 2;
+
     private final CommandBus.Responder responder = new CommandBus.Responder() {
         @Override
         public void sendText(String text) {

@@ -151,7 +151,7 @@ hardware), поэтому ответ приходит несколькими с�
 
 ## Состояние
 
-Версия 0.1.2 (`versionCode 41`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
+Версия 0.1.3 (`versionCode 42`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
 Известные проблемы и очередь работ — в [PLAN.md](PLAN.md). Тесты пока покрывают только
 алгоритм детекции (`wmotiondetector/src/test`).
 
