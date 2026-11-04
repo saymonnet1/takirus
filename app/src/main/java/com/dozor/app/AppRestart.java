@@ -28,6 +28,10 @@ public final class AppRestart {
 
         handler.postDelayed(new Runnable() {
             @Override public void run() {
+                // A restart closes the window: the modules are rebuilt in the
+                // foreground service, which keeps running in the background.
+                com.dozor.app.View.main.MainActivity.finishAll();
+
                 MainService service = MainService.getInstance();
                 if (service != null) {
                     service.softRestart();

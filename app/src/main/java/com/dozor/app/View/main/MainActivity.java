@@ -67,6 +67,7 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        current = new java.lang.ref.WeakReference<>(this);
         setContentView(R.layout.activity_main);
         tryBind();
     }
@@ -90,7 +91,25 @@ public class MainActivity extends AppCompatActivity implements INotifyChanged {
     @Override
     protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
+        if (current.get() == this) current = new java.lang.ref.WeakReference<>(null);
         super.onDestroy();
+    }
+
+    /** The visible window, so a restart can close it. */
+    private static java.lang.ref.WeakReference<MainActivity> current =
+            new java.lang.ref.WeakReference<>(null);
+
+    /** Closes the window during a restart; the service keeps running. */
+    public static void finishAll() {
+        MainActivity activity = current.get();
+        if (activity != null) {
+            activity.runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    MainActivity open = current.get();
+                    if (open != null && !open.isFinishing()) open.finish();
+                }
+            });
+        }
     }
 
     public static void init(ModuleManager m) { moduleManager = m; }
