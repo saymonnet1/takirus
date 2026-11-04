@@ -121,7 +121,7 @@ TDLib авторизует ботов штатно (`CheckAuthenticationBotToken
 ## Контрольная сумма
 
 ```
-SHA-256  998B5BCA49988957F0440F46BC2A01CEEF7FD638FAB06056AD0536B2BDC334E5
+SHA-256  66322E0089D753ED81ED975C38238FB52B9241C325FF0ED18FCB58F0795F98B6
 ```
 
 Файл `takirus-0.1.3.apk.sha256` лежит рядом с APK. Проверка в Windows:

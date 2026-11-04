@@ -81,6 +81,18 @@ public class MainService extends Service {
         Log.i(TAG, "MainService started, wakeLock held=" + (wakeLock != null && wakeLock.isHeld())
                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath());
 
+        startModules();
+
+        startHeartbeat();
+        notifyChatStarted();
+    }
+
+    /**
+     * Creates every module and the scheduler. Also used by a soft restart: the
+     * service stays in the foreground (so Android allows it), while the modules,
+     * their transports and the timers are recreated from scratch.
+     */
+    private void startModules() {
         moduleManager = new ModuleManager(this);
         // The service owns the ModuleManager; the window only binds to it.
         // Starting an activity from here is blocked since Android 10, so the UI
@@ -94,11 +106,47 @@ public class MainService extends Service {
         com.dozor.common.commands.CommandBus.register("at",
                 new com.dozor.app.schedule.ScheduleCommands(scheduler));
         com.dozor.common.commands.CommandBus.register("restart", new RestartCommands(this));
-
-        startHeartbeat();
-        notifyChatStarted();
     }
 
+    /**
+     * Restart command: tears the modules down and builds them again. The process
+     * and the foreground service keep running, so nothing depends on background
+     * service or activity starts, which Android would block.
+     */
+    public void softRestart() {
+        try {
+            com.dozor.common.commands.CommandBus.unregister("at");
+            com.dozor.common.commands.CommandBus.unregister("restart");
+            if (scheduler != null) {
+                scheduler.stop();
+                scheduler = null;
+            }
+            if (moduleManager != null) {
+                moduleManager.destroy();
+                moduleManager = null;
+            }
+            Log.i(TAG, "soft restart: modules destroyed, rebuilding in a moment");
+            // TDLib closes asynchronously and locks its database while it does, so
+            // the new client is created after a short pause instead of immediately.
+            new android.os.Handler(getMainLooper()).postDelayed(new Runnable() {
+                @Override public void run() {
+                    try {
+                        startModules();
+                        notifyChatStarted();
+                        Log.i(TAG, "soft restart finished");
+                    } catch (Exception e) {
+                        logger.error(e);
+                    }
+                }
+            }, 1500L);
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    public static MainService getInstance() {
+        return instance;
+    }
     /**
      * On Android 14 a camera-type foreground service refuses to start unless
      * FOREGROUND_SERVICE_CAMERA is declared and CAMERA is granted, so this call

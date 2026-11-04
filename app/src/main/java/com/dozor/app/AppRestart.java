@@ -1,60 +1,51 @@
 package com.dozor.app;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Process;
 
 /**
  * Restarts the app.
  *
- * The process cannot be restarted from inside, so the relaunch is handed to the
- * AlarmManager first: a pending intent opens the launcher activity in a couple of
- * seconds, which starts the foreground service again. The current process is then
- * stopped, so nothing keeps running next to the new instance.
+ * The first attempt used the AlarmManager to relaunch the launcher activity after
+ * killing the process, but Android blocks background activity starts, so nothing
+ * came back. The service now rebuilds its modules in place: the process and the
+ * foreground service stay alive, which needs no special permission, while TDLib,
+ * the detector and the scheduler start from scratch.
  */
 public final class AppRestart {
 
-    private static final int REQUEST_CODE = 4711;
-    // The chat answer is queued in TDLib and needs a moment to leave the device
-    // before the process is killed, otherwise the user sees silence.
-    private static final long RELAUNCH_DELAY_MS = 4000L;
-    private static final long KILL_DELAY_MS = 2500L;
-
-    private static final String TAG = "dozor-restart";
+    /** The chat answer needs a moment to leave TDLib before the transport closes. */
+    private static final long MESSAGE_FLUSH_MS = 1200L;
 
     private AppRestart() { }
 
     public static void restart(final Context context) {
-        Context app = context.getApplicationContext();
+        final Context app = context.getApplicationContext();
+        final Handler handler = new Handler(Looper.getMainLooper());
 
-        try {
-            Intent intent = new Intent(app, com.dozor.app.View.StarterApp.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-
-            PendingIntent pending = PendingIntent.getActivity(app, REQUEST_CODE, intent, flags);
-            AlarmManager alarm = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-            if (alarm != null) {
-                alarm.set(AlarmManager.RTC, System.currentTimeMillis() + RELAUNCH_DELAY_MS, pending);
-            }
-        } catch (Exception e) {
-            android.util.Log.w(TAG, "cannot schedule relaunch: " + e.getMessage());
-        }
-
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+        handler.postDelayed(new Runnable() {
             @Override public void run() {
+                MainService service = MainService.getInstance();
+                if (service != null) {
+                    service.softRestart();
+                    return;
+                }
+                // No service instance (it was stopped): start a fresh one.
                 try {
-                    app.stopService(new Intent(app, MainService.class));
-                } catch (Exception ignored) { }
-                Process.killProcess(Process.myPid());
+                    Intent intent = new Intent(app, MainService.class);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        app.startForegroundService(intent);
+                    } else {
+                        app.startService(intent);
+                    }
+                } catch (Exception e) {
+                    android.util.Log.w("dozor-restart",
+                            "cannot start the service: " + e.getMessage());
+                }
             }
-        }, KILL_DELAY_MS);
+        }, MESSAGE_FLUSH_MS);
     }
 }
