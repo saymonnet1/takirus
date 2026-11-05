@@ -114,12 +114,19 @@ public class TelegramTransport
     private long lastRestartAt = 0;
     private volatile TdApi.AuthenticationCodeInfo codeInfo;
 
+    /** Buttons for the chat: reply menu and inline panels. */
+    private final BotUi botUi = new BotUi(this);
+
     public TelegramTransport(Context c, IMessageReceiver r) {
         context = c;
         receiver = r;
         ProxySettings.init(c);
         purgePhotoCache();
         LoginActivity.SetTransport(this);
+    }
+
+    public BotUi getBotUi() {
+        return botUi;
     }
 
     /** Kept for compatibility with the old login screen. */
@@ -1078,7 +1085,7 @@ public class TelegramTransport
                         diag("authorised, ready to send");
                         if (startNoticePending && PreferencesHelper.existsChatId()) {
                             startNoticePending = false;
-                            SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+                            sendTextWithKeyboard("Такирус запущен", BotUi.mainKeyboard());
                         }
                         // Verify which account this is, drop a binding that belongs
                         // to another account, and wait for a pairing code or /start.
@@ -1270,6 +1277,13 @@ public class TelegramTransport
                     break;
                 }
 
+                case TdApi.UpdateNewCallbackQuery.CONSTRUCTOR: {
+                    if (object != null) {
+                        botUi.onCallback((TdApi.UpdateNewCallbackQuery) object);
+                    }
+                    break;
+                }
+
                 case TdApi.UpdateNewMessage.CONSTRUCTOR: {
                     lastUpdateAt = System.currentTimeMillis();
                     TdApi.Message message = ((TdApi.UpdateNewMessage) object).message;
@@ -1353,7 +1367,7 @@ public class TelegramTransport
                     mainHandler.post(new Runnable() {
                         @Override public void run() { LoginActivity.finishCurrent(); }
                     });
-                    SendMessage(MessageFactory.GetMessageSendText(PAIRING_WELCOME));
+                    sendTextWithKeyboard(PAIRING_WELCOME, BotUi.mainKeyboard());
                     flushStartNotice();
                 } else {
                     diag("bot: ignored message from unbound chat " + message.chatId);
@@ -1368,7 +1382,7 @@ public class TelegramTransport
                 mainHandler.post(new Runnable() {
                     @Override public void run() { LoginActivity.finishCurrent(); }
                 });
-                SendMessage(MessageFactory.GetMessageSendText(PAIRING_WELCOME));
+                sendTextWithKeyboard(PAIRING_WELCOME, BotUi.mainKeyboard());
             }
             return;
         }
@@ -1377,6 +1391,8 @@ public class TelegramTransport
             logger.warn("ttelegram: ignored message from foreign chat " + message.chatId);
             return;
         }
+
+        if (botUi.onText(text)) return;
 
         boolean handled = CommandBus.dispatch(text, responder);
         if (!handled) {
@@ -1396,7 +1412,7 @@ public class TelegramTransport
         if (!startNoticePending || !PreferencesHelper.existsChatId()) return;
         startNoticePending = false;
         diag("start notice flushed after binding");
-        SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+        sendTextWithKeyboard("Такирус запущен", BotUi.mainKeyboard());
     }
 
     /**
@@ -1407,7 +1423,7 @@ public class TelegramTransport
     public void sendAppStarted() {
         if (ready && PreferencesHelper.existsChatId()) {
             diag("start notice sent to the chat");
-            SendMessage(MessageFactory.GetMessageSendText("Такирус запущен"));
+            sendTextWithKeyboard("Такирус запущен", BotUi.mainKeyboard());
             return;
         }
         diag("start notice queued: ready=" + ready
@@ -1478,6 +1494,88 @@ public class TelegramTransport
         else if (msg instanceof IMessageSendFile) sendDocument(chatId, (IMessageSendFile) msg);
     }
 
+    //region buttons
+
+    /** Sends a text message with a reply or inline keyboard. */
+    public void sendTextWithKeyboard(String text, TdApi.ReplyMarkup markup) {
+        SendMessage(MessageFactory.GetMessageSendText(text == null ? "" : text, markup));
+    }
+
+    /** Plain text without any keyboard. */
+    public void sendPlainText(String text) {
+        sendTextWithKeyboard(text, null);
+    }
+
+    /** Replaces the text and the keyboard of an existing panel message. */
+    public void editPanel(long chatId, long messageId, String text, TdApi.ReplyMarkup markup) {
+        Client c = client;
+        if (c == null) return;
+
+        try {
+            TdApi.InputMessageText content = new TdApi.InputMessageText();
+            content.text = new TdApi.FormattedText(text == null ? "" : text, null);
+            content.clearDraft = false;
+            c.send(new TdApi.EditMessageText(chatId, messageId, markup, content),
+                    new Client.ResultHandler() {
+                        @Override public void onResult(TdApi.Object object) {
+                            if (object != null
+                                    && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
+                                diag("editPanel failed: " + ((TdApi.Error) object).message);
+                            }
+                        }
+                    });
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    /** Answers a button press, so the client stops the loading spinner. */
+    public void answerCallback(long chatId, long messageId, String text) {
+        Client c = client;
+        if (c == null) return;
+        try {
+            byte[] data = (text == null ? "" : text)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            c.send(new TdApi.GetCallbackQueryAnswer(chatId, messageId,
+                    new TdApi.CallbackQueryPayloadData(data)), null);
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    /** Runs a command exactly as if the user had typed it in the chat. */
+    public void runUiCommand(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        if (!ready) {
+            diag("ui command skipped, not authorised: " + text);
+            return;
+        }
+        boolean handled = CommandBus.dispatch(text, responder);
+        diag("ui command " + (handled ? "executed" : "not understood") + ": " + text);
+    }
+
+    /** Buttons work only for the chat that was bound by /start. */
+    public boolean isBoundChat(long chatId) {
+        return PreferencesHelper.existsChatId() && chatId == PreferencesHelper.getChatId();
+    }
+
+    /** "Проверить все" in the proxy panel. */
+    public void checkAllProxies() {
+        for (ProxyEntry entry : ProxySettings.getEntries()) {
+            pingEntry(entry, null);
+        }
+    }
+
+    /** Makes the proxy with the given index active and applies the list. */
+    public void activateProxyAt(int index) {
+        java.util.List<ProxyEntry> entries = ProxySettings.getEntries();
+        if (index < 0 || index >= entries.size()) return;
+        ProxySettings.setActive(entries.get(index).id);
+        if (!ProxySettings.isEnabled()) ProxySettings.setEnabled(true);
+        applyProxyFromPreferences();
+    }
+
+    //endregion
     private void sendText(long chatId, IMessageSendText msg) {
         String text = msg.GetText();
         if (text == null) text = "";
@@ -1486,9 +1584,17 @@ public class TelegramTransport
         content.text = new TdApi.FormattedText(text, null);
         content.clearDraft = false;
 
+        TdApi.ReplyMarkup markup = null;
+        if (msg instanceof com.takirus.framework.interfaces.IMessageSendTextKeyboard) {
+            Object raw = ((com.takirus.framework.interfaces.IMessageSendTextKeyboard) msg)
+                    .GetReplyMarkup();
+            if (raw instanceof TdApi.ReplyMarkup) markup = (TdApi.ReplyMarkup) raw;
+        }
+
         TdApi.SendMessage request = new TdApi.SendMessage();
         request.chatId = chatId;
         request.options = null; // default send options
+        request.replyMarkup = markup;
         request.inputMessageContent = content;
         send(request, "sendText");
     }
