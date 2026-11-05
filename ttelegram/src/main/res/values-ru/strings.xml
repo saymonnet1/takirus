@@ -93,4 +93,6 @@
     <string name="ttm_proxy_socks_hint">SOCKS5: сервер, порт; логин и пароль — только если прокси их требует.</string>
     <string name="ttm_proxy_mtproto_hint">MTProto: сервер, порт и секрет (dd…), который выдал владелец прокси.</string>
     <string name="ttm_proxy_http_hint">HTTP-прокси: сервер, порт, при необходимости логин и пароль.</string>
+    <string name="ttm_bot_token_checking">Подключаюсь к Telegram…</string>
+    <string name="ttm_bot_token_no_answer">Нет ответа от Telegram. Проверьте прокси и токен.</string>
 </resources>

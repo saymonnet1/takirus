@@ -249,28 +249,28 @@ public class TelegramTransport
         });
     }
 
-    /** Publishes the /help commands as the bot menu (single-word aliases only). */
-    private void applyBotCommands() {
+    /**
+     * Clears the command menu of the bot.
+     *
+     * The menu duplicated /help and confused users who expected it to do something;
+     * the buttons and the help text are enough. An empty list removes the menu that
+     * older versions published.
+     */
+    private void clearBotCommands() {
         Client c = client;
         if (c == null) return;
 
         try {
-            String[][] source = com.takirus.common.commands.CommandHelp.BOT_COMMANDS;
-            TdApi.BotCommand[] list = new TdApi.BotCommand[source.length];
-            for (int i = 0; i < source.length; i++) {
-                list[i] = new TdApi.BotCommand(source[i][0], source[i][1], false);
-            }
-
             TdApi.SetCommands request = new TdApi.SetCommands(
-                    new TdApi.BotCommandScopeDefault(), "", list);
+                    new TdApi.BotCommandScopeDefault(), "", new TdApi.BotCommand[0]);
             c.send(request, new Client.ResultHandler() {
                 @Override
                 public void onResult(TdApi.Object object) {
                     if (object != null && object.getConstructor() == TdApi.Error.CONSTRUCTOR) {
                         TdApi.Error error = (TdApi.Error) object;
-                        diag("setCommands failed: " + error.code + " " + error.message);
+                        diag("clearCommands failed: " + error.code + " " + error.message);
                     } else {
-                        diag("bot command menu published");
+                        diag("bot command menu cleared");
                     }
                 }
             });
@@ -316,7 +316,7 @@ public class TelegramTransport
 
                     if (isBotAccount) {
                         // Fill the Telegram command menu with the short aliases.
-                        applyBotCommands();
+                        clearBotCommands();
                     }
 
                     long stored = PreferencesHelper.getTelegramUserId();
@@ -1083,6 +1083,7 @@ public class TelegramTransport
                         PreferencesHelper.setFloodUntil(0);
                         loginRequested = false;
                         diag("authorised, ready to send");
+                        LoginActivity.resetLoginSubmit();
                         if (startNoticePending && PreferencesHelper.existsChatId()) {
                             startNoticePending = false;
                             sendTextWithKeyboard("Такирус запущен", BotUi.mainKeyboard());
@@ -1725,6 +1726,7 @@ public class TelegramTransport
                             botTokenRejected = true;
                             PreferencesHelper.setBotToken("");
                             diag("bot token rejected: " + error.code + " " + error.message);
+                            LoginActivity.resetLoginSubmit();
                             mainHandler.post(new Runnable() {
                                 @Override public void run() {
                                     android.widget.Toast.makeText(context,

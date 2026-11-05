@@ -53,15 +53,4 @@ public class CommandHelpTest {
             assertTrue("missing in /help: " + command, CommandHelp.TEXT.contains(command));
         }
     }
-
-    @Test
-    public void theBotMenuUsesSingleWordCommands() {
-        for (String[] entry : CommandHelp.BOT_COMMANDS) {
-            String command = entry[0];
-            assertTrue("menu command must be one word: " + command,
-                    command.matches("[a-z0-9_]{1,32}"));
-            assertTrue("menu command without a description: " + command,
-                    entry[1] != null && !entry[1].isEmpty());
-        }
-    }
 }

@@ -57,37 +57,6 @@ public final class CommandHelp {
             + "/get at — список, /del at <номер> — удалить\n"
             + "/restart — перезапустить приложение\n"
 
-
-            + "Команды можно писать со слэшем или без.\n"
             + "\n"
-            + "В меню бота вынесены короткие команды: /delta, /frame, /save, /camera,\n"
-            + "/size, /angle, /log, /mask, /photoflash, /restart — они делают то же, что\n"
-            + "/get … или соответствующая команда.";
-
-    /**
-     * The bot command menu. Telegram only accepts single-word commands
-     * (a-z0-9_, up to 32 characters), so the multi-word forms stay in the text
-     * help and every menu entry is a short alias that the modules understand.
-     */
-    public static final String[][] BOT_COMMANDS = {
-            {"help", "справка по командам"},
-            {"info", "состояние детектора и параметры"},
-            {"start", "включить детекцию"},
-            {"stop", "выключить детекцию"},
-            {"turn", "переключить детекцию"},
-            {"photo", "прислать кадр сейчас"},
-            {"photoflash", "кадр со вспышкой"},
-            {"mask", "кадр с сеткой и маской"},
-            {"exclude", "исключённые области"},
-            {"log", "прислать журналы файлами"},
-            {"delta", "текущий порог"},
-            {"frame", "интервал кадров, мс"},
-            {"save", "интервал между фото, с"},
-            {"camera", "камеры и текущая"},
-            {"size", "размеры кадра"},
-            {"angle", "поворот кадра"},
-            {"flashon", "включить фонарик"},
-            {"flashoff", "выключить фонарик"},
-            {"restart", "перезапустить приложение"},
-    };
+            + "Команды можно писать со слэшем или без.";
 }

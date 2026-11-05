@@ -58,6 +58,11 @@ public class LoginActivity extends Activity {
 
     static LoginActivity _LoginActivity;
 
+    /** Guards the token submit button: one request at a time. */
+    private boolean submitting;
+    private final android.os.Handler submitHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -122,6 +127,10 @@ public class LoginActivity extends Activity {
             mode = _PARAM_BOT_TOKEN;
         }
         currentMode = mode;
+
+        // A new login attempt starts unlocked, even if the previous one is still
+        // waiting for its answer.
+        resetSubmit();
 
         // The same activity instance is reused, so start from the full layout.
         llPhone.setVisibility(View.VISIBLE);
@@ -235,7 +244,16 @@ public class LoginActivity extends Activity {
 
         if (telegramTransport == null) return;
         if (_PARAM_BOT_TOKEN.equals(currentMode)) {
-            telegramTransport.submitBotToken(edPhone.getText().toString());
+            if (submitting) return;
+
+            String token = edPhone.getText().toString().trim();
+            if (token.isEmpty()) {
+                showSubmitStatus(getString(R.string.ttm_bot_token_need), true);
+                return;
+            }
+
+            beginSubmit();
+            telegramTransport.submitBotToken(token);
             return;
         }
         if (_PARAM_PHONE.equals(currentMode)) {
@@ -244,6 +262,41 @@ public class LoginActivity extends Activity {
         } else {
             telegramTransport.connect();
         }
+    }
+
+    /** Locks the button and explains what is happening while Telegram answers. */
+    private void beginSubmit() {
+        submitting = true;
+        if (btNext1 != null) {
+            btNext1.setEnabled(false);
+            btNext1.setText("…");
+        }
+        showSubmitStatus(getString(R.string.ttm_bot_token_checking), false);
+
+        submitHandler.removeCallbacksAndMessages(null);
+        submitHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!submitting) return;
+                resetSubmit();
+                showSubmitStatus(getString(R.string.ttm_bot_token_no_answer), true);
+            }
+        }, 20000L);
+    }
+
+    private void resetSubmit() {
+        submitting = false;
+        submitHandler.removeCallbacksAndMessages(null);
+        if (btNext1 != null) {
+            btNext1.setEnabled(true);
+            btNext1.setText(">>");
+        }
+    }
+
+    private void showSubmitStatus(String text, boolean error) {
+        android.widget.TextView status = findViewById(R.id.tvLoginStatus);
+        if (status == null) return;
+        status.setTextColor(error ? 0xFFE53935 : 0xFF00BFA5);
+        status.setText(text);
     }
 
     private void saveProxyFromFields() {
@@ -353,6 +406,17 @@ public class LoginActivity extends Activity {
         finishCurrent();
     }
 
+    /** The transport answered (or failed): let the user press ">>" again. */
+    public static void resetLoginSubmit() {
+        final LoginActivity activity = _LoginActivity;
+        if (activity == null) return;
+        activity.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                if (!activity.isFinishing()) activity.resetSubmit();
+            }
+        });
+    }
+
     /** Called when the module is destroyed: the transport must not be used anymore. */
     public static void clearTransport(){
         telegramTransport = null;
@@ -402,6 +466,7 @@ public class LoginActivity extends Activity {
     }
     @Override
     protected void onDestroy() {
+        submitHandler.removeCallbacksAndMessages(null);
         // Leaving the screen by back must not be undone by the pump loop.
         if (telegramTransport != null && !isChangingConfigurations()) {
             telegramTransport.cancelLoginRequest();

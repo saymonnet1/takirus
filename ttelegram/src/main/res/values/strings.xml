@@ -99,4 +99,6 @@
     <string name="ttm_proxy_socks_hint">SOCKS5: host and port; login and password only if the proxy requires them.</string>
     <string name="ttm_proxy_mtproto_hint">MTProto: host, port and the secret (dd…) given by the proxy owner.</string>
     <string name="ttm_proxy_http_hint">HTTP proxy: server, port, and login/password if the proxy requires them.</string>
+    <string name="ttm_bot_token_checking">Connecting to Telegram…</string>
+    <string name="ttm_bot_token_no_answer">No answer from Telegram. Check the proxy and the token.</string>
 </resources>
