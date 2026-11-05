@@ -220,7 +220,7 @@ Telegram разрешает в меню только однословные ко
 
 ## Состояние
 
-Версия 0.1.5 (`versionCode 44`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
+Версия 1.1.5 (`versionCode 45`), название — Такирус (Takirus), `minSdk 26`, `targetSdk 34`, AGP 8.1.4, Gradle 8.4.
 Известные проблемы и очередь работ — в [PLAN.md](PLAN.md). Тесты пока покрывают только
 алгоритм детекции (`wmotiondetector/src/test`).
 
