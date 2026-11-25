@@ -34,6 +34,9 @@ public final class AppRestart {
 
     public static void restart(final Context context) {
         final Context app = context.getApplicationContext();
+        // The user asked for this restart, so the new process must announce itself
+        // even if it started only minutes ago.
+        PreferencesHelper.setStartNoticeForced(true);
         final Handler handler = new Handler(Looper.getMainLooper());
 
         handler.postDelayed(new Runnable() {

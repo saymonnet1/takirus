@@ -167,6 +167,10 @@ public class MainService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (wakeLock == null || !wakeLock.isHeld()) acquireWakeLock();
+
+        String reason = intent == null ? "sticky restart" : "explicit start";
+        if ((flags & START_FLAG_REDELIVERY) != 0) reason += ", redelivered";
+        logLine("onStartCommand: " + reason + ", flags=" + flags + ", startId=" + startId);
         return START_STICKY;
     }
 
@@ -191,6 +195,12 @@ public class MainService extends Service {
         } catch (Exception e) {
             logger.error(e);
         }
+    }
+
+    private void logLine(String message) {
+        try {
+            FileLog.append("motion.log", HUMAN_TS.format(new Date()) + " service " + message + "\n");
+        } catch (Exception ignored) { }
     }
 
     private void startHeartbeat() {
@@ -267,7 +277,20 @@ public class MainService extends Service {
      * module and authorises later, so the call is retried until it exists; the
      * transport itself queues the message until the account is ready.
      */
+    /** Do not spam the chat when the system restarts the service again and again. */
+    private static final long START_NOTICE_MIN_INTERVAL_MS = 15L * 60L * 1000L;
+
     private void notifyChatStarted() {
+        boolean forced = PreferencesHelper.isStartNoticeForced();
+        long last = PreferencesHelper.getStartNoticeAt();
+        long now = System.currentTimeMillis();
+        if (!forced && last > 0 && now - last < START_NOTICE_MIN_INTERVAL_MS) {
+            logLine("start notice suppressed: " + ((now - last) / 1000L)
+                    + "s since the previous one");
+            return;
+        }
+        PreferencesHelper.setStartNoticeForced(false);
+
         final android.os.Handler handler = new android.os.Handler(getMainLooper());
         handler.postDelayed(new Runnable() {
             private int attempts;
@@ -277,6 +300,8 @@ public class MainService extends Service {
                         com.takirus.ttelegram.transporttelegram.LoginActivity.GetTransport();
                 if (transport != null) {
                     transport.sendAppStarted();
+                    PreferencesHelper.setStartNoticeAt(System.currentTimeMillis());
+                    logLine("start notice sent, forced=" + forced);
                     return;
                 }
                 if (++attempts < 30) handler.postDelayed(this, 2000L);

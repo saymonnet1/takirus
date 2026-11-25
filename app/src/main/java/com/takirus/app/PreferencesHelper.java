@@ -28,6 +28,35 @@ public class PreferencesHelper extends PreferencesHelperBase {
         if (mSettings == null) init();
     }
 
+    //region START NOTICE
+
+    /** When the chat was last told that the app is running. */
+    public static final String START_NOTICE_AT = "START_NOTICE_AT";
+    /** Set before an explicit /restart, so the new process always announces itself. */
+    public static final String START_NOTICE_FORCE = "START_NOTICE_FORCE";
+
+    public static long getStartNoticeAt() {
+        ensureInit();
+        return mSettings.getLong(START_NOTICE_AT, 0L);
+    }
+
+    public static void setStartNoticeAt(long value) {
+        ensureInit();
+        mSettings.edit().putLong(START_NOTICE_AT, value).apply();
+    }
+
+    public static boolean isStartNoticeForced() {
+        ensureInit();
+        return mSettings.getBoolean(START_NOTICE_FORCE, false);
+    }
+
+    public static void setStartNoticeForced(boolean value) {
+        ensureInit();
+        mSettings.edit().putBoolean(START_NOTICE_FORCE, value).apply();
+    }
+
+    //endregion START NOTICE
+
     //region AUTO_START
     public static void setAutoStart(boolean val) {
         ensureInit();

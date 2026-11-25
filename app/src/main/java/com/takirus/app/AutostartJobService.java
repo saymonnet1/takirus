@@ -32,6 +32,13 @@ import java.util.Locale;
 public class AutostartJobService extends JobService {
 
     private static final int JOB_ID = 1100;
+
+    /** First check after a launch, and after a reboot. */
+    private static final long SHORT_DELAY_MS = 15_000L;
+    /** Confirm that the service actually came up, then back off. */
+    private static final long RETRY_DELAY_MS = 60_000L;
+    /** While the service runs this is only a cheap safety net. */
+    private static final long LONG_DELAY_MS = 15L * 60L * 1000L;
     private static final ILogger logger = Log.Instance();
 
     /**
@@ -40,7 +47,7 @@ public class AutostartJobService extends JobService {
      * cheap safety net instead of a busy loop.
      */
     public static void schedule(Context context) {
-        scheduleAfter(context, 15_000L);
+        scheduleAfter(context, SHORT_DELAY_MS);
     }
 
     public static void scheduleAfter(Context context, long delayMs) {
@@ -71,7 +78,6 @@ public class AutostartJobService extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         if (!PreferencesHelper.getAutoStart()) {
-            diag("autostart job fired, autostart is off: cancelled");
             diag("autostart job: disabled in settings, cancelled");
             cancel(this);
             return false;
@@ -84,8 +90,12 @@ public class AutostartJobService extends JobService {
         }
 
         if (isServiceRunning()) {
-            // Nothing to do, but stay armed so the next boot starts quickly.
-            scheduleAfter(this, 15_000L);
+            // Nothing to do; keep a rare safety net without waking the process all
+            // the time. The old 15 s re-arm kept the CPU busy and produced a start
+            // notice every time the system revived the service.
+            diag("autostart job: service is running, next check in "
+                    + (LONG_DELAY_MS / 60000L) + " min");
+            scheduleAfter(this, LONG_DELAY_MS);
             return false;
         }
 
@@ -104,7 +114,9 @@ public class AutostartJobService extends JobService {
             logger.error(e);
         }
 
-        scheduleAfter(this, 15_000L);
+        // Verify the start shortly; if the service is up by then, the next check is
+        // moved to the long interval.
+        scheduleAfter(this, RETRY_DELAY_MS);
         return false;
     }
 
