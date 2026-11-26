@@ -77,7 +77,10 @@ public class Log implements ILogger {
             root.setLevel(Level.toLevel(level));
             root.addAppender(rolling);
             root.addAppender(logcat);
-        } catch (Exception ignored) { }
+            android.util.Log.i("takirus", "logback configured, file=" + logDir + "/takirus.log");
+        } catch (Exception e) {
+            android.util.Log.e("takirus", "logback configure failed: " + e, e);
+        }
     }
 
     public static void setLogLevel(String level) {

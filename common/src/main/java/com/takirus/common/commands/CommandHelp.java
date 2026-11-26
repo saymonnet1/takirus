@@ -32,7 +32,7 @@ public final class CommandHelp {
             + "/exclude remove 1 — убрать область по номеру\n"
             + "/exclude list — список областей\n"
             + "/exclude clear — очистить маску\n"
-            + "/get log — файлы журналов вложением\n"
+            + "/get log — файлы журналов вложением (motion, takirus, tdlib)\n"
             + "/get delta — текущий порог\n"
             + "/get frame — интервал анализа кадров (мс), /set frame 400\n"
             + "/get save — мин. интервал между фото (с), /set save 2\n"
