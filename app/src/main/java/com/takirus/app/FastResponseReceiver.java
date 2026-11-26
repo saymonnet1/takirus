@@ -31,7 +31,8 @@ public class FastResponseReceiver extends BroadcastReceiver {
             android.util.Log.w("takirus-fast", "wake-up failed: " + e);
         } finally {
             FastResponse.schedule(context);
-            if (lock != null) lock.release();
+            // The wake lock is acquired with a 20 s timeout and releases itself, so
+            // the CPU stays awake while the service restores the network path.
         }
     }
 }
