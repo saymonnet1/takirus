@@ -579,13 +579,28 @@ public class DetectorCommands implements CommandBus.Handler {
 
         File tdlibDir = new File(context.getFilesDir(), "tdlib");
         File[] tdlibFiles = tdlibDir.listFiles();
+        StringBuilder tdlibReport = new StringBuilder("get log tdlib dir: ");
+        if (tdlibFiles == null || tdlibFiles.length == 0) {
+            tdlibReport.append("empty or missing");
+        } else {
+            for (File file : tdlibFiles) {
+                tdlibReport.append(file.getName()).append('=').append(file.length()).append("b ");
+            }
+        }
+        FileLog.append("motion.log", Helper.getNowDT() + " wmd " + tdlibReport + "\n");
+
         if (tdlibFiles != null) {
             java.util.Arrays.sort(tdlibFiles, new java.util.Comparator<File>() {
                 @Override public int compare(File a, File b) { return a.getName().compareTo(b.getName()); }
             });
             for (File file : tdlibFiles) {
-                if (!file.isFile() || file.length() == 0) continue;
+                if (!file.isFile()) continue;
                 if (!file.getName().startsWith("tdlib.log")) continue;
+                if (file.length() == 0) {
+                    FileLog.append("motion.log", Helper.getNowDT()
+                            + " wmd get log: skipping empty " + file.getName() + "\n");
+                    continue;
+                }
                 responder.sendFile(file.getAbsolutePath(), file.getName() + " — " + stamp);
                 sent = true;
             }
