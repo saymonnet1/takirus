@@ -106,6 +106,7 @@ public class MainService extends Service {
         com.takirus.common.commands.CommandBus.register("at",
                 new com.takirus.app.schedule.ScheduleCommands(scheduler));
         com.takirus.common.commands.CommandBus.register("restart", new RestartCommands(this));
+        com.takirus.common.commands.CommandBus.register("startnotice", new ServiceCommands());
     }
 
     /**
@@ -281,6 +282,11 @@ public class MainService extends Service {
     private static final long START_NOTICE_MIN_INTERVAL_MS = 15L * 60L * 1000L;
 
     private void notifyChatStarted() {
+        if (!PreferencesHelper.isStartNoticeEnabled() && !PreferencesHelper.isStartNoticeForced()) {
+            logLine("start notice disabled in settings");
+            return;
+        }
+
         boolean forced = PreferencesHelper.isStartNoticeForced();
         long last = PreferencesHelper.getStartNoticeAt();
         long now = System.currentTimeMillis();

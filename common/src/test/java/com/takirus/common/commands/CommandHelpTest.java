@@ -44,7 +44,8 @@ public class CommandHelpTest {
             "/add at",
             "/get at",
             "/del at",
-            "/restart"
+            "/restart",
+            "/set start notice"
     );
 
     @Test

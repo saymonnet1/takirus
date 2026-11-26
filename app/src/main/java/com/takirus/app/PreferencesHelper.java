@@ -35,6 +35,19 @@ public class PreferencesHelper extends PreferencesHelperBase {
     /** Set before an explicit /restart, so the new process always announces itself. */
     public static final String START_NOTICE_FORCE = "START_NOTICE_FORCE";
 
+    /** Whether the chat is told that the app has started. */
+    public static final String START_NOTICE_ENABLED = "START_NOTICE_ENABLED";
+
+    public static boolean isStartNoticeEnabled() {
+        ensureInit();
+        return mSettings.getBoolean(START_NOTICE_ENABLED, true);
+    }
+
+    public static void setStartNoticeEnabled(boolean value) {
+        ensureInit();
+        mSettings.edit().putBoolean(START_NOTICE_ENABLED, value).apply();
+    }
+
     public static long getStartNoticeAt() {
         ensureInit();
         return mSettings.getLong(START_NOTICE_AT, 0L);
