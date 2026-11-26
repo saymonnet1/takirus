@@ -1,13 +1,13 @@
-# Pulls the delta2system logs from a connected device into a local folder.
+# Pulls the Takirus logs from a connected device into a local folder.
 #
-#   .\tools\pull-logs.ps1                    # into %USERPROFILE%\Desktop\d2s-logs
+#   .\tools\pull-logs.ps1                    # into %USERPROFILE%\Desktop\takirus-logs
 #   .\tools\pull-logs.ps1 -OutDir C:\logs    # into a custom folder
 #
 # Requires adb on PATH and the debug build installed (run-as needs a debuggable app).
 
 param(
-    [string]$Package = "delta2.system.delta2system",
-    [string]$OutDir = "$env:USERPROFILE\Desktop\d2s-logs"
+    [string]$Package = "com.takirus.app",
+    [string]$OutDir = "$env:USERPROFILE\Desktop\takirus-logs"
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,12 +45,15 @@ function Save-Remote([string]$remote, [string]$local, [switch]$Internal) {
 }
 
 # Public (external) diagnostic log: readable without run-as.
-Save-Remote "/sdcard/Android/data/$Package/files/delta2system/logs/motion.log" "motion.log"
-Save-Remote "/sdcard/Android/data/$Package/files/delta2system/logs/motion.log.1" "motion.log.1"
+# Android 8-9 keeps logs in /sdcard/takirus/logs, Android 10+ in the app folder.
+Save-Remote "/sdcard/takirus/logs/motion.log" "motion.log"
+Save-Remote "/sdcard/takirus/logs/motion.log.1" "motion.log.1"
+Save-Remote "/sdcard/Android/data/$Package/files/takirus/logs/motion.log" "motion.log"
+Save-Remote "/sdcard/Android/data/$Package/files/takirus/logs/motion.log.1" "motion.log.1"
 
 # Internal files: reached through run-as, which requires a debuggable build.
-Save-Remote "files/d2s.log.txt" "d2s.log.txt" -Internal
-Save-Remote "files/d2s.log.1.txt" "d2s.log.1.txt" -Internal
+Save-Remote "files/takirus.log" "takirus.log" -Internal
+Save-Remote "files/takirus.log.0" "takirus.log.0" -Internal
 Save-Remote "files/tdlib/tdlib.log" "tdlib.log" -Internal
 
 # Current logcat buffer, filtered to our components and to TDLib auth errors.

@@ -560,13 +560,38 @@ public class DetectorCommands implements CommandBus.Handler {
         if (responder == null) return;
 
         String stamp = Helper.getNowDT();
-        File motion = new File(FileStructure.getLogDir(), "motion.log");
-        File logback = new File(FileStructure.getWorkFilesDir(context), "d2s.log.txt");
+        boolean sent = false;
 
-        if (motion.exists()) responder.sendFile(motion.getAbsolutePath(), "motion.log — " + stamp);
-        if (logback.exists()) responder.sendFile(logback.getAbsolutePath(), "d2s.log.txt — " + stamp);
+        File logDir = new File(FileStructure.getLogDir());
+        File motion = new File(logDir, "motion.log");
+        File motionOld = new File(logDir, "motion.log.1");
+        if (motion.exists()) { responder.sendFile(motion.getAbsolutePath(), "motion.log — " + stamp); sent = true; }
+        if (motionOld.exists()) { responder.sendFile(motionOld.getAbsolutePath(), "motion.log.1 — " + stamp); sent = true; }
 
-        if (!motion.exists() && !logback.exists()) responder.sendText("log files are empty");
+        File workDir = new File(FileStructure.getWorkFilesDir(context));
+        File logback = new File(workDir, "takirus.log");
+        File legacy = new File(workDir, "d2s.log.txt");
+        if (!logback.exists() && legacy.exists()) {
+            // Upgrade path: the previous releases wrote the logback file under the old name.
+            legacy.renameTo(logback);
+        }
+        if (logback.exists()) { responder.sendFile(logback.getAbsolutePath(), "takirus.log — " + stamp); sent = true; }
+
+        File tdlibDir = new File(context.getFilesDir(), "tdlib");
+        File[] tdlibFiles = tdlibDir.listFiles();
+        if (tdlibFiles != null) {
+            java.util.Arrays.sort(tdlibFiles, new java.util.Comparator<File>() {
+                @Override public int compare(File a, File b) { return a.getName().compareTo(b.getName()); }
+            });
+            for (File file : tdlibFiles) {
+                if (!file.isFile() || file.length() == 0) continue;
+                if (!file.getName().startsWith("tdlib.log")) continue;
+                responder.sendFile(file.getAbsolutePath(), file.getName() + " — " + stamp);
+                sent = true;
+            }
+        }
+
+        if (!sent) responder.sendText("log files are empty");
     }
     private static Integer parseInt(String value) {
         try {

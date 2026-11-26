@@ -25,7 +25,7 @@ public class L {
 
     public static final Logger log = LoggerFactory.getLogger("takirus");
 
-    public static final String _LOG_PATH = "d2s.log.txt";
+    public static final String _LOG_PATH = "takirus.log";
 
     private static ch.qos.logback.classic.Logger root;
 
@@ -40,7 +40,7 @@ public class L {
         RollingFileAppender<ILoggingEvent> rollingFileAppender = new RollingFileAppender<ILoggingEvent>();
         rollingFileAppender.setAppend(true);
         rollingFileAppender.setContext(context);
-        rollingFileAppender.setFile(logDir + "/d2s.log.txt");
+        rollingFileAppender.setFile(logDir + "/takirus.log");
 
         SizeBasedTriggeringPolicy<ILoggingEvent> trgPolicy = new SizeBasedTriggeringPolicy<ILoggingEvent>();
         trgPolicy.setMaxFileSize(new FileSize(3 * 1024 * 1024));
@@ -48,7 +48,7 @@ public class L {
         trgPolicy.start();
 
         FixedWindowRollingPolicy rollingPolicy = new FixedWindowRollingPolicy();
-        rollingPolicy.setFileNamePattern(logDir + "/d2s.log.%i.txt");
+        rollingPolicy.setFileNamePattern(logDir + "/takirus.log.%i");
         rollingPolicy.setMaxIndex(9);
         rollingPolicy.setMinIndex(1);
         rollingPolicy.setParent(rollingFileAppender);

@@ -38,7 +38,7 @@ public class Log implements ILogger {
             RollingFileAppender<ILoggingEvent> rolling = new RollingFileAppender<>();
             rolling.setAppend(true);
             rolling.setContext(context);
-            rolling.setFile(logDir + "/d2s.log.txt");
+            rolling.setFile(logDir + "/takirus.log");
 
             SizeBasedTriggeringPolicy<ILoggingEvent> trg = new SizeBasedTriggeringPolicy<>();
             trg.setMaxFileSize(new FileSize(3 * 1024 * 1024));
@@ -46,7 +46,7 @@ public class Log implements ILogger {
             trg.start();
 
             FixedWindowRollingPolicy policy = new FixedWindowRollingPolicy();
-            policy.setFileNamePattern(logDir + "/d2s.log.%i.txt");
+            policy.setFileNamePattern(logDir + "/takirus.log.%i");
             policy.setMaxIndex(9);
             policy.setMinIndex(1);
             policy.setParent(rolling);

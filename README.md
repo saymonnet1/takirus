@@ -205,7 +205,7 @@ Telegram разрешает в меню только однословные ко
 - Фото: публичный альбом `Pictures/Takirus` (API 29+ — через `MediaStore`, без
   разрешений на хранилище; API 26–28 — прямой записью в `/sdcard/Pictures/Takirus/`).
 - Логи: внутренний каталог приложения (`.../files/takirus/logs/`, путь с package id) —
-  `d2s.log.txt` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat,
+  `takirus.log` (logback, ротация 3 МБ × 9), `motion.log` (события и heartbeat,
   ротация при 512 КБ в `motion.log.1`), `startup.txt` (маркер запуска).
 
 ## Структура репозитория
