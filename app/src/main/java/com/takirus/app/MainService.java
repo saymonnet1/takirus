@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.IBinder;
@@ -39,6 +41,13 @@ public class MainService extends Service {
     /** Separate short notification: the app has just started. */
     private static final int START_NOTIF_ID = 1101;
     public static final String CHANNEL_ID = "d2s_foreground";
+
+    /** Wake-up from {@link FastResponseReceiver}: no chat message, only a nudge. */
+    public static final String ACTION_FAST_PING = "com.takirus.app.action.FAST_PING";
+
+    /** Battery temperature, degrees Celsius, that triggers the warning. */
+    private static final double OVERHEAT_C = 45.0;
+    private static final long OVERHEAT_REMIND_MS = 30L * 60L * 1000L;
     private static final long HEARTBEAT_SEC = 30L;
 
     /**
@@ -107,6 +116,7 @@ public class MainService extends Service {
                 new com.takirus.app.schedule.ScheduleCommands(scheduler));
         com.takirus.common.commands.CommandBus.register("restart", new RestartCommands(this));
         com.takirus.common.commands.CommandBus.register("startnotice", new ServiceCommands());
+        com.takirus.common.commands.CommandBus.register("fast", new FastResponseCommands(this));
     }
 
     /**
@@ -169,6 +179,14 @@ public class MainService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (wakeLock == null || !wakeLock.isHeld()) acquireWakeLock();
 
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_FAST_PING.equals(action)) {
+            // The alarm already woke the CPU; starting the service restores the
+            // network path that Doze cut, so the next command arrives sooner.
+            logLine("fast response wake-up");
+            return START_STICKY;
+        }
+
         String reason = intent == null ? "sticky restart" : "explicit start";
         if ((flags & START_FLAG_REDELIVERY) != 0) reason += ", redelivered";
         logLine("onStartCommand: " + reason + ", flags=" + flags + ", startId=" + startId);
@@ -220,9 +238,40 @@ public class MainService extends Service {
                                 + ", publicPhotos=" + FileStructure.getPublicPhotosDisplayPath()
                                 + "\n";
                         FileLog.append("motion.log", line);
+                        checkOverheat();
                     } catch (Exception ignored) { }
                 }
             }, HEARTBEAT_SEC, HEARTBEAT_SEC, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            logger.error(e);
+        }
+    }
+
+    /** Warns once per half an hour when the battery gets too hot. */
+    private void checkOverheat() {
+        try {
+            Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (battery == null) return;
+
+            int raw = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+            if (raw <= 0) return;
+
+            double celsius = raw / 10.0;
+            if (celsius < OVERHEAT_C) return;
+
+            long now = System.currentTimeMillis();
+            long last = PreferencesHelper.getOverheatWarnAt();
+            if (now - last < OVERHEAT_REMIND_MS) return;
+
+            com.takirus.ttelegram.transporttelegram.transport.TelegramTransport transport =
+                    com.takirus.ttelegram.transporttelegram.LoginActivity.GetTransport();
+            if (transport == null) return;
+
+            PreferencesHelper.setOverheatWarnAt(now);
+            transport.sendPlainText("⚠️ Телефон перегревается: " + String.format(Locale.US, "%.1f", celsius) + " °C\n"
+                    + "Детекция может подтормаживать, а телефон — выключаться.\n"
+                    + "Включите экономичный режим: /economy on");
+            logLine("overheat warning sent at " + celsius + " C");
         } catch (Exception e) {
             logger.error(e);
         }

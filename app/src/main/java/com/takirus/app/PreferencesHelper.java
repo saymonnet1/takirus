@@ -35,6 +35,31 @@ public class PreferencesHelper extends PreferencesHelperBase {
     /** Set before an explicit /restart, so the new process always announces itself. */
     public static final String START_NOTICE_FORCE = "START_NOTICE_FORCE";
 
+    /** Optional wake-up alarm that keeps chat commands responsive in Doze. */
+    public static final String FAST_RESPONSE = "FAST_RESPONSE";
+    /** When the overheating warning was last sent to the chat. */
+    public static final String OVERHEAT_WARN_AT = "OVERHEAT_WARN_AT";
+
+    public static boolean isFastResponseEnabled() {
+        ensureInit();
+        return mSettings.getBoolean(FAST_RESPONSE, false);
+    }
+
+    public static void setFastResponseEnabled(boolean value) {
+        ensureInit();
+        mSettings.edit().putBoolean(FAST_RESPONSE, value).apply();
+    }
+
+    public static long getOverheatWarnAt() {
+        ensureInit();
+        return mSettings.getLong(OVERHEAT_WARN_AT, 0L);
+    }
+
+    public static void setOverheatWarnAt(long value) {
+        ensureInit();
+        mSettings.edit().putLong(OVERHEAT_WARN_AT, value).apply();
+    }
+
     /** Whether the chat is told that the app has started. */
     public static final String START_NOTICE_ENABLED = "START_NOTICE_ENABLED";
 

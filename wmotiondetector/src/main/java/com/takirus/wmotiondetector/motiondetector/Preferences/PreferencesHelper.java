@@ -56,6 +56,7 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _cameraAngleIdx = new PreferenceValue(mSettings, CAMERA_ANGLE_IDX, 0);
 
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
+        _economy = new PreferenceValue(mSettings, ECONOMY, false);
         _savePhoto = new PreferenceValue(mSettings, SAVE_PHOTO, false);
         _minSaveIntervalSec = new PreferenceValue(mSettings, MIN_SAVE_INTERVAL_SEC, 2);
         _flashOn = new PreferenceValue(mSettings, FLASH_ON, false);
@@ -110,6 +111,20 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //region FRAME_INTERVAL
     public static void setFrameInterval(int v) { ensure(); _frameInterval.setInt(v); }
     public static int getFrameInterval() { ensure(); return _frameInterval.getInt(); }
+
+    /** Economy mode slows the analysis down; useful when the phone gets hot. */
+    public static final String ECONOMY = "ECONOMY";
+    private static PreferenceValue _economy;
+
+    public static void setEconomy(boolean value) { ensure(); _economy.setBool(value); }
+
+    public static boolean getEconomy() { ensure(); return _economy.getBool(); }
+
+    /** Frame interval the detector should use right now. */
+    public static int getEffectiveFrameInterval() {
+        int frame = getFrameInterval();
+        return getEconomy() ? Math.max(frame, 1000) : frame;
+    }
     //endregion
 
     //region SAVE_PHOTO

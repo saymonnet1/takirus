@@ -80,7 +80,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
 
         Log.i(TAG, "MDManager created, detectionActive=" + detectionActive
                 + ", delta=" + PreferencesHelper.getDelta()
-                + ", frameInterval=" + PreferencesHelper.getFrameInterval()
+                + ", frameInterval=" + PreferencesHelper.getEffectiveFrameInterval()
                 + ", savePhoto=" + PreferencesHelper.getSavePhoto());
 
         if (detectionActive) openCamera();
@@ -168,7 +168,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         timerStop();
         mTimer = new Timer("d2s-md-tick", true);
         mTimerTask = new MDManagerTimerTask(this);
-        long interval = Math.max(50, PreferencesHelper.getFrameInterval());
+        long interval = Math.max(50, PreferencesHelper.getEffectiveFrameInterval());
         timerInterval = interval;
         mTimer.schedule(mTimerTask, 1000, interval);
         Log.i(TAG, "MD timer started, interval=" + interval + " ms");
@@ -332,7 +332,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
 
         // Settings can change while the detector runs: pick the new interval up
         // without waiting for a restart.
-        long wantedInterval = Math.max(50, PreferencesHelper.getFrameInterval());
+        long wantedInterval = Math.max(50, PreferencesHelper.getEffectiveFrameInterval());
         if (wantedInterval != timerInterval) {
             Log.i(TAG, "frame interval changed to " + wantedInterval + " ms");
             timerStart();

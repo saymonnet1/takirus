@@ -136,6 +136,33 @@ public class DetectorCommands implements CommandBus.Handler {
             return true;
         }
 
+        // Economy mode: slower analysis, less heat and battery drain.
+        if ("economy".equals(command) || "eco".equals(command)
+                || "get economy".equals(command) || "get eco".equals(command)) {
+            reply(responder, "экономичный режим: " + (PreferencesHelper.getEconomy() ? "вкл" : "выкл")
+                    + "\nframe = " + PreferencesHelper.getEffectiveFrameInterval() + " мс"
+                    + "\nuse: /economy on|off");
+            return true;
+        }
+        if (command.startsWith("set economy ") || command.startsWith("economy ")
+                || command.startsWith("set eco ") || command.startsWith("eco ")) {
+            String value = command.startsWith("set economy ") ? command.substring("set economy ".length())
+                    : command.startsWith("economy ") ? command.substring("economy ".length())
+                    : command.startsWith("set eco ") ? command.substring("set eco ".length())
+                    : command.substring("eco ".length());
+            value = value.trim();
+            boolean enabled;
+            if ("on".equals(value) || "1".equals(value) || "true".equals(value)) enabled = true;
+            else if ("off".equals(value) || "0".equals(value) || "false".equals(value)) enabled = false;
+            else return replyInvalid(responder, "/economy on|off");
+
+            PreferencesHelper.setEconomy(enabled);
+            MediatorMD.OnCommandExcecuted("set economy");
+            reply(responder, "экономичный режим: " + (enabled ? "вкл" : "выкл")
+                    + "\nframe = " + PreferencesHelper.getEffectiveFrameInterval() + " мс");
+            return true;
+        }
+
         // Short aliases: the bot command menu cannot contain spaces.
         if ("log".equals(command)) {
             sendLogs(responder);
@@ -354,7 +381,8 @@ public class DetectorCommands implements CommandBus.Handler {
         sb.append(Helper.GetMessageHeader(context.getString(R.string.wmd_module_name), Module._MODULE_CODE));
         sb.append("\n\n").append(stateText());
         sb.append("\ndelta = ").append(PreferencesHelper.getDelta());
-        sb.append("\nframe = ").append(PreferencesHelper.getFrameInterval()).append(" мс");
+        sb.append("\nframe = ").append(PreferencesHelper.getEffectiveFrameInterval()).append(" мс");
+        if (PreferencesHelper.getEconomy()) sb.append(" (экономичный режим)");
         sb.append("\nsave = ").append(PreferencesHelper.getMinSaveIntervalSec()).append(" с");
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());
@@ -559,6 +587,9 @@ public class DetectorCommands implements CommandBus.Handler {
      */
     private void sendLogs(CommandBus.Responder responder) {
         if (responder == null) return;
+
+        FileLog.append("motion.log", Helper.getNowDT() + " wmd get log requested\n");
+        com.takirus.common.LogCleanup.runCache(context);
 
         String stamp = Helper.getNowDT();
         boolean sent = false;

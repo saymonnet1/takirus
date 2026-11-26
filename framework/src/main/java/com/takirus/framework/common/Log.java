@@ -47,7 +47,7 @@ public class Log implements ILogger {
 
             FixedWindowRollingPolicy policy = new FixedWindowRollingPolicy();
             policy.setFileNamePattern(logDir + "/takirus.log.%i");
-            policy.setMaxIndex(3);
+            policy.setMaxIndex(9);
             policy.setMinIndex(1);
             policy.setParent(rolling);
             policy.setContext(context);

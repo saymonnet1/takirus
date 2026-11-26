@@ -16,6 +16,9 @@ public final class FileLog {
     /** 512 KB is plenty for diagnostics; the previous file had no bound at all. */
     private static final long MAX_BYTES = 512L * 1024L;
 
+    /** Active file plus nine archives; the tenth archive is deleted on rotation. */
+    private static final int MAX_ARCHIVES = 9;
+
     private static final Object LOCK = new Object();
 
     private FileLog() { }
@@ -30,9 +33,16 @@ public final class FileLog {
 
                 File file = new File(dir, fileName);
                 if (file.length() > MAX_BYTES) {
-                    File previous = new File(dir, fileName + ".1");
-                    if (previous.exists()) previous.delete();
-                    file.renameTo(previous);
+                    // motion.log.9 -> motion.log.10 would be the tenth archive, drop it.
+                    File oldest = new File(dir, fileName + "." + MAX_ARCHIVES);
+                    if (oldest.exists()) oldest.delete();
+
+                    for (int i = MAX_ARCHIVES - 1; i >= 1; i--) {
+                        File from = new File(dir, fileName + "." + i);
+                        if (!from.exists()) continue;
+                        from.renameTo(new File(dir, fileName + "." + (i + 1)));
+                    }
+                    file.renameTo(new File(dir, fileName + ".1"));
                 }
 
                 try (FileWriter writer = new FileWriter(file, true)) {

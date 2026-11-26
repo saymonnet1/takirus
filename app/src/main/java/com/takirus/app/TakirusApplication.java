@@ -46,10 +46,11 @@ public class TakirusApplication extends Application {
         FileLog.append("motion.log", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
                 .format(new Date()) + " " + boot + "\n");
 
+        com.takirus.app.FastResponse.apply(this);
         com.takirus.framework.common.Log.Configure(
                 PreferencesHelper.getLogLevel(),
                 FileStructure.getWorkFilesDir(this));
-        com.takirus.common.LogCleanup.run(this);
+
 
         // GetAllPaths(): base, logs, files, public photos — keep the labels and
         // the indices in sync, they used to be shifted by one.

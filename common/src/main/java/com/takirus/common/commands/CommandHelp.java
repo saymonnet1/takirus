@@ -35,6 +35,7 @@ public final class CommandHelp {
             + "/get log — файлы журналов вложением (motion, takirus, tdlib)\n"
             + "/get delta — текущий порог\n"
             + "/get frame — интервал анализа кадров (мс), /set frame 400\n"
+            + "/economy on | off — экономичный режим при перегреве\n"
             + "/get save — мин. интервал между фото (с), /set save 2\n"
             + "/set delta 8 — задать порог (threshold — то же самое)\n"
             + "/get camera — список камер и текущая\n"
@@ -57,6 +58,7 @@ public final class CommandHelp {
             + "/get at — список, /del at <номер> — удалить\n"
             + "/restart — перезапустить приложение\n"
             + "/set start notice on | off — сообщение «Такирус запущен» в чат\n"
+            + "/fast on | off — чаще просыпаться в Doze (быстрее отклик)\n"
 
             + "\n"
             + "Команды можно писать со слэшем или без.";
