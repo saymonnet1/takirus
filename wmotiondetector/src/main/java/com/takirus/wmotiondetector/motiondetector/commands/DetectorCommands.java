@@ -8,6 +8,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
+import com.takirus.common.FileLog;
 import com.takirus.common.FileStructure;
 import com.takirus.common.Helper;
 import com.takirus.common.commands.CommandBus;
