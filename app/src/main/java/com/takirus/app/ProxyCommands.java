@@ -44,9 +44,14 @@ public class ProxyCommands implements CommandBus.RawHandler {
             return true;
         }
 
-        if ("proxy on".equals(head) || "proxy off".equals(head)) {
-            ProxySettings.setEnabled("proxy on".equals(head));
-            reply(responder, "прокси: " + (ProxySettings.isEnabled() ? "включён" : "выключен"));
+        if ("proxy on".equals(head)) {
+            ProxySettings.setEnabled(true);
+            reply(responder, "прокси: включён");
+            return true;
+        }
+
+        if ("proxy off".equals(head)) {
+            disableWithCheck(responder);
             return true;
         }
 
@@ -129,6 +134,30 @@ public class ProxyCommands implements CommandBus.RawHandler {
             text += "\nактивным стал: " + (active == null ? "нет" : active.title());
         }
         reply(responder, text);
+    }
+
+    /**
+     * Turning the proxy off without direct access would cut the only way to
+     * control the phone, so check first and refuse when Telegram is unreachable.
+     */
+    private void disableWithCheck(final CommandBus.Responder responder) {
+        if (!ProxySettings.isEnabled()) {
+            reply(responder, "прокси уже выключен");
+            return;
+        }
+
+        reply(responder, "проверяю доступ без прокси…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                if (!directAccess()) {
+                    reply(responder, "не отключаю прокси: серверы Telegram без прокси недоступны.\n"
+                            + "Сначала убедитесь, что прямой доступ появился, и повторите /proxy off");
+                    return;
+                }
+                ProxySettings.setEnabled(false);
+                reply(responder, "прокси выключен: серверы Telegram доступны напрямую");
+            }
+        }, "takirus-proxy-off").start();
     }
 
     private void sendStatus(final CommandBus.Responder responder) {

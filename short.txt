@@ -58,7 +58,7 @@
 /set start notice on|off — сообщение «Такирус запущен» в чат
 /fast on|off — быстрый отклик после сна (по умолчанию выкл.), /fast — статус
 /economy on|off — экономичный режим при перегреве, /economy — статус
-/proxy — статус прокси, /proxy on|off, /proxy auto on|off
+/proxy — статус прокси, /proxy on|off (off проверит доступ без прокси), /proxy auto on|off
 /add proxy <ссылка> — добавить прокси, /del proxy 2 — удалить по номеру
 /info — ещё и батарея, процессор, ОЗУ, накопитель, сеть, версии Android и приложения
 /set notify power on|off, /set notify connection on|off — уведомления
