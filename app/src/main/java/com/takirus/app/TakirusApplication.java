@@ -49,6 +49,7 @@ public class TakirusApplication extends Application {
         com.takirus.framework.common.Log.Configure(
                 PreferencesHelper.getLogLevel(),
                 FileStructure.getWorkFilesDir(this));
+        com.takirus.common.LogCleanup.run(this);
 
         // GetAllPaths(): base, logs, files, public photos — keep the labels and
         // the indices in sync, they used to be shifted by one.

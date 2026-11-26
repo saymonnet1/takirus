@@ -49,7 +49,7 @@ public class L {
 
         FixedWindowRollingPolicy rollingPolicy = new FixedWindowRollingPolicy();
         rollingPolicy.setFileNamePattern(logDir + "/takirus.log.%i");
-        rollingPolicy.setMaxIndex(9);
+        rollingPolicy.setMaxIndex(3);
         rollingPolicy.setMinIndex(1);
         rollingPolicy.setParent(rollingFileAppender);
         rollingPolicy.setContext(context);
