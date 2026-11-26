@@ -314,6 +314,8 @@ public final class ProxySettings {
     public static boolean applyLink(String text) {
         if (text == null || prefs == null) return false;
 
+        if (applyUrlLink(text.trim())) return true;
+
         Matcher link = LINK.matcher(text);
         if (!link.find()) return false;
 
@@ -358,6 +360,38 @@ public final class ProxySettings {
         notifyChanged();
         return true;
     }
+    /** socks5://user:pass@host:port and http://host:port also work in "add proxy". */
+    private static final Pattern URL_LINK = Pattern.compile(
+            "^(socks5|socks|http|https|mtproto)://(?:([^:@/\\s]+):([^@/\\s]*)@)?([^:/\\s]+):(\\d{1,5})/?$",
+            Pattern.CASE_INSENSITIVE);
+
+    private static boolean applyUrlLink(String text) {
+        Matcher link = URL_LINK.matcher(text);
+        if (!link.matches()) return false;
+
+        String scheme = link.group(1).toLowerCase(java.util.Locale.US);
+        String host = link.group(4);
+        int port;
+        try { port = Integer.parseInt(link.group(5)); } catch (Exception e) { return false; }
+        if (host == null || host.isEmpty() || port <= 0) return false;
+
+        ProxyEntry entry = new ProxyEntry();
+        entry.type = scheme.startsWith("socks") ? TYPE_SOCKS5
+                : ("mtproto".equals(scheme) ? TYPE_MTPROTO : TYPE_HTTP);
+        entry.host = host.trim();
+        entry.port = port;
+        entry.user = link.group(2) == null ? "" : link.group(2).trim();
+        entry.pass = link.group(3) == null ? "" : link.group(3).trim();
+
+        saveEntry(entry);
+        prefs.edit()
+                .putString(KEY_ACTIVE, entry.id)
+                .putBoolean(KEY_ENABLED, true)
+                .apply();
+        notifyChanged();
+        return true;
+    }
+
     //endregion
 
     //region listeners

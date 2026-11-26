@@ -51,7 +51,7 @@ public class FastResponseCommands implements CommandBus.Handler {
         if (command.startsWith("/")) command = command.substring(1).trim();
         command = command.replaceAll("\\s+", " ").toLowerCase(Locale.US);
 
-        if ("fast".equals(command) || "get fast".equals(command)) return Action.GET;
+        if ("fast".equals(command)) return Action.GET;
 
         for (String prefix : new String[]{"set fast ", "fast "}) {
             if (!command.startsWith(prefix)) continue;

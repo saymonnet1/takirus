@@ -9,8 +9,7 @@ public class FastResponseCommandsTest {
     @Test
     public void statusIsRecognised() {
         assertEquals(FastResponseCommands.Action.GET, FastResponseCommands.parse("fast"));
-        assertEquals(FastResponseCommands.Action.GET, FastResponseCommands.parse("/get fast"));
-        assertEquals(FastResponseCommands.Action.GET, FastResponseCommands.parse("  get   FAST "));
+        assertEquals(FastResponseCommands.Action.GET, FastResponseCommands.parse("  /FAST "));
     }
 
     @Test

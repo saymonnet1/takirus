@@ -36,6 +36,12 @@ public final class CommandBus {
         boolean onCommand(String command, Responder responder);
     }
 
+    /**
+     * A handler that needs the original text, not the lower-cased form: proxy
+     * links, URLs and passwords are case-sensitive.
+     */
+    public interface RawHandler extends Handler { }
+
     private static final class Entry {
         final String moduleCode;
         final Handler handler;
@@ -87,12 +93,20 @@ public final class CommandBus {
         boolean handled = false;
         for (Entry entry : HANDLERS) {
             try {
-                if (entry.handler.onCommand(command, responder)) handled = true;
+                String text = entry.handler instanceof RawHandler ? rawCommand(raw) : command;
+                if (entry.handler.onCommand(text, responder)) handled = true;
             } catch (Exception ignored) {
                 // One broken module must not swallow commands for the others.
             }
         }
         return handled;
+    }
+
+    /** Trims the slash and the edges but keeps the case of the arguments. */
+    private static String rawCommand(String raw) {
+        String command = raw.trim();
+        while (command.startsWith("/")) command = command.substring(1).trim();
+        return command;
     }
 
     /**
