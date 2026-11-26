@@ -566,8 +566,8 @@ public class DetectorCommands implements CommandBus.Handler {
         File logDir = new File(FileStructure.getLogDir());
         File motion = new File(logDir, "motion.log");
         File motionOld = new File(logDir, "motion.log.1");
-        if (motion.exists()) { responder.sendFile(motion.getAbsolutePath(), "motion.log — " + stamp); sent = true; }
-        if (motionOld.exists()) { responder.sendFile(motionOld.getAbsolutePath(), "motion.log.1 — " + stamp); sent = true; }
+        if (motion.exists()) { responder.sendFile(copyForSending(motion), "motion.log — " + stamp); sent = true; }
+        if (motionOld.exists()) { responder.sendFile(copyForSending(motionOld), "motion.log.1 — " + stamp); sent = true; }
 
         File workDir = new File(FileStructure.getWorkFilesDir(context));
         File logback = new File(workDir, "takirus.log");
@@ -576,7 +576,7 @@ public class DetectorCommands implements CommandBus.Handler {
             // Upgrade path: the previous releases wrote the logback file under the old name.
             legacy.renameTo(logback);
         }
-        if (logback.exists()) { responder.sendFile(logback.getAbsolutePath(), "takirus.log — " + stamp); sent = true; }
+        if (logback.exists()) { responder.sendFile(copyForSending(logback), "takirus.log — " + stamp); sent = true; }
 
         File tdlibDir = new File(context.getFilesDir(), "tdlib");
         File[] tdlibFiles = tdlibDir.listFiles();
@@ -602,13 +602,47 @@ public class DetectorCommands implements CommandBus.Handler {
                             + " wmd get log: skipping empty " + file.getName() + "\n");
                     continue;
                 }
-                responder.sendFile(file.getAbsolutePath(), file.getName() + " — " + stamp);
+                // TDLib rotates this file while the message is being prepared: copy it
+                // first, otherwise the upload races with the rename and silently fails.
+                responder.sendFile(copyForSending(file), file.getName() + " — " + stamp);
                 sent = true;
             }
         }
 
         if (!sent) responder.sendText("log files are empty");
     }
+
+    /**
+     * Copies a log to the cache before sending: TDLib and logback rotate their
+     * files, and an upload that races with the rename can fail silently.
+     */
+    private String copyForSending(File source) {
+        try {
+            File dir = new File(context.getCacheDir(), "logs");
+            if (!dir.exists() && !dir.mkdirs()) return source.getAbsolutePath();
+
+            File target = new File(dir, System.currentTimeMillis() + "-" + source.getName());
+            java.io.FileInputStream in = new java.io.FileInputStream(source);
+            try {
+                java.io.FileOutputStream out = new java.io.FileOutputStream(target);
+                try {
+                    byte[] buffer = new byte[64 * 1024];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                } finally {
+                    out.close();
+                }
+            } finally {
+                in.close();
+            }
+            return target.getAbsolutePath();
+        } catch (Exception e) {
+            FileLog.append("motion.log", Helper.getNowDT()
+                    + " wmd get log: copy failed " + source.getName() + ": " + e + "\n");
+            return source.getAbsolutePath();
+        }
+    }
+
     private static Integer parseInt(String value) {
         try {
             return Integer.parseInt(value.trim());
