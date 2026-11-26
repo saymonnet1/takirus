@@ -44,6 +44,31 @@ public class ProxyCommands implements CommandBus.RawHandler {
             return true;
         }
 
+        if ("proxy on".equals(head) || "proxy off".equals(head)) {
+            ProxySettings.setEnabled("proxy on".equals(head));
+            reply(responder, "прокси: " + (ProxySettings.isEnabled() ? "включён" : "выключен"));
+            return true;
+        }
+
+        if (head.startsWith("proxy auto ") || head.startsWith("autoswitch ")) {
+            String arg = head.startsWith("proxy auto ")
+                    ? text.substring("proxy auto ".length()).trim()
+                    : text.substring("autoswitch ".length()).trim();
+            if ("on".equalsIgnoreCase(arg)) ProxySettings.setAutoSwitch(true);
+            else if ("off".equalsIgnoreCase(arg)) ProxySettings.setAutoSwitch(false);
+            else {
+                try {
+                    ProxySettings.setAutoSwitchSeconds(Integer.parseInt(arg));
+                } catch (Exception e) {
+                    reply(responder, "укажите /proxy auto on|off или секунды (5…3600)");
+                    return true;
+                }
+            }
+            reply(responder, "автопереключение: " + (ProxySettings.isAutoSwitch() ? "включено" : "выключено")
+                    + ", " + ProxySettings.getAutoSwitchSeconds() + " с");
+            return true;
+        }
+
         if (head.startsWith("add proxy ")) {
             addProxy(text.substring("add proxy ".length()).trim(), responder);
             return true;

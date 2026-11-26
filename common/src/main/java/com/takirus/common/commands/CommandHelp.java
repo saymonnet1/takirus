@@ -59,7 +59,8 @@ public final class CommandHelp {
             + "/restart — перезапустить приложение\n"
             + "/set start notice on | off — сообщение «Такирус запущен» в чат\n"
             + "/fast on | off — чаще просыпаться в Doze (быстрее отклик), /fast — статус\n"
-            + "/proxy — статус прокси, /add proxy <ссылка>, /del proxy <номер>\n"
+            + "/proxy — статус прокси, /proxy on|off, /proxy auto on|off\n"
+            + "/add proxy <ссылка> — добавить, /del proxy <номер> — удалить\n"
 
             + "\n"
             + "Команды можно писать со слэшем или без.";
