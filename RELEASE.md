@@ -199,7 +199,7 @@
 ## Контрольная сумма
 
 ```
-SHA-256  E824F535D11B689BBA9FFE5524CED48AF83B4D8C2AB9516687DC1F9F6E2DAFAD
+SHA-256  B757ABEE9551BC643A1DA3B4B5447EC467CDA21799DB239BDD98ACA97011ED2F
 ```
 
 Файл `takirus-1.1.7.apk.sha256` лежит рядом с APK. Проверка в Windows:
@@ -222,7 +222,7 @@ Get-FileHash .\takirus-1.1.7.apk -Algorithm SHA256
 
 ## Технические детали
 
-- `applicationId` `com.takirus.app`, версия `1.1.7` (`versionCode 49`);
+- `applicationId` `com.takirus.app`, версия `1.1.7` (`versionCode 51`);
 - подпись V2, сертификат `CN=Takirus, O=Takirus, C=RU`;
 - TDLib 1.8.69 (BSL-1.0), статический OpenSSL 3, обе ARM-архитектуры;
 - исходный код и лицензии сторонних компонентов — в приложении, экран «О приложении».

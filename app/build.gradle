@@ -16,7 +16,7 @@ android {
 
     // Test builds pass -PversionCode=47 -PversionName=1.1.7-test.47; the final
     // release keeps the defaults below and gets the highest versionCode.
-    def buildVersionCode = (project.findProperty("versionCode") ?: "49").toInteger()
+    def buildVersionCode = (project.findProperty("versionCode") ?: "51").toInteger()
     def buildVersionName = project.findProperty("versionName") ?: "1.1.7"
 
     defaultConfig {

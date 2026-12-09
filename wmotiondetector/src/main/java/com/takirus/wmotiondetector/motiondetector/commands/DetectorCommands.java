@@ -248,6 +248,56 @@ public class DetectorCommands implements CommandBus.Handler {
             return true;
         }
 
+        if ("autofocus".equals(command)) {
+            reply(responder, "autofocus: " + (PreferencesHelper.getAutoFocus() ? "вкл" : "выкл")
+                    + "\nфокусировка перед одиночным снимком (до 1,5 с)\n"
+                    + "use: /autofocus on|off");
+            return true;
+        }
+        if (command.startsWith("autofocus ")) {
+            String value = command.substring("autofocus ".length()).trim();
+            boolean enabled;
+            if ("on".equals(value) || "1".equals(value) || "true".equals(value)) enabled = true;
+            else if ("off".equals(value) || "0".equals(value) || "false".equals(value)) enabled = false;
+            else return replyInvalid(responder, "/autofocus on|off");
+
+            PreferencesHelper.setAutoFocus(enabled);
+            reply(responder, "autofocus: " + (enabled ? "вкл" : "выкл"));
+            return true;
+        }
+
+        if ("settle".equals(command)) {
+            reply(responder, "settle: " + (PreferencesHelper.getSettle() ? "вкл" : "выкл")
+                    + ", кадров пропускается: " + PreferencesHelper.getEffectiveSettleFrames()
+                    + "\nuse: /settle on|off [1…10], /settle 3 — включить и пропускать 3 кадра");
+            return true;
+        }
+        if (command.startsWith("settle ")) {
+            String value = command.substring("settle ".length()).trim();
+            boolean enabled = PreferencesHelper.getSettle();
+
+            String[] parts = value.split("\\s+");
+            if ("on".equals(parts[0]) || "1".equals(parts[0]) || "true".equals(parts[0])) enabled = true;
+            else if ("off".equals(parts[0]) || "0".equals(parts[0]) || "false".equals(parts[0])) enabled = false;
+            else {
+                Integer frames = parseInt(parts[0]);
+                if (frames == null) return replyInvalid(responder, "/settle on|off [1…10]");
+                PreferencesHelper.setSettleFrames(frames);
+                enabled = true;
+            }
+
+            if (parts.length > 1) {
+                Integer frames = parseInt(parts[1]);
+                if (frames == null) return replyInvalid(responder, "/settle on|off [1…10]");
+                PreferencesHelper.setSettleFrames(frames);
+            }
+
+            PreferencesHelper.setSettle(enabled);
+            reply(responder, "settle: " + (enabled ? "вкл" : "выкл")
+                    + ", кадров пропускается: " + PreferencesHelper.getEffectiveSettleFrames());
+            return true;
+        }
+
         if ("camerafix".equals(command)) {
             reply(responder, "camerafix: " + (PreferencesHelper.getCameraFix() ? "вкл" : "выкл")
                     + "\nнейтральный баланс белого, 50 Гц, без цветового эффекта\n"
@@ -407,6 +457,9 @@ public class DetectorCommands implements CommandBus.Handler {
         sb.append("\nframe = ").append(PreferencesHelper.getEffectiveFrameInterval()).append(" мс");
         if (PreferencesHelper.getEconomy()) sb.append(" (экономичный режим)");
         sb.append("\ncamerafix = ").append(PreferencesHelper.getCameraFix() ? "вкл" : "выкл");
+        sb.append("\nautofocus = ").append(PreferencesHelper.getAutoFocus() ? "вкл" : "выкл");
+        sb.append("\nsettle = ").append(PreferencesHelper.getSettle() ? "вкл" : "выкл")
+                .append(" (").append(PreferencesHelper.getEffectiveSettleFrames()).append(" кадров)");
         sb.append("\nsave = ").append(PreferencesHelper.getMinSaveIntervalSec()).append(" с");
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());

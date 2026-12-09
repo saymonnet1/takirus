@@ -50,6 +50,8 @@
 /get size, /set size 2 — размер кадра
 /get angle, /set angle 90 — поворот (свой для каждой камеры)
 /camerafix on|off — нейтральный цвет камеры (синева, муть)
+/autofocus on|off — автофокус перед снимком
+/settle on|off [N] — пропустить первые N кадров после открытия камеры
 /set flash on | off — фонарик подсветки (или /flashon, /flashoff)
 /add at -p 5 photo — расписание: каждые 5 минут фото
 /add at -t 12:00 -p 30 turn — с 12:00 каждые 30 минут переключать детекцию
@@ -82,4 +84,4 @@
 - Приложение не собирает аналитику и не отправляет данные никуда, кроме вашего же
   чата в Telegram.
 
-Версия: 1.1.7 (versionCode 49), applicationId com.takirus.app.
+Версия: 1.1.7 (versionCode 51), applicationId com.takirus.app.

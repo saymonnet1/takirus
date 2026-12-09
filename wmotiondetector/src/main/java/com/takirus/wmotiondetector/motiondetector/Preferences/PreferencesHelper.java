@@ -36,6 +36,9 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _cameraAngleIdx;
     private static PreferenceValue _cameraAngleFront;
     private static PreferenceValue _cameraFix;
+    private static PreferenceValue _autofocus;
+    private static PreferenceValue _settle;
+    private static PreferenceValue _settleFrames;
 
     private static PreferenceValue _frameInterval;
     private static PreferenceValue _savePhoto;
@@ -58,6 +61,9 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _cameraAngleIdx = new PreferenceValue(mSettings, CAMERA_ANGLE_IDX, 0);
         _cameraAngleFront = new PreferenceValue(mSettings, CAMERA_ANGLE_FRONT, 0);
         _cameraFix = new PreferenceValue(mSettings, CAMERA_FIX, false);
+        _autofocus = new PreferenceValue(mSettings, AUTOFOCUS, false);
+        _settle = new PreferenceValue(mSettings, SETTLE, false);
+        _settleFrames = new PreferenceValue(mSettings, SETTLE_FRAMES, 2);
 
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
         _economy = new PreferenceValue(mSettings, ECONOMY, false);
@@ -154,6 +160,29 @@ public class PreferencesHelper extends PreferencesHelperBase {
     public static void setCameraFix(boolean value) { ensure(); _cameraFix.setBool(value); }
 
     public static boolean getCameraFix() { ensure(); return _cameraFix.getBool(); }
+    //endregion
+
+    //region AUTOFOCUS / SETTLE
+
+    /** Focus before a still photo instead of grabbing the next preview frame. */
+    public static final String AUTOFOCUS = "AUTOFOCUS";
+    /** Drop the first frames after the camera opens so AE/AWB can settle. */
+    public static final String SETTLE = "SETTLE";
+    public static final String SETTLE_FRAMES = "SETTLE_FRAMES";
+
+    public static void setAutoFocus(boolean value) { ensure(); _autofocus.setBool(value); }
+    public static boolean getAutoFocus() { ensure(); return _autofocus.getBool(); }
+
+    public static void setSettle(boolean value) { ensure(); _settle.setBool(value); }
+    public static boolean getSettle() { ensure(); return _settle.getBool(); }
+
+    public static void setSettleFrames(int value) { ensure(); _settleFrames.setInt(Math.max(0, Math.min(10, value))); }
+    public static int getSettleFrames() { ensure(); return _settleFrames.getInt(); }
+
+    /** Frames to skip right after opening the camera, 0 when disabled. */
+    public static int getEffectiveSettleFrames() {
+        return getSettle() ? getSettleFrames() : 0;
+    }
     //endregion
 
     //region FRAME_INTERVAL

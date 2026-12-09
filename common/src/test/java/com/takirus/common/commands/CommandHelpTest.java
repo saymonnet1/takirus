@@ -49,6 +49,8 @@ public class CommandHelpTest {
             "/economy",
             "/photoboth",
             "/camerafix",
+            "/autofocus",
+            "/settle",
             "/proxy",
             "/add proxy",
             "/del proxy"

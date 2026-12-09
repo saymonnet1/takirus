@@ -59,6 +59,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
     private volatile long _lastFrameTime = 0L;
     private volatile long _openedAt = 0L;
     private volatile int _frameCounter = 0;
+    private volatile int _settleRemaining = 0;
 
     private Timer _monitorTimer;
     private MonitorTask _monitorTask;
@@ -162,6 +163,9 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             });
             _camera.startPreview();
 
+            // AE/AWB need a moment on many phones: drop the first frames before
+            // the detector or a one-shot capture sees them.
+            _settleRemaining = PreferencesHelper.getEffectiveSettleFrames();
             _openedAt = Calendar.getInstance().getTimeInMillis();
             _lastFrameTime = _openedAt;
             sCurrent = new java.lang.ref.WeakReference<>(this);
@@ -215,6 +219,40 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         handler.post(new Runnable() {
             @Override public void run() { closeCameraWork(); }
         });
+    }
+
+    /** Runs one autofocus cycle and calls back even when the camera cannot focus. */
+    public void autoFocus(final Runnable onDone) {
+        final Camera camera = _camera;
+        final android.os.Handler handler = _cameraHandler;
+        if (camera == null || handler == null) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+
+        final java.util.concurrent.atomic.AtomicBoolean answered =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        final Runnable complete = new Runnable() {
+            @Override public void run() {
+                if (answered.compareAndSet(false, true) && onDone != null) onDone.run();
+            }
+        };
+
+        handler.post(new Runnable() {
+            @Override public void run() {
+                try {
+                    camera.autoFocus(new Camera.AutoFocusCallback() {
+                        @Override public void onAutoFocus(boolean success, Camera cam) {
+                            complete.run();
+                        }
+                    });
+                } catch (Exception e) {
+                    complete.run();
+                }
+            }
+        });
+        // Never wait forever: a dark scene may not reach focus at all.
+        handler.postDelayed(complete, 1500L);
     }
 
     public boolean isStarted() { return _camera != null; }
@@ -313,6 +351,11 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         _frameCounter++;
         if (_frameCounter % 100 == 0) {
             logger.info("camera frames received: " + _frameCounter);
+        }
+
+        if (_settleRemaining > 0) {
+            _settleRemaining--;
+            return;
         }
 
         RawPicture c;

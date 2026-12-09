@@ -46,6 +46,8 @@ public final class CommandHelp {
             + "/get angle — варианты поворота\n"
             + "/set angle 90 — выбрать поворот (запоминается для текущей камеры)\n"
             + "/camerafix on|off — нейтральный цвет камеры (синева, муть)\n"
+            + "/autofocus on|off — автофокус перед снимком\n"
+            + "/settle on|off [N] — пропускать первые N кадров после открытия камеры\n"
             + "/set flash on | off — фонарик камеры (можно /flashon и /flashoff)\n"
             + "\n"
             + "Устройство (включено всегда):\n"

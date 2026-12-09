@@ -109,7 +109,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
     public void captureOnce(RawPicture picture) {
         if (picture == null) return;
         if (detectionActive) {
-            MediatorMD.GetRawPciture(picture, false);
+            captureWithFocus(picture);
             return;
         }
         captureTarget = picture;
@@ -136,7 +136,7 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         if (mMDCamera == null || !mMDCamera.isStarted()) return;
 
         captureTarget = null;
-        MediatorMD.GetRawPciture(target, false);
+        captureWithFocus(target);
         oneShotLog("frame requested");
 
         // The surface needs a moment to deliver the frame; release the camera then.
@@ -151,8 +151,21 @@ public class MDManager implements IGetRawPictureCallback, ICommandExcecuted {
         }, 2000);
     }
 
-    private void stopCamera() {
-        if (mMDCamera != null) mMDCamera.onDestroy();
+    /** Focus first when the option is on, then hand the frame to the caller. */
+    private void captureWithFocus(final RawPicture target) {
+        if (target == null) return;
+        if (!PreferencesHelper.getAutoFocus() || mMDCamera == null) {
+            MediatorMD.GetRawPciture(target, false);
+            return;
+        }
+        mMDCamera.autoFocus(new Runnable() {
+            @Override public void run() {
+                MediatorMD.GetRawPciture(target, false);
+            }
+        });
+    }
+
+    private void stopCamera() {        if (mMDCamera != null) mMDCamera.onDestroy();
         mMDCamera = null;
     }
 
