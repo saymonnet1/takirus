@@ -46,8 +46,12 @@ public class CommandHelpTest {
             "/del at",
             "/restart",
             "/set start notice",
-            "/fast",
-            "/economy"
+            "/economy",
+            "/photoboth",
+            "/camerafix",
+            "/proxy",
+            "/add proxy",
+            "/del proxy"
     );
 
     @Test

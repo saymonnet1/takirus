@@ -34,6 +34,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
     private static PreferenceValue _cameraIdx;
     private static PreferenceValue _cameraSizeIdx;
     private static PreferenceValue _cameraAngleIdx;
+    private static PreferenceValue _cameraAngleFront;
+    private static PreferenceValue _cameraFix;
 
     private static PreferenceValue _frameInterval;
     private static PreferenceValue _savePhoto;
@@ -54,6 +56,8 @@ public class PreferencesHelper extends PreferencesHelperBase {
         _cameraIdx = new PreferenceValue(mSettings, CAMERA_IDX, 0);
         _cameraSizeIdx = new PreferenceValue(mSettings, CAMERA_SIZE_IDX, 0);
         _cameraAngleIdx = new PreferenceValue(mSettings, CAMERA_ANGLE_IDX, 0);
+        _cameraAngleFront = new PreferenceValue(mSettings, CAMERA_ANGLE_FRONT, 0);
+        _cameraFix = new PreferenceValue(mSettings, CAMERA_FIX, false);
 
         _frameInterval = new PreferenceValue(mSettings, FRAME_INTERVAL, 400);
         _economy = new PreferenceValue(mSettings, ECONOMY, false);
@@ -104,8 +108,52 @@ public class PreferencesHelper extends PreferencesHelperBase {
     //endregion
 
     //region CAMERA_ANGLE_IDX
-    public static void setCameraAngleIdx(int v) { ensure(); _cameraAngleIdx.setInt(v); }
-    public static int getCameraAngleIdx() { ensure(); return _cameraAngleIdx.getInt(); }
+
+    /** Rotation is stored per camera: the front and the back sensor often differ. */
+    public static final String CAMERA_ANGLE_BACK = "CAMERA_ANGLE_BACK";
+    public static final String CAMERA_ANGLE_FRONT = "CAMERA_ANGLE_FRONT";
+    private static boolean angleMigrated;
+
+    public static void setCameraAngleIdx(int v) {
+        ensure();
+        if (getCameraIdx() == 0) {
+            new PreferenceValue(mSettings, CAMERA_ANGLE_BACK, 0).setInt(v);
+        } else {
+            _cameraAngleFront.setInt(v);
+        }
+    }
+
+    public static int getCameraAngleIdx() {
+        ensure();
+        migrateAngles();
+        if (getCameraIdx() == 0) {
+            return new PreferenceValue(mSettings, CAMERA_ANGLE_BACK, 0).getInt();
+        }
+        return _cameraAngleFront.getInt();
+    }
+
+    /** Copies the old single value into both cameras once. */
+    private static void migrateAngles() {
+        if (angleMigrated) return;
+        angleMigrated = true;
+        if (mSettings.contains(CAMERA_ANGLE_BACK) || mSettings.contains(CAMERA_ANGLE_FRONT)) return;
+        int old = mSettings.getInt(CAMERA_ANGLE_IDX, 0);
+        mSettings.edit()
+                .putInt(CAMERA_ANGLE_BACK, old)
+                .putInt(CAMERA_ANGLE_FRONT, old)
+                .apply();
+    }
+
+    //endregion
+
+    //region CAMERA_FIX
+
+    /** Forces neutral white balance, 50 Hz antibanding and no colour effect. */
+    public static final String CAMERA_FIX = "CAMERA_FIX";
+
+    public static void setCameraFix(boolean value) { ensure(); _cameraFix.setBool(value); }
+
+    public static boolean getCameraFix() { ensure(); return _cameraFix.getBool(); }
     //endregion
 
     //region FRAME_INTERVAL

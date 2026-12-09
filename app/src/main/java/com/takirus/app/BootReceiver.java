@@ -30,10 +30,10 @@ public class BootReceiver extends BroadcastReceiver {
         diag("boot receiver: " + (intent == null ? "null" : intent.getAction())
                 + ", autostart=" + PreferencesHelper.getAutoStart());
 
-        if (!PreferencesHelper.getAutoStart()) return;
-
-        // Re-arm the optional Doze wake-up alarms after a reboot.
+        // Re-arm the always-on Doze wake-ups even when autostart itself is off.
         FastResponse.apply(context);
+
+        if (!PreferencesHelper.getAutoStart()) return;
 
         // Arm the job as well: some vendor skins swallow BOOT_COMPLETED but run
         // persisted jobs, so this is the second road to the service.

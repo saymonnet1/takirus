@@ -243,6 +243,29 @@ public class DetectorCommands implements CommandBus.Handler {
             sendPhoto(responder, true);
             return true;
         }
+        if ("photoboth".equals(command)) {
+            sendPhotoBoth(responder);
+            return true;
+        }
+
+        if ("camerafix".equals(command)) {
+            reply(responder, "camerafix: " + (PreferencesHelper.getCameraFix() ? "вкл" : "выкл")
+                    + "\nнейтральный баланс белого, 50 Гц, без цветового эффекта\n"
+                    + "use: /camerafix on|off");
+            return true;
+        }
+        if (command.startsWith("camerafix ")) {
+            String value = command.substring("camerafix ".length()).trim();
+            boolean enabled;
+            if ("on".equals(value) || "1".equals(value) || "true".equals(value)) enabled = true;
+            else if ("off".equals(value) || "0".equals(value) || "false".equals(value)) enabled = false;
+            else return replyInvalid(responder, "/camerafix on|off");
+
+            PreferencesHelper.setCameraFix(enabled);
+            reply(responder, "camerafix: " + (enabled ? "вкл" : "выкл")
+                    + "\nприменится при следующем открытии камеры");
+            return true;
+        }
 
         // Excluded areas: the answer is always a picture with the mask painted on,
         // because "what did I exclude" is much easier to see than to read.
@@ -383,6 +406,7 @@ public class DetectorCommands implements CommandBus.Handler {
         sb.append("\ndelta = ").append(PreferencesHelper.getDelta());
         sb.append("\nframe = ").append(PreferencesHelper.getEffectiveFrameInterval()).append(" мс");
         if (PreferencesHelper.getEconomy()) sb.append(" (экономичный режим)");
+        sb.append("\ncamerafix = ").append(PreferencesHelper.getCameraFix() ? "вкл" : "выкл");
         sb.append("\nsave = ").append(PreferencesHelper.getMinSaveIntervalSec()).append(" с");
         sb.append("\ncamera = ").append(cameraValue());
         sb.append("\nsize = ").append(sizeValue());
@@ -565,6 +589,71 @@ public class DetectorCommands implements CommandBus.Handler {
                 reply(responder, reason);
             }
         });
+    }
+
+    /**
+     * Two photos in a row: the back camera first, then the front one.
+     *
+     * The cameras cannot be open at the same time on most phones, so detection is
+     * paused while the pair is taken and restored afterwards.
+     */
+    private void sendPhotoBoth(final CommandBus.Responder responder) {
+        final boolean wasActive = PreferencesHelper.GetIsActive();
+        final int originalCam = PreferencesHelper.getCameraIdx();
+        final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+        if (wasActive) {
+            PreferencesHelper.SetIsActive(false);
+            MediatorMD.OnCommandExcecuted("stop");
+        }
+        reply(responder, "делаю снимки с двух камер…");
+
+        handler.postDelayed(new Runnable() {
+            @Override public void run() {
+                captureBothStep(0, responder, originalCam, wasActive, handler);
+            }
+        }, wasActive ? 1500L : 200L);
+    }
+
+    private void captureBothStep(final int cam, final CommandBus.Responder responder,
+                                 final int originalCam, final boolean wasActive,
+                                 final android.os.Handler handler) {
+        PreferencesHelper.setCameraIdx(cam);
+        final String label = cam == 0 ? "задняя" : "передняя";
+
+        captureFrame(false, new FrameSink() {
+            @Override public void onFrame(byte[] jpg) {
+                if (responder != null) {
+                    responder.sendPhoto(jpg, Helper.getNowDT() + " · " + label + " камера");
+                }
+                next();
+            }
+
+            @Override public void onError(String reason) {
+                reply(responder, label + " камера: " + reason);
+                next();
+            }
+
+            private void next() {
+                if (cam == 0) {
+                    handler.postDelayed(new Runnable() {
+                        @Override public void run() {
+                            captureBothStep(1, responder, originalCam, wasActive, handler);
+                        }
+                    }, 2500L);
+                } else {
+                    finishPhotoBoth(originalCam, wasActive);
+                }
+            }
+        });
+    }
+
+    private void finishPhotoBoth(int originalCam, boolean wasActive) {
+        PreferencesHelper.setCameraIdx(originalCam);
+        if (wasActive) {
+            PreferencesHelper.SetIsActive(true);
+            MediatorMD.OnCommandExcecuted("start");
+        }
     }
 
     /** The same frame with the grid, its numbers and the excluded cells painted on. */

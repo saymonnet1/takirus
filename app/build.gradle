@@ -14,6 +14,11 @@ android {
     compileSdkVersion 34
     buildToolsVersion "34.0.0"
 
+    // Test builds pass -PversionCode=47 -PversionName=1.1.7-test.47; the final
+    // release keeps the defaults below and gets the highest versionCode.
+    def buildVersionCode = (project.findProperty("versionCode") ?: "49").toInteger()
+    def buildVersionName = project.findProperty("versionName") ?: "1.1.7"
+
     defaultConfig {
         applicationId "com.takirus.app"
         multiDexEnabled true
@@ -23,8 +28,8 @@ android {
         }
         minSdkVersion 26
         targetSdkVersion 34
-        versionCode 46
-        versionName "1.1.6"
+        versionCode buildVersionCode
+        versionName buildVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

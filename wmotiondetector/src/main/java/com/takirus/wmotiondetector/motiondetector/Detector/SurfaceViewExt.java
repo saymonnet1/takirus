@@ -149,6 +149,7 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
             }
 
             _cachedParams = _camera.getParameters();
+            applyCameraFix(_camera);
             _lastParams = _cachedParams;
 
             _surfaceTexture = new SurfaceTexture(0);
@@ -416,8 +417,43 @@ public class SurfaceViewExt implements IGetRawPciture, IGetCameraProp {
         _previewW = s.width;
     }
 
-    private void setCameraInfinityFocus(Camera cam) {
-        Camera.Parameters p = cam.getParameters();
+    /**
+     * Neutral colour settings for phones whose firmware leaves a blue/green cast:
+     * 50 Hz antibanding, automatic white balance and scene mode, no colour effect.
+     */
+    private void applyCameraFix(Camera cam) {
+        if (!PreferencesHelper.getCameraFix()) return;
+        try {
+            Camera.Parameters p = cam.getParameters();
+
+            List<String> antibanding = p.getSupportedAntibanding();
+            if (antibanding != null && antibanding.contains(Camera.Parameters.ANTIBANDING_50HZ)) {
+                p.setAntibanding(Camera.Parameters.ANTIBANDING_50HZ);
+            }
+
+            List<String> whiteBalance = p.getSupportedWhiteBalance();
+            if (whiteBalance != null && whiteBalance.contains(Camera.Parameters.WHITE_BALANCE_AUTO)) {
+                p.setWhiteBalance(Camera.Parameters.WHITE_BALANCE_AUTO);
+            }
+
+            List<String> scenes = p.getSupportedSceneModes();
+            if (scenes != null && scenes.contains(Camera.Parameters.SCENE_MODE_AUTO)) {
+                p.setSceneMode(Camera.Parameters.SCENE_MODE_AUTO);
+            }
+
+            List<String> effects = p.getSupportedColorEffects();
+            if (effects != null && effects.contains(Camera.Parameters.EFFECT_NONE)) {
+                p.setColorEffect(Camera.Parameters.EFFECT_NONE);
+            }
+
+            cam.setParameters(p);
+            logger.info("camera fix applied: 50 Hz, auto WB, auto scene, no effect");
+        } catch (Exception e) {
+            logger.warn("camera fix failed: " + e.getMessage());
+        }
+    }
+
+    private void setCameraInfinityFocus(Camera cam) {        Camera.Parameters p = cam.getParameters();
         List<String> fs = p.getSupportedFocusModes();
         if (fs == null) return;
 

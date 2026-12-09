@@ -116,7 +116,7 @@ public class MainService extends Service {
                 new com.takirus.app.schedule.ScheduleCommands(scheduler));
         com.takirus.common.commands.CommandBus.register("restart", new RestartCommands(this));
         com.takirus.common.commands.CommandBus.register("startnotice", new ServiceCommands());
-        com.takirus.common.commands.CommandBus.register("fast", new FastResponseCommands(this));
+
         com.takirus.common.commands.CommandBus.register("proxy", new ProxyCommands(this));
     }
 

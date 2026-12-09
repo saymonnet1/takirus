@@ -78,6 +78,7 @@ public class HardwareCommands implements CommandBus.Handler {
         } catch (Exception ignored) { }
         sb.append("\n\n").append(BatteryLevelReceiver.getBatInfo());
         sb.append("\n\n").append(WifiReceiver.getConInfo());
+        sb.append("\n\n").append(libraries());
 
         String text = sb.toString();
         try {
@@ -90,6 +91,19 @@ public class HardwareCommands implements CommandBus.Handler {
                             + text.replace("\n", " | ") + "\n");
         } catch (Exception ignored) { }
         return text;
+    }
+
+    /** Runtime libraries, starting with TDLib: useful when a report is filed. */
+    private static String libraries() {
+        return "Библиотеки\n"
+                + "  TDLib 1.8.69\n"
+                + "  OpenSSL 3 (статически)\n"
+                + "  logback-android 2.0.0\n"
+                + "  slf4j 1.7.36\n"
+                + "  AndroidX appcompat 1.6.1\n"
+                + "  constraintlayout 2.1.4\n"
+                + "  multidex 2.0.1\n"
+                + "  AGP 8.1.4, Gradle 8.4 (сборка)";
     }
 
     private boolean replyUsage(CommandBus.Responder responder, String usage) {

@@ -21,9 +21,9 @@ public final class FastResponse {
 
     private FastResponse() { }
 
+    /** Always on since 1.1.7: the wake-ups measured well on real phones. */
     public static void apply(Context context) {
-        if (PreferencesHelper.isFastResponseEnabled()) schedule(context);
-        else cancel(context);
+        schedule(context);
     }
 
     public static void schedule(Context context) {
