@@ -40,3 +40,10 @@ in.txt
 in.bat
 time.log
 takirus2.png
+
+# Not part of the public source
+time.log
+takirus2.png
+HANDOFF.md
+PLAN.md
+wtelephony/
