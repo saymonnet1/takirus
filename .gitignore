@@ -33,3 +33,10 @@ old_framework/
 old_wmotiondetector/
 old_ttelegram/
 old_ttelephony/
+
+# Local RuStore package and chat scratch files (not part of the source)
+rustore/
+in.txt
+in.bat
+time.log
+takirus2.png
